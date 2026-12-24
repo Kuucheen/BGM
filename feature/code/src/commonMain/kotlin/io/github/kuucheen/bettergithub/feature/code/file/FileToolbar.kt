@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.kuucheen.bettergithub.core.common.encodePath
 import io.github.kuucheen.bettergithub.core.common.plural
 import io.github.kuucheen.bettergithub.core.data.AppSettings
 import io.github.kuucheen.bettergithub.core.designsystem.ActionListItem
@@ -30,7 +31,6 @@ import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.feature.code.push.FileEdit
 import io.github.kuucheen.bettergithub.feature.code.push.PushSheet
 import io.github.kuucheen.bettergithub.feature.code.push.afterPush
-import io.github.kuucheen.bettergithub.feature.code.shared.encodePath
 import io.github.kuucheen.bettergithub.feature.code.shared.isSha
 import io.github.kuucheen.bettergithub.feature.code.shared.rememberCopy
 import org.koin.compose.koinInject

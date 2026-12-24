@@ -143,7 +143,7 @@ class ProjectFilter(filter: String, private val fields: List<ProjectField>, priv
 
     /** `2026-01-31`, `@today`, `@today-7d` or `@today+2w`. */
     private fun parseDate(text: String): LocalDate? {
-        if (!text.startsWith("@today", ignoreCase = true)) return LocalDate.parseOrNull(text.take(10))
+        if (!text.startsWith("@today", ignoreCase = true)) return LocalDate.Formats.ISO.parseOrNull(text.take(10))
         val offset = text.drop("@today".length)
         if (offset.isEmpty()) return today
         val amount = offset.dropLast(1).toIntOrNull() ?: return null

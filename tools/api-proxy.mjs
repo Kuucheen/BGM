@@ -74,7 +74,8 @@ createServer((request, response) => {
       response.writeHead(403, { 'content-type': 'application/json' }).end('{"message":"This proxy is read-only."}')
       return
     }
-    const accept = request.headers.accept ?? 'application/vnd.github+json'
+    // gh swallows binary files that are announced as JSON.
+    const accept = (request.headers.accept ?? 'application/vnd.github+json').replace('.raw+json', '.raw')
     const key = createHash('sha256').update([request.method, request.url, accept, body].join('\n')).digest('hex')
     let answer = answers.get(key)
     if (!answer || answer.until < Date.now()) {

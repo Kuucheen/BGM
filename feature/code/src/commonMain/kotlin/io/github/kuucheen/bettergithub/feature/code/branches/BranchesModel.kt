@@ -1,6 +1,7 @@
 package io.github.kuucheen.bettergithub.feature.code.branches
 
 import androidx.lifecycle.viewModelScope
+import io.github.kuucheen.bettergithub.core.common.encodeSegment
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.Cached
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
@@ -12,7 +13,6 @@ import io.github.kuucheen.bettergithub.feature.code.graphql.DeleteBranchMutation
 import io.github.kuucheen.bettergithub.feature.code.shared.BatchLoader
 import io.github.kuucheen.bettergithub.feature.code.shared.Location
 import io.github.kuucheen.bettergithub.feature.code.shared.createBranch
-import io.github.kuucheen.bettergithub.feature.code.shared.encodeSegment
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce

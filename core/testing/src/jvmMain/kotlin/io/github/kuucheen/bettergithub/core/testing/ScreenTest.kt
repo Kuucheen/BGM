@@ -23,6 +23,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
 import coil3.compose.setSingletonImageLoaderFactory
 import io.github.kuucheen.bettergithub.core.data.dataModule
 import io.github.kuucheen.bettergithub.core.data.platformModule
@@ -140,7 +142,7 @@ fun liveScreenTest(
 }
 
 /** Like [liveScreenTest], but with whatever client [extraModule] provides, for example one with a mock engine. */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
 fun screenTest(
     route: Route,
     vararg features: Feature,
@@ -156,6 +158,8 @@ fun screenTest(
         modules(listOf(platformModule, dataModule, uiModule) + features.map { it.module } + extraModule)
     }
     val images = createHttpClient()
+    // The loader is shared by all tests of a run, and would keep using the closed client of the previous one.
+    SingletonImageLoader.reset()
     try {
         runDesktopComposeUiTest((widthDp * scale).toInt(), (heightDp * scale).toInt()) {
             val navigator = TestNavigator(route)

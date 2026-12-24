@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.code.CodeMatch
 import io.github.kuucheen.bettergithub.core.code.CodeView
+import io.github.kuucheen.bettergithub.core.common.encodePath
 import io.github.kuucheen.bettergithub.core.common.formatBytes
 import io.github.kuucheen.bettergithub.core.designsystem.Blankslate
 import io.github.kuucheen.bettergithub.core.designsystem.Button
@@ -29,7 +30,6 @@ import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.graphql.type.Submodule
 import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.feature.code.shared.SubmoduleTarget
-import io.github.kuucheen.bettergithub.feature.code.shared.encodePath
 import io.github.kuucheen.bettergithub.feature.code.shared.parentPath
 import io.github.kuucheen.bettergithub.feature.code.shared.submoduleTarget
 import org.koin.compose.koinInject

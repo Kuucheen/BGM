@@ -1,5 +1,6 @@
 package io.github.kuucheen.bettergithub.feature.pulls.merge
 
+import io.github.kuucheen.bettergithub.core.common.encodePath
 import io.github.kuucheen.bettergithub.core.conversation.pullSubjectState
 import io.github.kuucheen.bettergithub.core.designsystem.SubjectState
 import io.github.kuucheen.bettergithub.core.navigation.RepoId

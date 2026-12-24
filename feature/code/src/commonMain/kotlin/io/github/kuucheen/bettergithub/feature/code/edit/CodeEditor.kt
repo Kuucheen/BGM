@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
@@ -34,12 +35,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.kuucheen.bettergithub.core.code.rememberCodeColors
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 
 /** A text field for source code with line numbers. All [matches] of a search are marked, the one at [currentMatch] stands out. */
 @Composable
 fun CodeEditor(
     text: TextFieldState,
+    fileName: String,
     wrapLines: Boolean,
     modifier: Modifier = Modifier,
     matches: List<TextRange> = emptyList(),
@@ -49,7 +52,8 @@ fun CodeEditor(
     val style = PrimerTheme.typography.codeBlock.copy(color = colors.foreground.default)
     val vertical = rememberScrollState()
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val look = EditorLook(matches, currentMatch, colors.background.attentionMuted, colors.background.attentionEmphasis)
+    val syntax = rememberCodeColors(text.text.toString(), fileName)
+    val look = EditorLook(syntax, matches, currentMatch, colors.background.attentionMuted, colors.background.attentionEmphasis)
     LaunchedEffect(matches, currentMatch) {
         val match = matches.getOrNull(currentMatch) ?: return@LaunchedEffect
         val source = text.text
@@ -113,8 +117,9 @@ private fun numbersOfRows(layout: TextLayoutResult): String = buildString {
 
 private const val TAB = "    "
 
-/** Marks what was searched for, and shows tabs as wide as they should be, which text fields don't do. */
+/** Colors the code, marks what was searched for, and shows tabs as wide as they should be, which text fields don't do. */
 private data class EditorLook(
+    private val syntax: List<AnnotatedString.Range<SpanStyle>>,
     private val matches: List<TextRange>,
     private val current: Int,
     private val color: Color,
@@ -124,8 +129,9 @@ private data class EditorLook(
         val text = originalText
         val tabs = text.indices.filter { text[it] == '\t' }
         tabs.asReversed().forEach { replace(it, it + 1, TAB) }
+        // The colors and matches may still belong to the text before the last key press.
+        syntax.forEach { if (it.end <= text.length) addStyle(it.item, shownPosition(tabs, it.start), shownPosition(tabs, it.end)) }
         matches.forEachIndexed { index, match ->
-            // The matches may still belong to the text before the last key press.
             if (match.max > text.length) return@forEachIndexed
             addStyle(
                 SpanStyle(background = if (index == current) currentColor else color),

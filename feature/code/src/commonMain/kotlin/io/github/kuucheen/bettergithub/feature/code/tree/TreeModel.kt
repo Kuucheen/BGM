@@ -1,6 +1,7 @@
 package io.github.kuucheen.bettergithub.feature.code.tree
 
 import androidx.lifecycle.viewModelScope
+import io.github.kuucheen.bettergithub.core.common.encodePath
 import io.github.kuucheen.bettergithub.core.network.Cached
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.GitHubException
@@ -13,7 +14,6 @@ import io.github.kuucheen.bettergithub.feature.code.shared.BatchLoader
 import io.github.kuucheen.bettergithub.feature.code.shared.Location
 import io.github.kuucheen.bettergithub.feature.code.shared.RefResolver
 import io.github.kuucheen.bettergithub.feature.code.shared.RepoChanges
-import io.github.kuucheen.bettergithub.feature.code.shared.encodePath
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn

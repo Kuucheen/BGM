@@ -1,6 +1,7 @@
 package io.github.kuucheen.bettergithub.feature.code.shared
 
 import androidx.compose.runtime.Immutable
+import io.github.kuucheen.bettergithub.core.common.encodePath
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 
 /** A file or folder in one state of a repository. A null [ref] means the default branch, an empty [path] the root. */
@@ -27,16 +28,3 @@ fun joinPath(folder: String, name: String): String = if (folder.isEmpty()) name 
 fun isSha(ref: String): Boolean = ref.length == 40 && ref.all { it in '0'..'9' || it in 'a'..'f' }
 
 fun shortRef(ref: String): String = if (isSha(ref)) ref.take(7) else ref
-
-/** Escapes everything with a meaning in addresses, but keeps the slashes between folders. */
-fun String.encodePath(): String = split('/').joinToString("/") { it.encodeSegment() }
-
-/** Escapes everything with a meaning in addresses, including slashes. */
-fun String.encodeSegment(): String = encodeToByteArray().joinToString("") { byte ->
-    val char = (byte.toInt() and 0xFF).toChar()
-    if (char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9' || char in "-_.~") {
-        char.toString()
-    } else {
-        "%" + char.code.toString(16).uppercase().padStart(2, '0')
-    }
-}

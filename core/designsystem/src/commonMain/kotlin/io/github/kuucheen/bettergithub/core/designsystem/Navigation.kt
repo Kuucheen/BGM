@@ -150,14 +150,17 @@ fun UnderlineNav(
 fun SegmentedControl(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val colors = PrimerTheme.colors
     Row(
-        modifier = modifier.clip(PrimerShape).background(colors.control.track).border(1.dp, colors.control.trackBorder, PrimerShape),
+        modifier = modifier
+            .clip(PrimerShape)
+            .background(colors.control.track)
+            .border(1.dp, colors.control.trackBorder, PrimerShape)
+            .horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { index, option ->
             val selected = index == selectedIndex
             Box(
                 modifier = Modifier
-                    .weight(1f, fill = false)
                     .clip(PrimerShape)
                     .then(
                         if (selected) {

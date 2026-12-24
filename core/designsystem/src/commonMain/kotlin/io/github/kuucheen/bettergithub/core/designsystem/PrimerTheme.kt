@@ -60,6 +60,9 @@ enum class PrimerThemeName(val title: String, val isDark: Boolean) {
     }
 }
 
+/** Code has to be shown as it is written: `!=` and `--flag`, not `≠` and `–flag`. */
+private const val NO_LIGATURES = "calt 0, liga 0"
+
 /** Primer's type scale, slightly enlarged for reading at arm's length. */
 @Immutable
 class PrimerTypography(sans: FontFamily, val mono: FontFamily) {
@@ -86,10 +89,14 @@ class PrimerTypography(sans: FontFamily, val mono: FontFamily) {
 
     val button = TextStyle(fontFamily = sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp)
 
-    val codeBlock = TextStyle(fontFamily = mono, fontWeight = FontWeight.Normal, fontSize = 12.5.sp, lineHeight = 1.55.em)
+    val codeBlock = TextStyle(
+        fontFamily = mono, fontWeight = FontWeight.Normal, fontSize = 12.5.sp, lineHeight = 1.55.em, fontFeatureSettings = NO_LIGATURES,
+    )
 
     /** Commit hashes and branch names in running text. */
-    val codeInline = TextStyle(fontFamily = mono, fontWeight = FontWeight.Normal, fontSize = 12.5.sp, lineHeight = 18.sp)
+    val codeInline = TextStyle(
+        fontFamily = mono, fontWeight = FontWeight.Normal, fontSize = 12.5.sp, lineHeight = 18.sp, fontFeatureSettings = NO_LIGATURES,
+    )
 }
 
 val LocalPrimerColors = staticCompositionLocalOf { PrimerThemes.Light }

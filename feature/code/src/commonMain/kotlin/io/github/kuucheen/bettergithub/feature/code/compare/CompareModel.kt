@@ -2,6 +2,7 @@ package io.github.kuucheen.bettergithub.feature.code.compare
 
 import androidx.compose.runtime.Immutable
 import io.github.kuucheen.bettergithub.core.code.DiffFile
+import io.github.kuucheen.bettergithub.core.common.encodeSegment
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.GitHubException
@@ -12,7 +13,6 @@ import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.feature.code.graphql.OpenPullBetweenQuery
 import io.github.kuucheen.bettergithub.feature.code.history.CommitSummary
 import io.github.kuucheen.bettergithub.feature.code.history.toSummary
-import io.github.kuucheen.bettergithub.feature.code.shared.encodeSegment
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow

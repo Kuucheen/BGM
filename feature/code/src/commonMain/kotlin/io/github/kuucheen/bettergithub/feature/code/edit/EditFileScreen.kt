@@ -151,7 +151,7 @@ private fun Editor(draft: FileDraft, model: EditFileModel) {
                         query = ""
                     })
                 }
-                CodeEditor(draft.text, wrap, Modifier.weight(1f), matches, currentMatch)
+                CodeEditor(draft.text, draft.name, wrap, Modifier.weight(1f), matches, currentMatch)
                 SymbolKeys(draft, Modifier.navigationBarsPadding())
             }
             EditTab.Changes -> Changes(draft)

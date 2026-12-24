@@ -1,6 +1,7 @@
 package io.github.kuucheen.bettergithub.feature.code.push
 
 import com.apollographql.apollo.api.Optional
+import io.github.kuucheen.bettergithub.core.common.encodePath
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.GitHubException
@@ -15,7 +16,6 @@ import io.github.kuucheen.bettergithub.feature.code.graphql.CommitTargetQuery
 import io.github.kuucheen.bettergithub.feature.code.graphql.DeleteBranchMutation
 import io.github.kuucheen.bettergithub.feature.code.graphql.PatchBranchesQuery
 import io.github.kuucheen.bettergithub.feature.code.shared.createBranch
-import io.github.kuucheen.bettergithub.feature.code.shared.encodePath
 import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay

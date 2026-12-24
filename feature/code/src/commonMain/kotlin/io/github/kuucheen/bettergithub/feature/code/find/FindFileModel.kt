@@ -1,13 +1,13 @@
 package io.github.kuucheen.bettergithub.feature.code.find
 
 import androidx.lifecycle.viewModelScope
+import io.github.kuucheen.bettergithub.core.common.encodeSegment
 import io.github.kuucheen.bettergithub.core.data.RecentStore
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.Cached
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
-import io.github.kuucheen.bettergithub.feature.code.shared.encodeSegment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

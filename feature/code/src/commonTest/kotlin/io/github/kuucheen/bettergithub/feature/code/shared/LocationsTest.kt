@@ -1,5 +1,7 @@
 package io.github.kuucheen.bettergithub.feature.code.shared
 
+import io.github.kuucheen.bettergithub.core.common.encodePath
+import io.github.kuucheen.bettergithub.core.common.encodeSegment
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.feature.code.compare.CompareSide
