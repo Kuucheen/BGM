@@ -1,0 +1,106 @@
+package io.github.kuucheen.bettergithub.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.kuucheen.bettergithub.core.data.AppSettings
+import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
+import io.github.kuucheen.bettergithub.core.navigation.GitHubLinks
+import io.github.kuucheen.bettergithub.core.navigation.Navigator
+import io.github.kuucheen.bettergithub.core.navigation.Route
+import io.github.kuucheen.bettergithub.core.network.SessionProvider
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** Implemented by each platform. */
+interface PlatformActions {
+    fun openInBrowser(url: String)
+    fun share(url: String)
+}
+
+enum class AppTab(val title: String, val icon: ImageVector, val selectedIcon: ImageVector, val root: Route) {
+    Home("Home", Octicons.Home24, Octicons.HomeFill24, Route.Home),
+    Inbox("Inbox", Octicons.Inbox24, Octicons.Inbox24, Route.Inbox),
+    Explore("Explore", Octicons.Telescope24, Octicons.TelescopeFill24, Route.Explore),
+    Me("Profile", Octicons.Person24, Octicons.PersonFill24, Route.Me),
+}
+
+@Serializable
+private data class SavedNavigation(val tab: AppTab, val stacks: Map<AppTab, List<Route>>)
+
+/** Keeps one stack of screens per tab. */
+class AppNavigator(
+    initialTab: AppTab,
+    val stacks: Map<AppTab, SnapshotStateList<Route>>,
+    private val platform: PlatformActions,
+    private val settings: AppSettings,
+    private val sessions: SessionProvider,
+) : Navigator {
+    var tab by mutableStateOf(initialTab)
+        private set
+
+    private val stack get() = stacks.getValue(tab)
+
+    val canGoBack get() = stack.size > 1 || tab != AppTab.Home
+
+    /** Switches tabs. Selecting the current tab again leads back to its first screen. */
+    fun selectTab(target: AppTab) {
+        if (target == tab) stack.removeRange(1, stack.size) else tab = target
+    }
+
+    override fun navigate(route: Route) {
+        val target = AppTab.entries.firstOrNull { it.root == route }
+        when {
+            target != null -> {
+                tab = target
+                stack.removeRange(1, stack.size)
+            }
+            // Tapping twice must not open a screen twice.
+            stack.last() != route -> stack.add(route)
+        }
+    }
+
+    override fun replace(route: Route) {
+        if (stack.size > 1) stack[stack.lastIndex] = route else navigate(route)
+    }
+
+    override fun back() {
+        if (stack.size > 1) stack.removeAt(stack.lastIndex) else tab = AppTab.Home
+    }
+
+    override fun openUrl(url: String) {
+        val route = if (settings.openLinksInApp.value) GitHubLinks.parse(url, sessions.current().host.name) else null
+        if (route != null) navigate(route) else openInBrowser(url)
+    }
+
+    override fun openInBrowser(url: String) = platform.openInBrowser(url)
+
+    override fun share(url: String) = platform.share(url)
+
+    override fun webUrl(route: Route): String? = route.webPath?.let { "${sessions.current().host.webUrl}/$it" }
+}
+
+@Composable
+fun rememberAppNavigator(platform: PlatformActions, settings: AppSettings, sessions: SessionProvider): AppNavigator {
+    fun create(tab: AppTab, stacks: Map<AppTab, List<Route>>) = AppNavigator(
+        initialTab = tab,
+        stacks = AppTab.entries.associateWith { (stacks[it]?.ifEmpty { null } ?: listOf(it.root)).toMutableStateList() },
+        platform = platform,
+        settings = settings,
+        sessions = sessions,
+    )
+    val saver = remember {
+        Saver<AppNavigator, String>(
+            save = { Json.encodeToString(SavedNavigation(it.tab, it.stacks.mapValues { (_, stack) -> stack.toList() })) },
+            restore = { text -> runCatching { Json.decodeFromString<SavedNavigation>(text) }.getOrNull()?.let { create(it.tab, it.stacks) } },
+        )
+    }
+    return rememberSaveable(saver = saver) { create(AppTab.Home, emptyMap()) }
+}

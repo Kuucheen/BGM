@@ -1,0 +1,30 @@
+query RepoHeader($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    name
+    owner {
+      login
+      avatarUrl
+    }
+    visibility
+    isArchived
+    isDisabled
+    isTemplate
+    isMirror
+    hasIssuesEnabled
+    hasDiscussionsEnabled
+    hasProjectsEnabled
+    hasWikiEnabled
+    viewerPermission
+    viewerCanAdminister
+    defaultBranchRef {
+      name
+    }
+    issues(states: OPEN) {
+      totalCount
+    }
+    pullRequests(states: OPEN) {
+      totalCount
+    }
+  }
+}

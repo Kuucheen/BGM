@@ -1,0 +1,65 @@
+# Working on Better GitHub Mobile
+
+A GitHub client for Android that aims to do everything github.com does, in GitHub's own design. It is written with
+Kotlin Multiplatform and Compose Multiplatform so that an iOS app can follow: everything except `androidApp` is shared.
+
+## Modules
+
+| Module | What is in it |
+|---|---|
+| `androidApp` | The Android app: activity, manifest, icon, background work |
+| `shared` | The app itself: navigation, tabs, theme, list of features (`Features.kt`) |
+| `core/common` | Formatting of numbers, dates and sizes |
+| `core/network` | `GitHubClient` for GraphQL and REST, errors, response cache, GitHub's GraphQL schema |
+| `core/data` | Accounts, tokens, settings, drafts, recent items, file downloads |
+| `core/navigation` | `Route` (every screen of the app), `Navigator`, translation of github.com links |
+| `core/designsystem` | Primer: colors, type, Octicons, components |
+| `core/ui` | `ScreenModel`, `Loader`, `Pager`, `PagedList`, `RepoScaffold`, rows for repositories, people and issues |
+| `core/markup` | GitHub flavored Markdown: rendering and editing |
+| `core/code` | Source code and diffs with syntax highlighting |
+| `core/conversation` | What issues, pull requests and discussions share: comments, timeline, pickers |
+| `core/testing` | Runs screens in tests and takes screenshots |
+| `feature/*` | One module per area. Features never depend on each other, only on `core` |
+
+`feature/social` is the smallest complete feature. Read it first and build others the same way.
+
+## Rules
+
+- Everything lives in `commonMain`. No `java.*` or `android.*` there. Platform code goes behind an interface in `core/data`.
+- Get to other screens with `LocalNavigator.current.navigate(Route.…)`. All routes already exist in `Route.kt`.
+- Talk to GitHub only through `GitHubClient`. Prefer GraphQL when it can do the job in one request, use REST for the rest.
+  - GraphQL: put operations in `src/commonMain/graphql/*.graphql`. They are checked against the schema when compiling and
+    generated into `<module package>.graphql`. The schema is `core/network/src/commonMain/graphql/schema.graphqls`; search it
+    with grep instead of relying on memory, it changes often. Always select `id` on objects that are changed later.
+  - REST: look endpoints up with `node tools/rest-docs.mjs <regex>` and `node tools/rest-docs.mjs GET '/path/{x}'`.
+    Response classes are `@Serializable` with camelCase names (mapped to snake_case) that only contain what is used.
+    Fields that can be missing or null need a nullable type **and** a default value.
+- View models extend `ScreenModel`: `loader { github.cachedQuery(…) }` for one thing, `pager` for lists, `action { }` for
+  changes. Update the screen immediately and undo that in `onError`; don't wait for a reload to show what the user did.
+- Screens call `ShowMessages(model)` once, start with `RepoScaffold` (main tab of a repository) or `TopBar`, and handle
+  loading, empty and error states. `LoadContent` and `PagedList` do that already.
+- Offer actions only to people who may do them: use GitHub's `viewerCan…` and `viewerPermission` fields,
+  or `rememberRepoHeader(repo)`. Ask with `ConfirmDialog` before anything destructive.
+- Use only colors, type and components of the design system. No hard-coded colors, no Material look, icons from `Octicons`.
+  Copy the wording, order and icons of github.com. Touch targets are at least 44dp. Give icon buttons a description.
+- Pages GitHub has no API for open with `navigator.openInBrowser(…)`, labelled so the user knows it.
+- Never log or display tokens, and never write secret values anywhere but into the request that stores them.
+
+## Style
+
+Small functions and files with one topic. Names that need no comment; comments only say why something is unusual.
+KDoc on public API of `core` modules. No unused code, no `TODO`, no placeholders, no fake data. Lines up to 140 characters.
+
+## Building and testing
+
+```sh
+tools/build.sh :feature:social:compileKotlinJvm     # fastest check while working
+tools/build.sh :feature:social:jvmTest              # tests, including screenshots
+tools/build.sh :androidApp:assembleDebug            # the app
+```
+
+Always use `tools/build.sh`; it limits how many builds run at once and hides noise.
+
+Screen tests show real data. Start `node tools/api-proxy.mjs` first: it answers through the GitHub CLI you are signed in
+to and refuses everything that could change something. Then write tests like `SocialScreensLiveTest`, run them, and look at
+`build/screenshots/*.png`. They are skipped when the proxy isn't running. Logic is covered by ordinary tests in `commonTest`.
