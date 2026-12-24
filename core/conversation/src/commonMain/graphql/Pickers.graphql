@@ -1,12 +1,8 @@
-query RepoLabels($owner: String!, $name: String!, $query: String, $after: String) {
+query RepoLabels($owner: String!, $name: String!, $query: String) {
   repository(owner: $owner, name: $name) {
     id
     viewerPermission
-    labels(first: 100, after: $after, query: $query, orderBy: { field: NAME, direction: ASC }) {
-      pageInfo {
-        hasNextPage
-        endCursor
-      }
+    labels(first: 100, query: $query, orderBy: { field: NAME, direction: ASC }) {
       nodes {
         ...LabelFields
       }
@@ -125,12 +121,10 @@ query RepoProjects($owner: String!, $name: String!, $query: String) {
   }
 }
 
-query FindPulls($query: String!) {
+query FindSubjects($query: String!) {
   search(type: ISSUE, query: $query, first: 30) {
     nodes {
-      ... on PullRequest {
-        ...PullReference
-      }
+      ...SubjectReference
     }
   }
 }

@@ -16,7 +16,12 @@ internal sealed interface Block {
         override val anchors: List<String> = emptyList(),
     ) : Block
 
-    class Heading(val level: Int, val parts: List<TextPart>, val align: Align = Align.Start, override val anchors: List<String> = emptyList()) : Block
+    class Heading(
+        val level: Int,
+        val parts: List<TextPart>,
+        val align: Align = Align.Start,
+        override val anchors: List<String> = emptyList(),
+    ) : Block
 
     /** [source] is what the copy button copies. */
     class Code(val text: RichText, val source: String, override val anchors: List<String> = emptyList()) : Block
@@ -25,14 +30,24 @@ internal sealed interface Block {
 
     class Alert(val kind: AlertKind, val title: String, val blocks: List<Block>) : Block
 
-    class Items(val items: List<ListItem>, val isLoose: Boolean) : Block
+    /** [labelLength] is the length of the longest number, also if this is only a part of the list. */
+    class Items(
+        val items: List<ListItem>,
+        val isLoose: Boolean,
+        val labelLength: Int = items.maxOfOrNull { it.marker.labelLength } ?: 0,
+    ) : Block
 
     class Definitions(val entries: List<Definition>) : Block
 
     /** The [rows] of [table] that are shown here. */
     class Table(val table: HtmlTable, val rows: IntRange = table.rows.indices) : Block
 
-    class Details(val summary: List<Block>, val blocks: List<Block>, val isOpen: Boolean, override val anchors: List<String> = emptyList()) : Block
+    class Details(
+        val summary: List<Block>,
+        val blocks: List<Block>,
+        val isOpen: Boolean,
+        override val anchors: List<String> = emptyList(),
+    ) : Block
 
     class Video(val url: String, val name: String) : Block
 
@@ -67,10 +82,14 @@ internal class ListItem(val marker: ListMarker, val blocks: List<Block>)
 
 @Immutable
 internal sealed interface ListMarker {
+    val labelLength: Int get() = 0
+
     /** [depth] is 0 for a list that isn't inside another one. */
     data class Bullet(val depth: Int) : ListMarker
 
-    data class Number(val label: String) : ListMarker
+    data class Number(val label: String) : ListMarker {
+        override val labelLength: Int get() = label.length
+    }
 
     /** [index] counts the checkboxes of the whole document. */
     data class Task(val index: Int, val isChecked: Boolean) : ListMarker
@@ -92,7 +111,14 @@ internal class HtmlTable(val columnCount: Int, val rows: List<TableRow>)
 internal class TableRow(val cells: List<TableCell>, val isHeader: Boolean)
 
 @Immutable
-internal class TableCell(val column: Int, val columnSpan: Int, val rowSpan: Int, val isHeader: Boolean, val align: Align, val blocks: List<Block>)
+internal class TableCell(
+    val column: Int,
+    val columnSpan: Int,
+    val rowSpan: Int,
+    val isHeader: Boolean,
+    val align: Align,
+    val blocks: List<Block>,
+)
 
 /** All names in this block and the ones inside it. */
 internal fun Block.allAnchors(): List<String> = anchors + children().flatMap { it.allAnchors() }
@@ -106,5 +132,7 @@ private fun Block.children(): List<Block> = when (this) {
     is Block.Details -> summary + blocks
     is Block.QuotedEmail -> blocks
     is Block.Footnotes -> listOf(notes)
-    is Block.Paragraph, is Block.Heading, is Block.Code, is Block.Video, is Block.Drawing, is Block.SuggestedChange, is Block.Snippet, Block.Rule -> emptyList()
+    is Block.Paragraph, is Block.Heading, is Block.Code, is Block.Video, is Block.Drawing,
+    is Block.SuggestedChange, is Block.Snippet, Block.Rule,
+    -> emptyList()
 }

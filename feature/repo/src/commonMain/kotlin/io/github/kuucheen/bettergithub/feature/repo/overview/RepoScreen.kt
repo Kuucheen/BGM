@@ -1,13 +1,17 @@
 package io.github.kuucheen.bettergithub.feature.repo.overview
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,7 +30,9 @@ import io.github.kuucheen.bettergithub.core.ui.Refreshable
 import io.github.kuucheen.bettergithub.core.ui.RepoScaffold
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
+import io.github.kuucheen.bettergithub.feature.repo.graphql.RepoDetailsQuery
 import io.github.kuucheen.bettergithub.feature.repo.graphql.RepoOverviewQuery
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -81,46 +87,45 @@ private fun repoMenu(repository: RepoOverviewQuery.Repository, isFavorite: Boole
 @Composable
 private fun RepoContent(repository: RepoOverviewQuery.Repository, model: RepoModel) {
     val repo = repository.id()
-    val header = rememberRepoHeader(repo)
+    val canWrite = rememberRepoHeader(repo)?.canWrite == true
     val details by model.details.state.collectAsStateWithLifecycle()
     val ref by model.ref.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
     val documents = documents(repo, repository, details.valueOrNull)
     var selectedTitle by rememberSaveable { mutableStateOf(documents.first().title) }
     val selected = documents.firstOrNull { it.title == selectedTitle } ?: documents.first()
-    LazyColumn(Modifier.fillMaxSize()) {
-        item(key = "notices") { RepoNotices(repository) }
-        item(key = "header") { RepoHeading(repository, details.valueOrNull) }
-        item(key = "actions") { RepoActions(repository, model) }
-        if (repository.isEmpty) {
-            item(key = "setup") { SetupGuide(repository, canWrite = header?.canWrite == true) }
-        } else {
-            forkStatus(repository, ref, model)
-            item(key = "code") { CodeSection(repository, ref, model, canWrite = header?.canWrite == true) }
+    val upstream = upstreamOf(repository, ref)
+    if (repository.isEmpty) {
+        LazyColumn(Modifier.fillMaxSize(), listState) {
+            top(repository, details.valueOrNull, model)
+            item(key = "setup") { SetupGuide(repository, canWrite) }
+            item(key = "about") { AboutSection(repository, details.valueOrNull, model) }
         }
+        return
+    }
+    val document = rememberShownDocument(selected, ref, model)
+    val scope = rememberCoroutineScope()
+    // The document is the last thing in the list, so everything else comes before its first entry.
+    val scrollTo = { position: Int ->
+        scope.launch { listState.animateScrollToItem(listState.layoutInfo.totalItemsCount - (document.html?.size ?: 0) - 1 + position) }
+        Unit
+    }
+    LazyColumn(Modifier.fillMaxSize(), listState) {
+        top(repository, details.valueOrNull, model)
+        if (upstream != null) item(key = "fork") { ForkStatusBar(repository, upstream, model) }
+        item(key = "code") { CodeSection(repository, ref, model, canWrite) }
         item(key = "about") { AboutSection(repository, details.valueOrNull, model) }
-        if (!repository.isEmpty) documentsSection(repository, documents, selected, { selectedTitle = it.title }, ref, model, header?.canWrite == true)
+        item(key = "documents") {
+            Divider(Modifier.padding(top = 24.dp))
+            DocumentTabs(documents, selected, onSelect = { selectedTitle = it.title }, document.html?.headings.orEmpty(), scrollTo)
+        }
+        document(document, repository, canWrite, scrollTo)
+        item(key = "end") { Spacer(Modifier.height(32.dp)) }
     }
 }
 
-private fun LazyListScope.forkStatus(repository: RepoOverviewQuery.Repository, ref: RepoRef?, model: RepoModel) {
-    val parent = repository.parent ?: return
-    val upstreamDefault = parent.defaultBranchRef?.name ?: return
-    val branch = (ref ?: repository.defaultBranchRef?.name?.let { RepoRef(it) })?.takeIf { !it.isTag }?.name ?: return
-    item(key = "fork") { ForkStatusBar(repository, RepoId(parent.owner.login, parent.name), upstreamDefault, branch, model) }
-}
-
-private fun LazyListScope.documentsSection(
-    repository: RepoOverviewQuery.Repository,
-    documents: List<RepoDocument>,
-    selected: RepoDocument,
-    onSelect: (RepoDocument) -> Unit,
-    ref: RepoRef?,
-    model: RepoModel,
-    canWrite: Boolean,
-) {
-    item(key = "documents") {
-        Divider(Modifier.padding(top = 24.dp))
-        DocumentTabs(documents, selected, onSelect)
-    }
-    item(key = "document") { DocumentContent(repository, selected, ref, model, canWrite) }
+private fun LazyListScope.top(repository: RepoOverviewQuery.Repository, details: RepoDetailsQuery.Repository?, model: RepoModel) {
+    item(key = "notices") { RepoNotices(repository) }
+    item(key = "header") { RepoHeading(repository, details) }
+    item(key = "actions") { RepoActions(repository, model) }
 }

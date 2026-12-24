@@ -1,15 +1,15 @@
 package io.github.kuucheen.bettergithub.core.conversation
 
 import androidx.lifecycle.viewModelScope
+import io.github.kuucheen.bettergithub.core.markup.setHtmlTaskChecked
+import io.github.kuucheen.bettergithub.core.markup.setMarkdownTaskChecked
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
-import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.network.graphql.type.ReportedContentClassifiers
 import io.github.kuucheen.bettergithub.core.ui.Reaction
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.core.ui.toggled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -31,7 +31,7 @@ fun interface CommentStore {
  */
 class CommentController(
     val actions: CommentActions,
-    private val scope: CoroutineScope,
+    internal val scope: CoroutineScope,
     private val showMessage: (String) -> Unit,
     private val store: CommentStore,
 ) {
@@ -49,14 +49,15 @@ class CommentController(
 
     /** Checks or unchecks the task list item at position [index] of the comment. */
     fun toggleTask(comment: CommentUi, index: Int, checked: Boolean): Job? {
-        val body = setTaskChecked(comment.body, index, checked) ?: return null
+        val body = setMarkdownTaskChecked(comment.body, index, checked)
+        if (body == comment.body) return null
         val edit = startEdit(comment.id)
-        store.change(comment.id) { it.copy(body = body, bodyHtml = setTaskCheckedInHtml(it.bodyHtml, index, checked)) }
+        store.change(comment.id) { it.copy(body = body, bodyHtml = setHtmlTaskChecked(it.bodyHtml, index, checked)) }
         val undo = {
             store.change(comment.id) {
                 it.copy(
-                    body = setTaskChecked(it.body, index, !checked) ?: it.body,
-                    bodyHtml = setTaskCheckedInHtml(it.bodyHtml, index, !checked),
+                    body = setMarkdownTaskChecked(it.body, index, !checked),
+                    bodyHtml = setHtmlTaskChecked(it.bodyHtml, index, !checked),
                 )
             }
         }
@@ -84,7 +85,9 @@ class CommentController(
     }
 
     fun setPinned(comment: CommentUi, pinned: Boolean): Job {
-        val set = { value: Boolean -> store.change(comment.id) { it.copy(isPinned = value, viewerCanPin = !value, viewerCanUnpin = value) } }
+        val set = {
+            value: Boolean -> store.change(comment.id) { it.copy(isPinned = value, viewerCanPin = !value, viewerCanUnpin = value) }
+        }
         set(pinned)
         return launch(undo = { set(!pinned) }) { if (pinned) actions.pin(comment.id) else actions.unpin(comment.id) }
     }
@@ -109,14 +112,7 @@ class CommentController(
         }
     }
 
-    private fun launch(undo: () -> Unit = {}, block: suspend () -> Unit): Job = scope.launch {
-        try {
-            block()
-        } catch (e: GitHubException) {
-            undo()
-            showMessage(e.message)
-        }
-    }
+    private fun launch(undo: () -> Unit = {}, block: suspend () -> Unit): Job = scope.launchChange(showMessage, undo, block)
 }
 
 /** Creates the [CommentController] of a screen. [store] applies changes to the comments the view model holds. */

@@ -43,12 +43,13 @@ internal class TableParser(private val content: (Element) -> List<Block>) {
 
     private fun Element.span(name: String): Int = (attr(name).toIntOrNull() ?: 1).coerceIn(1, MAX_SPAN)
 
-    private fun alignOf(cell: Element, row: Element, isHeader: Boolean): Align = when (cell.attr("align").ifEmpty { row.attr("align") }.lowercase()) {
-        "left" -> Align.Start
-        "center" -> Align.Center
-        "right" -> Align.End
-        else -> if (isHeader) Align.Center else Align.Start
-    }
+    private fun alignOf(cell: Element, row: Element, isHeader: Boolean): Align =
+        when (cell.attr("align").ifEmpty { row.attr("align") }.lowercase()) {
+            "left" -> Align.Start
+            "center" -> Align.Center
+            "right" -> Align.End
+            else -> if (isHeader) Align.Center else Align.Start
+        }
 
     private companion object {
         const val MAX_SPAN = 1000

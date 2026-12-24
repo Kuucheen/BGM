@@ -109,7 +109,11 @@ sealed interface EventText {
 
 /** Kinds of events to ask GitHub for with the `itemTypes` argument. Leaves out the ones that are never shown. */
 val ISSUE_TIMELINE_TYPES: List<IssueTimelineItemsItemType> = IssueTimelineItemsItemType.knownEntries -
-    setOf(IssueTimelineItemsItemType.SUBSCRIBED_EVENT, IssueTimelineItemsItemType.UNSUBSCRIBED_EVENT, IssueTimelineItemsItemType.MENTIONED_EVENT)
+    setOf(
+        IssueTimelineItemsItemType.SUBSCRIBED_EVENT,
+        IssueTimelineItemsItemType.UNSUBSCRIBED_EVENT,
+        IssueTimelineItemsItemType.MENTIONED_EVENT,
+    )
 
 /** Like [ISSUE_TIMELINE_TYPES]. Review threads belong to their review and are loaded separately. */
 val PULL_TIMELINE_TYPES: List<PullRequestTimelineItemsItemType> = PullRequestTimelineItemsItemType.knownEntries - setOf(

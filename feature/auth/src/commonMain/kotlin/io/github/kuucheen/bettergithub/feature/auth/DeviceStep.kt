@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kuucheen.bettergithub.core.designsystem.Banner
@@ -56,7 +57,7 @@ private fun EnterCode(code: DeviceCode, confirmed: Boolean) {
                     Modifier.fillMaxWidth(),
                     style = PrimerTheme.typography.codeBlock.copy(fontSize = 30.sp, lineHeight = 40.sp, letterSpacing = 2.sp),
                     fontWeight = FontWeight.SemiBold,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                     maxLines = 1,
                 )
             }

@@ -250,20 +250,3 @@ mutation UpdateSubscription($id: ID!, $state: SubscriptionState!) {
     }
   }
 }
-
-# Needs the scope `read:user`.
-query SavedReplies($after: String) {
-  viewer {
-    savedReplies(first: 100, after: $after) {
-      pageInfo {
-        hasNextPage
-        endCursor
-      }
-      nodes {
-        id
-        title
-        body
-      }
-    }
-  }
-}

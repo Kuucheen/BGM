@@ -26,11 +26,23 @@ import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.feature.repo.graphql.RepoOverviewQuery
 
-/** Tells how [branch] of a fork differs from [upstream], and brings them back together. */
+/** Where [branch] of a fork comes from. */
+internal data class Upstream(val repo: RepoId, val defaultBranch: String, val branch: String)
+
+/** Null unless the repository is a fork and shows a branch, because tags can't be synchronized. */
+internal fun upstreamOf(repository: RepoOverviewQuery.Repository, ref: RepoRef?): Upstream? {
+    val parent = repository.parent ?: return null
+    if (ref?.isTag == true) return null
+    val branch = ref?.name ?: repository.defaultBranchRef?.name ?: return null
+    return Upstream(RepoId(parent.owner.login, parent.name), parent.defaultBranchRef?.name ?: return null, branch)
+}
+
+/** Tells how the shown branch of a fork differs from [upstream], and brings them back together. */
 @Composable
-internal fun ForkStatusBar(repository: RepoOverviewQuery.Repository, upstream: RepoId, upstreamDefault: String, branch: String, model: RepoModel) {
+internal fun ForkStatusBar(repository: RepoOverviewQuery.Repository, upstream: Upstream, model: RepoModel) {
     val navigator = LocalNavigator.current
-    val loader = remember(model, branch) { model.forkStatus(branch, upstream, upstreamDefault) }
+    val branch = upstream.branch
+    val loader = remember(model, branch) { model.forkStatus(branch, upstream.repo, upstream.defaultBranch) }
     val state by loader.state.collectAsStateWithLifecycle()
     val running by model.running.collectAsStateWithLifecycle()
     val status = state.valueOrNull ?: return
@@ -44,7 +56,11 @@ internal fun ForkStatusBar(repository: RepoOverviewQuery.Repository, upstream: R
                     if (status.ahead > 0) {
                         Button(
                             "Contribute",
-                            { navigator.navigate(Route.NewPull(upstream, status.upstreamBranch, "${repository.owner.login}:$branch")) },
+                            {
+                                navigator.navigate(
+                                    Route.NewPull(upstream.repo, status.upstreamBranch, "${repository.owner.login}:$branch"),
+                                )
+                            },
                             size = ButtonSize.Small, leadingIcon = Octicons.GitPullRequest16,
                         )
                     }
@@ -60,7 +76,12 @@ internal fun ForkStatusBar(repository: RepoOverviewQuery.Repository, upstream: R
         }
     }
     if (asking) {
-        SyncDialog(status, onUpdate = { model.syncFork(branch) }, onDiscard = { model.discardCommits(branch, status) }, onDismiss = { asking = false })
+        SyncDialog(
+            status,
+            onUpdate = { model.syncFork(branch) },
+            onDiscard = { model.discardCommits(branch, status) },
+            onDismiss = { asking = false },
+        )
     }
 }
 
@@ -98,7 +119,10 @@ private fun SyncDialog(status: ForkStatus, onUpdate: () -> Unit, onDiscard: () -
             )
         },
     ) {
-        Text("This branch is out-of-date. Update it to keep your ${plural(status.ahead, "commit")} and merge ${plural(status.behind, "commit")} from the upstream repository.")
+        Text(
+            "This branch is out-of-date. Update it to keep your ${plural(status.ahead, "commit")} " +
+                "and merge ${plural(status.behind, "commit")} from the upstream repository.",
+        )
         Text("Discarding makes this branch match the upstream repository. Your ${plural(status.ahead, "commit")} will be removed from it.")
     }
 }

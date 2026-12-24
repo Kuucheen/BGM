@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.designsystem.AppMark
@@ -68,7 +69,8 @@ private fun Introduction() {
         Spacer(Modifier.height(8.dp))
         Text(
             "Code, issues, pull requests, Actions and everything else from GitHub, made for your phone.",
-            style = PrimerTheme.typography.bodyLarge,
+            modifier = Modifier.widthIn(max = 290.dp),
+            style = PrimerTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Heading),
             color = PrimerTheme.colors.foreground.muted,
             textAlign = TextAlign.Center,
         )

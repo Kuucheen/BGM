@@ -84,7 +84,8 @@ private fun CodeLexer.readArrowFunctionName(): Boolean = with(scanner) {
     if (nameEnd == pos || !startsWith(" = ", nameEnd)) return false
     var value = nameEnd + 3
     if (startsWith("async ", value)) value += 6
-    val isFunction = startsWith("function", value) || startsWith(" => ", if (charAt(value) == '(') closingParenthesis(value) + 1 else wordEnd(value))
+    val parametersEnd = if (charAt(value) == '(') closingParenthesis(value) + 1 else wordEnd(value)
+    val isFunction = startsWith("function", value) || startsWith(" => ", parametersEnd)
     if (!isFunction) return false
     takeTo(nameEnd, if (peek().isUpperCase()) Variable else Entity)
     expressionExpected = false

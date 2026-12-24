@@ -288,7 +288,10 @@ internal val LuaGrammar = codeGrammar {
     strings("\"", "'")
     keywords("and break do else elseif end for function goto if in local not or repeat return then until while")
     constantWords("true false nil self")
-    constantWords("assert error getmetatable ipairs next pairs pcall print rawequal rawget rawset require select setmetatable tonumber tostring type unpack xpcall")
+    constantWords(
+        """assert error getmetatable ipairs next pairs pcall print rawequal rawget rawset require select setmetatable tonumber
+        tostring type unpack xpcall""",
+    )
     operators("+-*/%=<>~#^", Keyword)
     declaresPath("function", Entity)
     custom = { readConcatenation() }

@@ -1,0 +1,128 @@
+fragment ReleaseFields on Release {
+  id
+  databaseId
+  name
+  tagName
+  url
+  isDraft
+  isPrerelease
+  isLatest
+  immutable
+  createdAt
+  publishedAt
+  descriptionHTML
+  viewerCanReact
+  author {
+    login
+    avatarUrl
+  }
+  tagCommit {
+    oid
+    abbreviatedOid
+    signature {
+      isValid
+    }
+  }
+  releaseAssets {
+    totalCount
+  }
+  mentions(first: 12) {
+    totalCount
+    nodes {
+      login
+      avatarUrl
+    }
+  }
+  reactionGroups {
+    content
+    viewerHasReacted
+    reactors {
+      totalCount
+    }
+  }
+}
+
+query Releases($owner: String!, $name: String!, $first: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    releases(first: $first, after: $after, orderBy: { field: CREATED_AT, direction: DESC }) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        ...ReleaseFields
+      }
+    }
+  }
+}
+
+query ReleaseByTag($owner: String!, $name: String!, $tag: String!) {
+  repository(owner: $owner, name: $name) {
+    release(tagName: $tag) {
+      ...ReleaseFields
+    }
+  }
+}
+
+query LatestRelease($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    latestRelease {
+      ...ReleaseFields
+    }
+  }
+}
+
+"""
+How many commits the default branch got since a release.
+"""
+query CommitsSinceRelease($owner: String!, $name: String!, $tag: String!) {
+  repository(owner: $owner, name: $name) {
+    defaultBranchRef {
+      name
+      compare(headRef: $tag) {
+        behindBy
+      }
+    }
+  }
+}
+
+mutation AddReleaseReaction($id: ID!, $content: ReactionContent!) {
+  addReaction(input: { subjectId: $id, content: $content }) {
+    clientMutationId
+  }
+}
+
+mutation RemoveReleaseReaction($id: ID!, $content: ReactionContent!) {
+  removeReaction(input: { subjectId: $id, content: $content }) {
+    clientMutationId
+  }
+}
+
+"""
+What the form for releases offers to choose from.
+"""
+query ReleaseFormOptions($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    defaultBranchRef {
+      name
+    }
+    hasDiscussionsEnabled
+    discussionCategories(first: 25) {
+      nodes {
+        name
+        isAnswerable
+      }
+    }
+  }
+}
+
+query RefNames($owner: String!, $name: String!, $prefix: String!, $query: String, $order: RefOrder) {
+  repository(owner: $owner, name: $name) {
+    refs(refPrefix: $prefix, query: $query, first: 50, orderBy: $order) {
+      nodes {
+        name
+      }
+    }
+  }
+}

@@ -73,7 +73,13 @@ internal fun RepoActions(repository: RepoOverviewQuery.Repository, model: RepoMo
             }
             Button(text, { sheet = RepoSheet.Watch }, Modifier.weight(1f), leadingIcon = icon)
         }
-        Button("Fork", { navigator.navigate(Route.Fork(repo)) }, Modifier.weight(0.85f), leadingIcon = Octicons.RepoForked16, enabled = repository.forkingAllowed)
+        Button(
+            "Fork",
+            { navigator.navigate(Route.Fork(repo)) },
+            Modifier.weight(0.85f),
+            leadingIcon = Octicons.RepoForked16,
+            enabled = repository.forkingAllowed,
+        )
         if (repository.fundingLinks.isNotEmpty()) {
             IconButton(
                 Octicons.Heart16, "Sponsor", { sheet = RepoSheet.Sponsor },
@@ -110,7 +116,9 @@ private fun StarButton(starred: Boolean, onToggle: () -> Unit, onOpenLists: () -
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(colors.button.defaultBorder))
         Box(
-            Modifier.width(36.dp).fillMaxHeight().clickable(role = Role.Button, onClick = onOpenLists).semantics { contentDescription = "Add to list" },
+            Modifier.width(36.dp).fillMaxHeight().clickable(
+                role = Role.Button, onClick = onOpenLists,
+            ).semantics { contentDescription = "Add to list" },
             Alignment.Center,
         ) { Octicon(Octicons.TriangleDown16, null, tint = colors.foreground.muted) }
     }
@@ -125,7 +133,11 @@ private fun WatchSheet(repository: RepoOverviewQuery.Repository, onSelect: (Subs
         onDismiss()
     }
     BottomSheet(onDismiss, title = "Notifications") {
-        WatchOption("Participating and @mentions", "Only receive notifications from this repository when participating or @mentioned.", current == SubscriptionState.UNSUBSCRIBED) {
+        WatchOption(
+            "Participating and @mentions",
+            "Only receive notifications from this repository when participating or @mentioned.",
+            current == SubscriptionState.UNSUBSCRIBED,
+        ) {
             choose(SubscriptionState.UNSUBSCRIBED)
         }
         WatchOption("All Activity", "Notified of all notifications on this repository.", current == SubscriptionState.SUBSCRIBED) {
@@ -160,7 +172,9 @@ private fun SponsorSheet(repository: RepoOverviewQuery.Repository, onDismiss: ()
             ActionListItem(
                 leading = {
                     val login = link.url.trimEnd('/').substringAfterLast('/')
-                    if (link.platform == FundingPlatform.GITHUB) Avatar("${link.url.substringBeforeLast('/')}/$login.png", null, size = 24.dp)
+                    if (link.platform == FundingPlatform.GITHUB) Avatar(
+                        "${link.url.substringBeforeLast('/')}/$login.png", null, size = 24.dp,
+                    )
                     else Octicon(Octicons.Heart16, null, tint = PrimerTheme.colors.foreground.sponsors, size = 24.dp)
                 },
                 onClick = {

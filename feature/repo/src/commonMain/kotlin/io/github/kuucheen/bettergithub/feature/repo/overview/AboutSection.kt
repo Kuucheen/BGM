@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.kuucheen.bettergithub.core.common.formatNumber
 import io.github.kuucheen.bettergithub.core.common.relativeTime
 import io.github.kuucheen.bettergithub.core.designsystem.ActionListItem
 import io.github.kuucheen.bettergithub.core.designsystem.AvatarStack
@@ -44,6 +45,8 @@ import io.github.kuucheen.bettergithub.core.ui.parseHexColor
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.feature.repo.graphql.RepoDetailsQuery
 import io.github.kuucheen.bettergithub.feature.repo.graphql.RepoOverviewQuery
+
+private const val MAX_ENVIRONMENTS = 3
 
 /**
  * What github.com lists in the sidebar: releases, packages, deployments, contributors, languages and properties.
@@ -109,17 +112,27 @@ private fun Releases(repo: RepoId, details: RepoDetailsQuery.Repository) {
         return
     }
     val latest = details.latestRelease
-    AboutRow("Releases", Octicons.Tag16, { navigator.navigate(Route.Releases(repo)) }, count = "$total") {
+    AboutRow("Releases", Octicons.Tag16, { navigator.navigate(Route.Releases(repo)) }, count = formatNumber(total)) {
         if (latest != null) {
             Row(
                 Modifier.padding(top = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(latest.name?.ifBlank { null } ?: latest.tagName, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    latest.name?.ifBlank { null } ?: latest.tagName,
+                    Modifier.weight(1f, fill = false),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Label("Latest", variant = LabelVariant.Success)
                 latest.publishedAt?.let {
-                    Text(it.relativeTime(), style = PrimerTheme.typography.caption, color = PrimerTheme.colors.foreground.muted, maxLines = 1)
+                    Text(
+                        it.relativeTime(),
+                        style = PrimerTheme.typography.caption,
+                        color = PrimerTheme.colors.foreground.muted,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -136,14 +149,24 @@ private fun Packages(repo: RepoId, total: Int) {
 private fun Deployments(repo: RepoId, details: RepoDetailsQuery.Repository) {
     val navigator = LocalNavigator.current
     val environments = details.environments.nodes.orEmpty().filterNotNull().filter { it.latestCompletedDeployment != null }
-    AboutRow("Deployments", Octicons.Rocket16, { navigator.navigate(Route.Deployments(repo)) }, count = "${details.deployments.totalCount}") {
+        .sortedByDescending { it.latestCompletedDeployment?.createdAt }.take(MAX_ENVIRONMENTS)
+    AboutRow(
+        "Deployments",
+        Octicons.Rocket16,
+        { navigator.navigate(Route.Deployments(repo)) },
+        count = formatNumber(details.deployments.totalCount),
+    ) {
         environments.forEach { environment ->
             val deployment = environment.latestCompletedDeployment ?: return@forEach
             val colors = PrimerTheme.colors.foreground
             Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 when (deployment.state) {
-                    DeploymentState.ACTIVE, DeploymentState.SUCCESS -> Octicon(Octicons.CheckCircleFill16, "Active", tint = colors.success, size = 14.dp)
-                    DeploymentState.ERROR, DeploymentState.FAILURE -> Octicon(Octicons.XCircleFill16, "Failed", tint = colors.danger, size = 14.dp)
+                    DeploymentState.ACTIVE, DeploymentState.SUCCESS -> Octicon(
+                        Octicons.CheckCircleFill16, "Active", tint = colors.success, size = 14.dp,
+                    )
+                    DeploymentState.ERROR, DeploymentState.FAILURE -> Octicon(
+                        Octicons.XCircleFill16, "Failed", tint = colors.danger, size = 14.dp,
+                    )
                     else -> Octicon(Octicons.DotFill16, "Inactive", tint = colors.muted, size = 14.dp)
                 }
                 Text(environment.name, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -164,7 +187,7 @@ private fun Contributors(repo: RepoId, contributors: List<Contributor>) {
 }
 
 @Composable
-private fun Properties(properties: List<RepoDetailsQuery.Node3>) {
+private fun Properties(properties: List<RepoDetailsQuery.Node2>) {
     ActionListItem(
         leading = { Octicon(Octicons.Note16, null, tint = PrimerTheme.colors.foreground.muted) },
         verticalAlignment = Alignment.Top,

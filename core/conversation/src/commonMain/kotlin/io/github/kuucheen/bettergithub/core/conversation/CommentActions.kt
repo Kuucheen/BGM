@@ -1,6 +1,5 @@
 package io.github.kuucheen.bettergithub.core.conversation
 
-import androidx.compose.runtime.Immutable
 import io.github.kuucheen.bettergithub.core.conversation.graphql.AddCommentMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.AddReactionMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.DeleteDiscussionCommentMutation
@@ -11,7 +10,6 @@ import io.github.kuucheen.bettergithub.core.conversation.graphql.LockConversatio
 import io.github.kuucheen.bettergithub.core.conversation.graphql.MinimizeCommentMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.PinIssueCommentMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.RemoveReactionMutation
-import io.github.kuucheen.bettergithub.core.conversation.graphql.SavedRepliesQuery
 import io.github.kuucheen.bettergithub.core.conversation.graphql.UnlockConversationMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.UnminimizeCommentMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.UnpinIssueCommentMutation
@@ -30,10 +28,6 @@ import io.github.kuucheen.bettergithub.core.network.graphql.type.LockReason
 import io.github.kuucheen.bettergithub.core.network.graphql.type.ReportedContentClassifiers
 import io.github.kuucheen.bettergithub.core.network.graphql.type.SubscriptionState
 import io.github.kuucheen.bettergithub.core.ui.Reaction
-
-/** A text the user keeps on github.com/settings/replies for using it again. */
-@Immutable
-data class SavedReply(val id: String, val title: String, val body: String)
 
 /**
  * Everything that can be done with comments and conversations on GitHub. All functions throw `GitHubException`.
@@ -111,10 +105,6 @@ class CommentActions(private val github: GitHubClient) {
     suspend fun subscribe(subjectId: String) = setSubscription(subjectId, SubscriptionState.SUBSCRIBED)
 
     suspend fun unsubscribe(subjectId: String) = setSubscription(subjectId, SubscriptionState.UNSUBSCRIBED)
-
-    /** Needs the token scope `read:user`. */
-    suspend fun savedReplies(): List<SavedReply> =
-        github.query(SavedRepliesQuery(null)).viewer.savedReplies?.nodes.orEmpty().filterNotNull().map { SavedReply(it.id, it.title, it.body) }
 
     private suspend fun setSubscription(subjectId: String, state: SubscriptionState) {
         github.mutate(UpdateSubscriptionMutation(subjectId, state))

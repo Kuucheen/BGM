@@ -19,7 +19,8 @@ internal class Scanner(val text: String, var pos: Int, val end: Int, val tokens:
         at + prefix.length <= end && text.startsWith(prefix, at, ignoreCase)
 
     /** The position of [string], or the end of the text. */
-    fun indexOf(string: String, from: Int = pos): Int = text.indexOf(string, from).let { if (it < 0 || it + string.length > end) end else it }
+    fun indexOf(string: String, from: Int = pos): Int =
+        text.indexOf(string, from).let { if (it < 0 || it + string.length > end) end else it }
 
     fun indexOf(char: Char, from: Int = pos): Int = text.indexOf(char, from).let { if (it !in 0 until end) end else it }
 

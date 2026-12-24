@@ -6,7 +6,8 @@ import com.fleeksoft.ksoup.nodes.TextNode
 
 /** Elements that never show anything, such as GitHub's own buttons and the text it adds for screen readers. */
 private val invisibleTags = setOf(
-    "svg", "script", "style", "template", "clipboard-copy", "tool-tip", "input", "source", "track", "iframe", "object", "summary-icon", "rp",
+    "svg", "script", "style", "template", "clipboard-copy", "tool-tip", "input",
+    "source", "track", "iframe", "object", "summary-icon", "rp",
 )
 
 internal fun Element.isInvisible(): Boolean =

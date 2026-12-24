@@ -96,7 +96,8 @@ internal class CodeSyntax {
         type: TokenType = TokenType.String,
         interpolation: Interpolation? = null,
     ) = opens.forEach { open ->
-        rule(StringRule(open, close ?: open.trimStart { it.isLetter() || it == '$' || it == '@' }, multiline, escape, doubled, type, interpolation))
+        val quotes = open.trimStart { it.isLetter() || it == '$' || it == '@' }
+        rule(StringRule(open, close ?: quotes, multiline, escape, doubled, type, interpolation))
     }
 
     /** `@Foo` */

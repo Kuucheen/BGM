@@ -170,8 +170,9 @@ internal class CodeLexer(val syntax: CodeSyntax, val scanner: Scanner) {
     }
 
     fun startsInterpolation(interpolation: Interpolation): Boolean = with(scanner) {
+        val variable = interpolation.variable
         startsWith(interpolation.open) && interpolations < MAX_NESTING ||
-            interpolation.variable != null && startsWith(interpolation.variable) && peek(interpolation.variable.length).let { it.isLetter() || it == '_' }
+            variable != null && startsWith(variable) && peek(variable.length).let { it.isLetter() || it == '_' }
     }
 
     /** Reads `${foo}` or `$foo`. */

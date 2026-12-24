@@ -4,8 +4,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.kuucheen.bettergithub.core.conversation.graphql.fragment.ActorFields
 import kotlin.time.Instant
 
-/** Puts the sentence of an event together. */
-internal class EventTextBuilder {
+/** Puts a sentence together, see [eventText]. */
+class EventTextBuilder internal constructor() {
     private val parts = mutableListOf<EventText>()
 
     fun text(text: String) = add(EventText.Plain(text))
@@ -23,14 +23,15 @@ internal class EventTextBuilder {
         add(item)
     }
 
-    fun build(): List<EventText> = parts.toList()
+    internal fun build(): List<EventText> = parts.toList()
 
     private fun add(part: EventText) {
         parts += part
     }
 }
 
-internal fun eventText(build: EventTextBuilder.() -> Unit): List<EventText> = EventTextBuilder().apply(build).build()
+/** Builds a sentence such as `eventText { text("wants to merge into "); branch("main") }` for [SubjectHeader] or an event. */
+fun eventText(build: EventTextBuilder.() -> Unit): List<EventText> = EventTextBuilder().apply(build).build()
 
 /** The facts all events have in common. */
 internal class EventSource(val id: String, val createdAt: Instant, val actor: ActorFields?) {

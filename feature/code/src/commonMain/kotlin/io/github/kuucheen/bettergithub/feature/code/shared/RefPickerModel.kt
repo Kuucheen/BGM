@@ -48,7 +48,8 @@ class RefPickerModel(private val repo: RepoId, private val github: GitHubClient)
         val names = refs.nodes.orEmpty().mapNotNull { it?.name }
         val default = data.defaultBranchRef?.name
         // GitHub sorts branches by name; the default branch is needed most, so it comes first as on github.com.
-        val sorted = if (kind == RefKind.Branch && cursor == null && default != null && search in default) listOf(default) + (names - default) else names
+        val defaultFirst = kind == RefKind.Branch && cursor == null && default != null && search in default
+        val sorted = if (defaultFirst) listOf(default) + (names - default) else names
         return Page(sorted, refs.pageInfo.endCursor.takeIf { refs.pageInfo.hasNextPage }, refs.totalCount)
     }
 

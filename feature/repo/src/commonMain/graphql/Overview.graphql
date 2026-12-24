@@ -111,7 +111,7 @@ query RepoDetails($owner: String!, $name: String!) {
     deployments {
       totalCount
     }
-    environments(first: 3) {
+    environments(first: 20) {
       totalCount
       nodes {
         name

@@ -15,6 +15,9 @@ data class Location(val repo: RepoId, val ref: String?, val path: String = "") {
     val objectExpression: String get() = "${ref ?: "HEAD"}:$path"
 }
 
+/** Where the REST API keeps the file or folder. The ref is a separate parameter. */
+fun Location.contentsPath(): String = "repos/$repo/contents/${path.encodePath()}"
+
 /** `src/main` for `src/main/App.kt`, and nothing for files in the root. */
 fun String.parentPath(): String = substringBeforeLast('/', "")
 

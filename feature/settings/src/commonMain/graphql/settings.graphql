@@ -1,0 +1,38 @@
+query FindUsers($query: String!) {
+  search(query: $query, type: USER, first: 20) {
+    nodes {
+      ... on User {
+        id
+        login
+        name
+        avatarUrl
+        bio
+      }
+      ... on Organization {
+        id
+        login
+        name
+        avatarUrl
+        description
+      }
+    }
+  }
+}
+
+query SavedReplies($after: String) {
+  viewer {
+    id
+    savedReplies(first: 30, after: $after) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        id
+        title
+        body
+      }
+    }
+  }
+}

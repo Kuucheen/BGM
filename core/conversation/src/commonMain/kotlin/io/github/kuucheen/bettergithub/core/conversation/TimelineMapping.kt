@@ -60,10 +60,14 @@ private class TimelineMapper(private val number: Int, private val kind: SubjectK
     /** Labels, people, milestones, types and fields. */
     private fun TimelineItem.metadataEvent(): TimelineEntry? {
         onLabeledEvent?.let {
-            return source(it.createdAt, it.actor?.actorFields).entry(TimelineChange.Labels(listOf(it.label.labelFields.toUi()), emptyList()))
+            return source(it.createdAt, it.actor?.actorFields).entry(
+                TimelineChange.Labels(listOf(it.label.labelFields.toUi()), emptyList()),
+            )
         }
         onUnlabeledEvent?.let {
-            return source(it.createdAt, it.actor?.actorFields).entry(TimelineChange.Labels(emptyList(), listOf(it.label.labelFields.toUi())))
+            return source(it.createdAt, it.actor?.actorFields).entry(
+                TimelineChange.Labels(emptyList(), listOf(it.label.labelFields.toUi())),
+            )
         }
         onAssignedEvent?.let {
             val assignee = it.assignee?.actorFields?.toUi() ?: ActorUi.Ghost
@@ -190,10 +194,14 @@ private class TimelineMapper(private val number: Int, private val kind: SubjectK
             }
         }
         onReadyForReviewEvent?.let {
-            return source(it.createdAt, it.actor?.actorFields).entry(Octicons.Eye16) { text("marked this pull request as ready for review") }
+            return source(it.createdAt, it.actor?.actorFields).entry(Octicons.Eye16) {
+                text("marked this pull request as ready for review")
+            }
         }
         onConvertToDraftEvent?.let {
-            return source(it.createdAt, it.actor?.actorFields).entry(Octicons.GitPullRequestDraft16) { text("marked this pull request as draft") }
+            return source(it.createdAt, it.actor?.actorFields).entry(Octicons.GitPullRequestDraft16) {
+                text("marked this pull request as draft")
+            }
         }
         onArchivedEvent?.let {
             return source(it.createdAt, it.actor?.actorFields).entry(Octicons.Archive16) { text("archived this pull request") }
@@ -288,16 +296,32 @@ private class TimelineMapper(private val number: Int, private val kind: SubjectK
             return relation(source(it.createdAt, it.actor?.actorFields), "removed a parent issue", it.parent?.issueReference?.toUi())
         }
         onBlockedByAddedEvent?.let {
-            return blocking(source(it.createdAt, it.actor?.actorFields), "marked $thisSubject as blocked by", it.blockingIssue?.issueReference?.toUi())
+            return blocking(
+                source(it.createdAt, it.actor?.actorFields),
+                "marked $thisSubject as blocked by",
+                it.blockingIssue?.issueReference?.toUi(),
+            )
         }
         onBlockedByRemovedEvent?.let {
-            return blocking(source(it.createdAt, it.actor?.actorFields), "marked $thisSubject as no longer blocked by", it.blockingIssue?.issueReference?.toUi())
+            return blocking(
+                source(it.createdAt, it.actor?.actorFields),
+                "marked $thisSubject as no longer blocked by",
+                it.blockingIssue?.issueReference?.toUi(),
+            )
         }
         onBlockingAddedEvent?.let {
-            return blocking(source(it.createdAt, it.actor?.actorFields), "marked $thisSubject as blocking", it.blockedIssue?.issueReference?.toUi())
+            return blocking(
+                source(it.createdAt, it.actor?.actorFields),
+                "marked $thisSubject as blocking",
+                it.blockedIssue?.issueReference?.toUi(),
+            )
         }
         onBlockingRemovedEvent?.let {
-            return blocking(source(it.createdAt, it.actor?.actorFields), "marked $thisSubject as no longer blocking", it.blockedIssue?.issueReference?.toUi())
+            return blocking(
+                source(it.createdAt, it.actor?.actorFields),
+                "marked $thisSubject as no longer blocking",
+                it.blockedIssue?.issueReference?.toUi(),
+            )
         }
         return null
     }
@@ -342,7 +366,9 @@ private class TimelineMapper(private val number: Int, private val kind: SubjectK
             return source(it.createdAt, it.actor?.actorFields).entry(Octicons.Project16) { text("removed this from a classic project") }
         }
         onConvertedNoteToIssueEvent?.let {
-            return source(it.createdAt, it.actor?.actorFields).entry(Octicons.IssueOpened16) { text("created this issue from a note in a classic project") }
+            return source(it.createdAt, it.actor?.actorFields).entry(Octicons.IssueOpened16) {
+                text("created this issue from a note in a classic project")
+            }
         }
         return null
     }
@@ -368,7 +394,9 @@ private class TimelineMapper(private val number: Int, private val kind: SubjectK
             }
         }
         onHeadRefDeletedEvent?.let {
-            return source(it.createdAt, it.actor?.actorFields).entry(Octicons.GitBranch16) { text("deleted the "); branch(it.headRefName); text(" branch") }
+            return source(it.createdAt, it.actor?.actorFields).entry(Octicons.GitBranch16) {
+                text("deleted the "); branch(it.headRefName); text(" branch")
+            }
         }
         onHeadRefRestoredEvent?.let {
             return source(it.createdAt, it.actor?.actorFields).entry(Octicons.GitBranch16) {
@@ -419,7 +447,10 @@ private class TimelineMapper(private val number: Int, private val kind: SubjectK
         }
         onReviewDismissedEvent?.let {
             val commit = it.pullRequestCommit?.commit?.commitReference
-            return source(it.createdAt, it.actor?.actorFields).entry(Octicons.X16, messageHtml = it.dismissalMessageHTML?.ifBlank { null }) {
+            return source(it.createdAt, it.actor?.actorFields).entry(
+                Octicons.X16,
+                messageHtml = it.dismissalMessageHTML?.ifBlank { null },
+            ) {
                 text("dismissed "); actor(it.review?.author?.actorFields?.toUi() ?: ActorUi.Ghost); text("’s stale review")
                 if (commit != null) { text(" via "); code(commit.abbreviatedOid, commit.url) }
             }
@@ -440,7 +471,8 @@ private class TimelineMapper(private val number: Int, private val kind: SubjectK
         }
         onAddedToMergeQueueEvent?.let {
             return source(it.createdAt, it.actor?.actorFields).entry(Octicons.GitMergeQueue16) {
-                text("added this pull request to the "); it.mergeQueue?.let { queue -> link("merge queue", queue.url) } ?: text("merge queue")
+                text("added this pull request to the ")
+                it.mergeQueue?.let { queue -> link("merge queue", queue.url) } ?: text("merge queue")
             }
         }
         onRemovedFromMergeQueueEvent?.let {

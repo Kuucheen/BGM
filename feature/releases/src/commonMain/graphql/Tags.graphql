@@ -1,0 +1,44 @@
+fragment TagCommit on Commit {
+  oid
+  abbreviatedOid
+  committedDate
+  signature {
+    isValid
+    state
+  }
+}
+
+query Tags($owner: String!, $name: String!, $query: String, $after: String) {
+  repository(owner: $owner, name: $name) {
+    refs(refPrefix: "refs/tags/", query: $query, first: 30, after: $after, orderBy: { field: TAG_COMMIT_DATE, direction: DESC }) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        id
+        name
+        target {
+          __typename
+          ...TagCommit
+          ... on Tag {
+            message
+            tagger {
+              date
+            }
+            target {
+              ...TagCommit
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+mutation DeleteTag($refId: ID!) {
+  deleteRef(input: { refId: $refId }) {
+    clientMutationId
+  }
+}

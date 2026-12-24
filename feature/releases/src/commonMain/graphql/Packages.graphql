@@ -1,0 +1,5 @@
+query CanAdminister($login: String!) {
+  organization(login: $login) {
+    viewerCanAdminister
+  }
+}

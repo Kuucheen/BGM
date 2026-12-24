@@ -69,7 +69,8 @@ internal fun AccountsScreen(model: AccountsModel = koinViewModel()) {
     signingOut?.let { account ->
         ConfirmDialog(
             title = "Sign out of ${account.login}?",
-            text = "The token and everything stored for this account are removed from this device. The token stays valid until you revoke it on GitHub.",
+            text = "The token and everything stored for this account are removed from this device. " +
+                "The token stays valid until you revoke it on GitHub.",
             confirmText = "Sign out",
             onConfirm = { model.signOut(account) },
             onDismiss = { signingOut = null },
@@ -157,7 +158,9 @@ private fun PermissionsSheet(account: Account, access: TokenAccess?, onDismiss: 
                     when (access) {
                         null -> "The permissions couldn't be loaded. Check your connection."
                         TokenAccess.Rejected -> "GitHub no longer accepts this token. It has expired or was revoked."
-                        is TokenAccess.Working -> "This is a fine-grained token. GitHub doesn't reveal which permissions it has, but you can look them up in the settings on ${account.host.name}."
+                        is TokenAccess.Working ->
+                            "This is a fine-grained token. GitHub doesn't reveal which permissions it has, " +
+                                "but you can look them up in the settings on ${account.host.name}."
                     },
                     Modifier.padding(horizontal = 16.dp),
                 )

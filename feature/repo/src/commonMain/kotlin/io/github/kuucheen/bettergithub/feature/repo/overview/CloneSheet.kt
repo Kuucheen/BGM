@@ -80,11 +80,18 @@ internal fun CopyField(text: String, modifier: Modifier = Modifier) {
     val copy = rememberCopy()
     val colors = PrimerTheme.colors
     Row(
-        modifier.fillMaxWidth().background(colors.background.muted, PrimerShape).border(1.dp, colors.border.default, PrimerShape).padding(start = 12.dp),
+        modifier.fillMaxWidth().background(colors.background.muted, PrimerShape).border(
+            1.dp, colors.border.default, PrimerShape,
+        ).padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SelectionContainer(Modifier.weight(1f)) {
-            Text(text, Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), style = PrimerTheme.typography.codeBlock, softWrap = false)
+            Text(
+                text,
+                Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                style = PrimerTheme.typography.codeBlock,
+                softWrap = false,
+            )
         }
         IconButton(Octicons.Copy16, "Copy", { copy(text) }, iconSize = 16.dp)
     }

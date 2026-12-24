@@ -25,7 +25,8 @@ internal class RichText(
             buildString {
                 val remaining = objects.iterator()
                 text.forEach { char ->
-                    if (char == OBJECT_CHAR && remaining.hasNext()) append((remaining.next() as? InlineImage)?.alt.orEmpty()) else append(char)
+                    val isObject = char == OBJECT_CHAR && remaining.hasNext()
+                    if (isObject) append((remaining.next() as? InlineImage)?.alt.orEmpty()) else append(char)
                 }
             }
         }

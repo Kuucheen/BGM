@@ -35,7 +35,11 @@ internal fun renderedDocument(html: String) = RenderedDocument(html, dataPath.fi
 internal fun readme(repo: RepoId) = RepoDocument("README", Octicons.Book16, repo, "/repos/$repo/readme", followsRef = true)
 
 /** The tabs github.com shows, in its order. The ones after the README are known once [details] have arrived. */
-internal fun documents(repo: RepoId, overview: RepoOverviewQuery.Repository, details: RepoDetailsQuery.Repository?): List<RepoDocument> = listOfNotNull(
+internal fun documents(
+    repo: RepoId,
+    overview: RepoOverviewQuery.Repository,
+    details: RepoDetailsQuery.Repository?,
+): List<RepoDocument> = listOfNotNull(
     readme(repo),
     details?.codeOfConduct?.url?.let { linkedDocument("Code of conduct", Octicons.CodeOfConduct16, it) },
     details?.contributingGuidelines?.url?.let { linkedDocument("Contributing", Octicons.People16, it) },

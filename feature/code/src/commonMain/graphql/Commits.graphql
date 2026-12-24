@@ -93,7 +93,6 @@ query CommitDetail($owner: String!, $name: String!, $commit: String!) {
       ... on Commit {
         ...CommitRow
         id
-        messageHeadlineHTML
         messageBodyHTML
         authoredDate
         authoredByCommitter

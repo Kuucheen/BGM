@@ -12,10 +12,10 @@ kotlin {
         implementation(projects.core.navigation)
         implementation(projects.core.ui)
         implementation(projects.core.markup)
-        implementation(projects.core.code)
         implementation(libs.koin.compose)
         implementation(libs.koin.compose.viewmodel)
     }
+    sourceSets.commonTest.dependencies { implementation(libs.ktor.mock) }
     sourceSets.jvmTest.dependencies {
         implementation(projects.core.testing)
     }

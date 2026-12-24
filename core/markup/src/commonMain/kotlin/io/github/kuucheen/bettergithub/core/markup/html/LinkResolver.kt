@@ -2,6 +2,9 @@ package io.github.kuucheen.bettergithub.core.markup.html
 
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 
+/** A file in a repository. */
+internal data class RepoFile(val repo: RepoId, val ref: String, val path: String)
+
 /**
  * Turns the addresses found in a document into absolute ones.
  *
@@ -32,6 +35,16 @@ internal class LinkResolver(
         val file = pathInRepo(address.substringBefore('#').substringBefore('?'))
         return "$RAW_HOST/$repo/$ref/$file"
     }
+
+    /** The file behind an address from [image], if it is in the repository of the document. */
+    fun repoFile(url: String): RepoFile? {
+        val repo = repo ?: return null
+        val path = url.removePrefix("$RAW_HOST/$repo/$ref/")
+        return if (path == url) null else RepoFile(repo, ref, path)
+    }
+
+    /** The page of the folder the document is in. */
+    fun folderUrl(): String? = repo?.let { "$webUrl/$it/tree/$ref/${folder.joinToString("/")}".trimEnd('/') }
 
     private fun absolute(address: String): String? = when {
         address.startsWith("//") -> "https:$address"

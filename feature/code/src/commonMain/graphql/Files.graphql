@@ -38,14 +38,6 @@ query Folder($owner: String!, $name: String!, $commit: String!, $tree: String!, 
   }
 }
 
-query SubFolder($owner: String!, $name: String!, $tree: String!) {
-  repository(owner: $owner, name: $name) {
-    tree: object(expression: $tree) {
-      ...FolderEntries
-    }
-  }
-}
-
 fragment FolderEntries on Tree {
   entries {
     name

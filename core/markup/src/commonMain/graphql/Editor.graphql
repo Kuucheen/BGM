@@ -1,0 +1,70 @@
+query SuggestPeople($owner: String!, $name: String!, $inRepo: Boolean!, $query: String!, $everywhere: Boolean!) {
+  repository(owner: $owner, name: $name) @include(if: $inRepo) {
+    id
+    mentionableUsers(query: $query, first: 8) {
+      nodes {
+        ...SuggestedPerson
+      }
+    }
+  }
+  search(query: $query, type: USER, first: 8) @include(if: $everywhere) {
+    nodes {
+      __typename
+      ...SuggestedPerson
+    }
+  }
+}
+
+fragment SuggestedPerson on User {
+  id
+  login
+  name
+  avatarUrl(size: 60)
+}
+
+query SuggestIssues($owner: String!, $name: String!, $number: Int!, $hasNumber: Boolean!, $search: String!) {
+  repository(owner: $owner, name: $name) @include(if: $hasNumber) {
+    id
+    issueOrPullRequest(number: $number) {
+      __typename
+      ...SuggestedIssue
+      ...SuggestedPullRequest
+    }
+  }
+  search(query: $search, type: ISSUE, first: 8) {
+    nodes {
+      __typename
+      ...SuggestedIssue
+      ...SuggestedPullRequest
+    }
+  }
+}
+
+fragment SuggestedIssue on Issue {
+  id
+  number
+  title
+  issueState: state
+  stateReason
+}
+
+fragment SuggestedPullRequest on PullRequest {
+  id
+  number
+  title
+  pullState: state
+  isDraft
+}
+
+query SavedReplies {
+  viewer {
+    id
+    savedReplies(first: 100, orderBy: {field: UPDATED_AT, direction: DESC}) {
+      nodes {
+        id
+        title
+        body
+      }
+    }
+  }
+}

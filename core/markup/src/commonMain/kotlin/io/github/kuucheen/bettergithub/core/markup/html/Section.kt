@@ -29,7 +29,7 @@ internal fun List<Block>.toSections(): List<Section> {
 internal fun itemGap(list: Block.Items): Int = if (list.isLoose) GAP else ITEM_GAP
 
 private fun Block.split(): List<Block> = when (this) {
-    is Block.Items -> items.map { Block.Items(listOf(it), isLoose) }
+    is Block.Items -> items.map { Block.Items(listOf(it), isLoose, labelLength) }
     is Block.Table -> table.rowGroups().map { Block.Table(table, it) }
     else -> listOf(this)
 }

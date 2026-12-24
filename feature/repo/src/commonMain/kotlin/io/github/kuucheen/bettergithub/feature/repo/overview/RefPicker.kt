@@ -54,14 +54,21 @@ class RefPickerModel(private val repo: RepoId, private val github: GitHubClient)
     private val _filter = MutableStateFlow(RefFilter())
     val filter: StateFlow<RefFilter> = _filter.asStateFlow()
 
-    /** Most recently changed first, because that is what people usually look for. */
+    /** New tags come first. GitHub can't sort branches by date, so they are listed by name. */
     val refs: Pager<RepoRef> = pager(RepoRef::qualifiedName) { cursor ->
         val (tags, query) = filter.value
         val prefix = if (tags) "refs/tags/" else "refs/heads/"
-        val order = RefOrder(OrderDirection.DESC, RefOrderField.TAG_COMMIT_DATE)
-        val page = github.query(SearchRefsQuery(repo.owner, repo.name, prefix, query.trim().ifEmpty { null }, order, cursor)).repository?.refs
+        val order = if (tags) RefOrder(
+            OrderDirection.DESC, RefOrderField.TAG_COMMIT_DATE,
+        ) else RefOrder(OrderDirection.ASC, RefOrderField.ALPHABETICAL)
+        val page = github.query(
+            SearchRefsQuery(repo.owner, repo.name, prefix, query.trim().ifEmpty { null }, order, cursor),
+        ).repository?.refs
             ?: throw GitHubException.NotFound()
-        Page(page.nodes.orEmpty().mapNotNull { it?.let { ref -> RepoRef(ref.name, tags) } }, page.pageInfo.endCursor.takeIf { page.pageInfo.hasNextPage })
+        Page(
+            page.nodes.orEmpty().mapNotNull { it?.let { ref -> RepoRef(ref.name, tags) } },
+            page.pageInfo.endCursor.takeIf { page.pageInfo.hasNextPage },
+        )
     }
 
     init {
@@ -103,7 +110,13 @@ internal fun RefPicker(
                 onRetry = model.refs::retry,
                 key = RepoRef::qualifiedName,
                 dividers = false,
-                empty = { Text(if (filter.tags) "No tags found" else "No other branches found", Modifier.padding(16.dp), color = PrimerTheme.colors.foreground.muted) },
+                empty = {
+                    Text(
+                        if (filter.tags) "No tags found" else "No other branches found",
+                        Modifier.padding(16.dp),
+                        color = PrimerTheme.colors.foreground.muted,
+                    )
+                },
             ) { RefRow(it, current, isDefault = !it.isTag && it.name == defaultBranch, onPick) }
         }
     }

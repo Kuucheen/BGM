@@ -70,7 +70,12 @@ internal fun RepoNotices(repository: RepoOverviewQuery.Repository) {
     }
     if (repository.isArchived) {
         val date = repository.archivedAt?.let { " on ${it.formatDate(alwaysShowYear = true)}" }.orEmpty()
-        Banner("This repository was archived by the owner$date. It is now read-only.", modifier, BannerVariant.Warning, icon = Octicons.Archive16)
+        Banner(
+            "This repository was archived by the owner$date. It is now read-only.",
+            modifier,
+            BannerVariant.Warning,
+            icon = Octicons.Archive16,
+        )
     }
 }
 
@@ -193,7 +198,9 @@ private fun RepoNumbers(repository: RepoOverviewQuery.Repository, details: RepoD
         Number(repository.forkCount, "fork", Octicons.RepoForked16) { navigator.navigate(Route.Forks(repo)) }
         Number(repository.watchers.totalCount, "watching", Octicons.Eye16, plural = "watching") { navigator.navigate(Route.Watchers(repo)) }
         if (details != null) {
-            Number(details.branches?.totalCount ?: 0, "branch", Octicons.GitBranch16, plural = "branches") { navigator.navigate(Route.Branches(repo)) }
+            Number(
+                details.branches?.totalCount ?: 0, "branch", Octicons.GitBranch16, plural = "branches",
+            ) { navigator.navigate(Route.Branches(repo)) }
             Number(details.tags?.totalCount ?: 0, "tag", Octicons.Tag16) { navigator.navigate(Route.Tags(repo)) }
         }
     }

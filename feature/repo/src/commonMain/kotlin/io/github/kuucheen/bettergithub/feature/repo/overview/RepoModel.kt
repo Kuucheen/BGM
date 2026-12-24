@@ -100,7 +100,9 @@ class RepoModel(
 
     /** Compares [branch] of this fork with the branch of the same name in [upstream], or else with its default branch. */
     fun forkStatus(branch: String, upstream: RepoId, upstreamDefault: String): Loader<ForkStatus?> = forks.getOrPut(branch) {
-        freshLoader { compare(branch, upstream, branch) ?: if (branch != upstreamDefault) compare(branch, upstream, upstreamDefault) else null }
+        freshLoader { compare(branch, upstream, branch) ?: if (branch != upstreamDefault) compare(
+            branch, upstream, upstreamDefault,
+        ) else null }
     }
 
     private suspend fun compare(branch: String, upstream: RepoId, upstreamBranch: String): ForkStatus? {
@@ -131,23 +133,30 @@ class RepoModel(
 
     /** Also called after adding the repository to a list, which stars it. */
     fun setStarred(starred: Boolean) = overview.update {
-        if (it.viewerHasStarred == starred) it else it.copy(viewerHasStarred = starred, stargazerCount = it.stargazerCount + if (starred) 1 else -1)
+        if (it.viewerHasStarred == starred) it else it.copy(
+            viewerHasStarred = starred, stargazerCount = it.stargazerCount + if (starred) 1 else -1,
+        )
     }
 
     fun watch(state: SubscriptionState) {
         val current = overview.state.value.valueOrNull ?: return
         if (WATCH in running.value || current.viewerSubscription == state) return
         setSubscription(state)
-        action(WATCH, onError = { setSubscription(current.viewerSubscription) }) { github.mutate(UpdateSubscriptionMutation(current.id, state)) }
+        action(
+            WATCH, onError = { setSubscription(current.viewerSubscription) },
+        ) { github.mutate(UpdateSubscriptionMutation(current.id, state)) }
     }
 
     private fun setSubscription(state: SubscriptionState?) = overview.update {
-        val change = (if (state == SubscriptionState.SUBSCRIBED) 1 else 0) - if (it.viewerSubscription == SubscriptionState.SUBSCRIBED) 1 else 0
+        fun watchers(state: SubscriptionState?) = if (state == SubscriptionState.SUBSCRIBED) 1 else 0
+        val change = watchers(state) - watchers(it.viewerSubscription)
         it.copy(viewerSubscription = state, watchers = it.watchers.copy(totalCount = it.watchers.totalCount + change))
     }
 
     fun toggleFavorite(repo: RepoId) {
-        if ("$repo" in favorites.value) recent.remove(RecentStore.FAVORITES, "$repo") else recent.add(RecentStore.FAVORITES, "$repo", MAX_FAVORITES)
+        if ("$repo" in favorites.value) recent.remove(RecentStore.FAVORITES, "$repo") else recent.add(
+            RecentStore.FAVORITES, "$repo", MAX_FAVORITES,
+        )
     }
 
     /** Brings new commits from upstream into [branch], like "Update branch" on github.com. */

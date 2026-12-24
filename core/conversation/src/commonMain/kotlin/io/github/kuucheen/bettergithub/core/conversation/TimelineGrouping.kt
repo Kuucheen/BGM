@@ -17,7 +17,8 @@ fun List<TimelineEntry>.grouped(): List<TimelineEntry> = fold(mutableListOf()) {
 
 private fun TimelineEntry.mergedWith(next: TimelineEntry): TimelineEntry? = when {
     this is TimelineEntry.Commits && next is TimelineEntry.Commits -> copy(commits = commits + next.commits)
-    this is TimelineEntry.Event && next is TimelineEntry.Event && belongsTo(next) -> change.mergedWith(next.change)?.let { copy(change = it) }
+    this is TimelineEntry.Event && next is TimelineEntry.Event && belongsTo(next) ->
+        change.mergedWith(next.change)?.let { copy(change = it) }
     else -> null
 }
 
@@ -37,11 +38,18 @@ private fun TimelineChange.mergedWith(next: TimelineChange): TimelineChange? = w
         val (added, removed) = combine(added, removed, next.added, next.removed) { it.login }
         TimelineChange.ReviewRequests(added, removed)
     }
-    this is TimelineChange.Mentions && next is TimelineChange.Mentions -> TimelineChange.Mentions((subjects + next.subjects).distinctBy { it.id })
+    this is TimelineChange.Mentions && next is TimelineChange.Mentions ->
+        TimelineChange.Mentions((subjects + next.subjects).distinctBy { it.id })
     this is TimelineChange.CommitMentions && next is TimelineChange.CommitMentions ->
         TimelineChange.CommitMentions((commits + next.commits).distinctBy { it.oid })
     else -> null
 }
 
-private fun <T> combine(added: List<T>, removed: List<T>, nextAdded: List<T>, nextRemoved: List<T>, key: (T) -> String): Pair<List<T>, List<T>> =
+private fun <T> combine(
+    added: List<T>,
+    removed: List<T>,
+    nextAdded: List<T>,
+    nextRemoved: List<T>,
+    key: (T) -> String,
+): Pair<List<T>, List<T>> =
     (added + nextAdded).distinctBy(key) to (removed + nextRemoved).distinctBy(key)

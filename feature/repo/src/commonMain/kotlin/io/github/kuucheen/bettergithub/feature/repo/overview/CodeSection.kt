@@ -94,9 +94,17 @@ private fun CodeBar(repository: RepoOverviewQuery.Repository, ref: RepoRef?, mod
                 trailingIcon = Octicons.TriangleDown16,
             )
         }
-        IconButton(Octicons.Search16, "Go to file", { navigator.navigate(Route.FindFile(repo, ref?.name)) }, bordered = true, iconSize = 16.dp)
+        IconButton(
+            Octicons.Search16, "Go to file", { navigator.navigate(Route.FindFile(repo, ref?.name)) }, bordered = true, iconSize = 16.dp,
+        )
         if (canWrite && shown?.isTag != true) AddFileButton(repository, shown?.name)
-        Button("Code", { cloning = true }, variant = ButtonVariant.Primary, leadingIcon = Octicons.Code16, trailingIcon = Octicons.TriangleDown16)
+        Button(
+            "Code",
+            { cloning = true },
+            variant = ButtonVariant.Primary,
+            leadingIcon = Octicons.Code16,
+            trailingIcon = Octicons.TriangleDown16,
+        )
     }
     if (picking) {
         RefPicker(
@@ -118,7 +126,9 @@ private fun AddFileButton(repository: RepoOverviewQuery.Repository, branch: Stri
     val navigator = LocalNavigator.current
     ActionMenu(
         listOf(
-            MenuItem("Create new file", Octicons.FileAdded16) { navigator.navigate(Route.EditFile(repository.id(), branch, "", isNew = true)) },
+            MenuItem(
+                "Create new file", Octicons.FileAdded16,
+            ) { navigator.navigate(Route.EditFile(repository.id(), branch, "", isNew = true)) },
             MenuItem("Upload files", Octicons.Upload16, description = "Opens in the browser") {
                 navigator.openInBrowser("${repository.url}/upload/${branch ?: "HEAD"}")
             },
@@ -152,11 +162,18 @@ private fun LatestCommit(repo: RepoId, ref: RepoRef?, commit: RootFolderQuery.On
                     Octicon(icon, "Checks: ${check.name}", tint = tint, size = 12.dp)
                 }
                 Text(commit.abbreviatedOid, style = PrimerTheme.typography.codeInline, color = colors.foreground.muted)
-                Text("· ${commit.committedDate.relativeTime()}", style = PrimerTheme.typography.caption, color = colors.foreground.muted, maxLines = 1)
+                Text(
+                    "· ${commit.committedDate.relativeTime()}",
+                    style = PrimerTheme.typography.caption,
+                    color = colors.foreground.muted,
+                    maxLines = 1,
+                )
             }
         }
         Row(
-            Modifier.clip(PrimerShape).clickable { navigator.navigate(Route.Commits(repo, ref?.name)) }.heightIn(min = 44.dp).padding(horizontal = 8.dp),
+            Modifier.clip(PrimerShape).clickable { navigator.navigate(Route.Commits(repo, ref?.name)) }.heightIn(min = 44.dp).padding(
+                horizontal = 8.dp,
+            ),
             Arrangement.spacedBy(6.dp),
             Alignment.CenterVertically,
         ) {
@@ -198,7 +215,9 @@ private fun FileList(repo: RepoId, ref: RepoRef?, commit: RootFolderQuery.OnComm
             Divider()
             Box(
                 Modifier.fillMaxWidth()
-                    .clickable { if (entries.size <= MAX_INLINE_FILES) expanded = true else navigator.navigate(Route.Tree(repo, ref?.name)) }
+                    .clickable { if (entries.size <= MAX_INLINE_FILES) expanded = true else navigator.navigate(
+                        Route.Tree(repo, ref?.name),
+                    ) }
                     .heightIn(min = 44.dp),
                 Alignment.Center,
             ) { Text("View all files", style = PrimerTheme.typography.button, color = PrimerTheme.colors.foreground.link) }

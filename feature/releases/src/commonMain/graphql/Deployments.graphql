@@ -1,0 +1,71 @@
+query Environments($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    environments(first: 100) {
+      nodes {
+        name
+        latestCompletedDeployment {
+          createdAt
+          state
+          latestStatus {
+            environmentUrl
+          }
+        }
+      }
+    }
+  }
+}
+
+query Deployments($owner: String!, $name: String!, $environments: [String!], $after: String) {
+  repository(owner: $owner, name: $name) {
+    deployments(first: 20, after: $after, environments: $environments, orderBy: { field: CREATED_AT, direction: DESC }) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        id
+        environment
+        description
+        createdAt
+        state
+        commitOid
+        ref {
+          name
+        }
+        creator {
+          login
+          avatarUrl
+        }
+        commit {
+          messageHeadline
+        }
+        latestStatus {
+          createdAt
+          environmentUrl
+          logUrl
+        }
+      }
+    }
+  }
+}
+
+query DeploymentHistory($id: ID!) {
+  node(id: $id) {
+    ... on Deployment {
+      statuses(first: 50) {
+        nodes {
+          id
+          state
+          description
+          createdAt
+          logUrl
+          environmentUrl
+          creator {
+            login
+          }
+        }
+      }
+    }
+  }
+}

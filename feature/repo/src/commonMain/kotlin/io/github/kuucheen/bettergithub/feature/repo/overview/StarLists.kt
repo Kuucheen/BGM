@@ -77,7 +77,9 @@ class StarListsModel(private val repositoryId: String, private val github: GitHu
     /** Creates a list and puts the repository into it. */
     fun create(name: String, description: String, isPrivate: Boolean, onStarred: () -> Unit) {
         action(UPDATE) {
-            val created = github.mutate(CreateStarListMutation(name.trim(), description.trim().ifEmpty { null }, isPrivate)).createUserList?.list
+            val created = github.mutate(
+                CreateStarListMutation(name.trim(), description.trim().ifEmpty { null }, isPrivate),
+            ).createUserList?.list
                 ?: return@action
             lists.update { it + StarList(created.id, created.name, created.description, created.isPrivate, containsRepo = true) }
             save()
@@ -122,7 +124,9 @@ internal fun StarListsSheet(repositoryId: String, starred: Boolean, repoModel: R
         }
     }
     if (creating) {
-        CreateListDialog(onDismiss = { creating = false }) { name, description, isPrivate -> model.create(name, description, isPrivate, onStarred) }
+        CreateListDialog(
+            onDismiss = { creating = false },
+        ) { name, description, isPrivate -> model.create(name, description, isPrivate, onStarred) }
     }
 }
 

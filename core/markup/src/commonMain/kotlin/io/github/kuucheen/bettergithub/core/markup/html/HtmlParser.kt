@@ -38,7 +38,7 @@ internal class HtmlParser(private val links: LinkResolver) {
             run.clear()
         }
         nodes.forEach { node ->
-            if (node is Element && node.isBlock()) {
+            if (node is Element && node.takesFullWidth()) {
                 flush()
                 result += block(node, context)
             } else {
@@ -50,8 +50,9 @@ internal class HtmlParser(private val links: LinkResolver) {
     }
 
     /** Links and emphasis can surround whole blocks, in which case they are treated as blocks too. */
-    private fun Element.isBlock(): Boolean =
-        !isInvisible() && (normalName() in blockTags || isDisplayMath() || (normalName() != "picture" && children().any { it.isBlock() }))
+    private fun Element.takesFullWidth(): Boolean =
+        !isInvisible() &&
+            (normalName() in blockTags || isDisplayMath() || (normalName() != "picture" && children().any { it.takesFullWidth() }))
 
     private fun Element.isDisplayMath() = normalName() == "math-renderer" && hasClass("js-display-math")
 
@@ -120,7 +121,8 @@ internal class HtmlParser(private val links: LinkResolver) {
         element.hasClass("js-suggested-changes-blob") -> listOf(CodeTables(inline).suggestedChange(element))
         element.selectFirst("> .blob-wrapper-embedded") != null -> listOf(CodeTables(inline).snippet(element, links))
         element.hasClass("footnotes") -> children(element, context).filterIsInstance<Block.Items>().map { Block.Footnotes(it) }
-        element.hasClass("email-hidden-reply") -> children(element, context).ifEmpty { null }?.let { listOf(Block.QuotedEmail(it)) }.orEmpty()
+        element.hasClass("email-hidden-reply") ->
+            listOf(children(element, context)).filter { it.isNotEmpty() }.map { Block.QuotedEmail(it) }
         element.classNames().any { it in plainTextClasses } -> children(element, context.copy(preserveSpace = true))
         else -> children(element, context)
     }

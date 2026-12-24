@@ -135,6 +135,10 @@ fragment IssueMetadata on Issue {
   viewerCanSetMilestone
   viewerCanType
   viewerCanUpdate
+  viewerCanSubscribe
+  viewerSubscription
+  locked
+  activeLockReason
   assignedActors(first: 20) {
     nodes {
       ...ActorFields
@@ -196,6 +200,10 @@ fragment PullMetadata on PullRequest {
   viewerCanAssign
   viewerCanLabel
   viewerCanUpdate
+  viewerCanSubscribe
+  viewerSubscription
+  locked
+  activeLockReason
   author {
     ...ActorFields
   }

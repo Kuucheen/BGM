@@ -11,9 +11,9 @@ kotlin {
         implementation(projects.core.designsystem)
         implementation(projects.core.navigation)
         implementation(projects.core.ui)
-        implementation(projects.core.code)
         implementation(libs.koin.compose)
         implementation(libs.koin.compose.viewmodel)
+        implementation(libs.coil.svg)
         implementation(libs.ksoup)
     }
     sourceSets.jvmTest.dependencies {

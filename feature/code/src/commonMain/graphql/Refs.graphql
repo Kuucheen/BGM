@@ -16,7 +16,7 @@ query FindRefs($owner: String!, $name: String!, $prefix: String!, $query: String
   }
 }
 
-query Branches($owner: String!, $name: String!, $after: String) {
+query Branches($owner: String!, $name: String!, $query: String, $after: String) {
   viewer {
     login
   }
@@ -25,7 +25,7 @@ query Branches($owner: String!, $name: String!, $after: String) {
     defaultBranchRef {
       name
     }
-    refs(refPrefix: "refs/heads/", first: 100, after: $after) {
+    refs(refPrefix: "refs/heads/", first: 100, query: $query, after: $after) {
       totalCount
       pageInfo {
         hasNextPage
