@@ -1,0 +1,56 @@
+fragment PersonActor on User {
+  id
+  databaseId
+  login
+  name
+  avatarUrl
+}
+
+fragment TeamActor on Team {
+  id
+  databaseId
+  slug
+  name
+  avatarUrl
+}
+
+fragment AppActor on App {
+  id
+  databaseId
+  slug
+  name
+  logoUrl
+}
+
+# The organization is null for repositories of a person, who has no teams.
+query AnyoneSearch($text: String!, $owner: String!) {
+  search(type: USER, query: $text, first: 15) {
+    nodes {
+      ...PersonActor
+    }
+  }
+  organization(login: $owner) {
+    teams(first: 15, query: $text) {
+      nodes {
+        ...TeamActor
+      }
+    }
+  }
+}
+
+query MemberSearch($owner: String!, $name: String!, $text: String) {
+  repository(owner: $owner, name: $name) {
+    assignableUsers(first: 20, query: $text) {
+      nodes {
+        ...PersonActor
+      }
+    }
+  }
+  organization(login: $owner) {
+    teams(first: 20, query: $text) {
+      nodes {
+        ...TeamActor
+      }
+    }
+  }
+}

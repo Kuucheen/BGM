@@ -1,0 +1,91 @@
+query SponsorsOverview($login: String!) {
+  repositoryOwner(login: $login) {
+    login
+    avatarUrl(size: 160)
+    ... on User {
+      name
+      isViewer
+    }
+    ... on Organization {
+      name
+      viewerCanAdminister
+    }
+    ... on Sponsorable {
+      viewerIsSponsoring
+      isSponsoringViewer
+      sponsors {
+        totalCount
+      }
+      sponsoring {
+        totalCount
+      }
+      sponsorsListing {
+        shortDescription
+        fullDescriptionHTML
+        dashboardUrl
+        activeGoal {
+          title
+          description
+          percentComplete
+        }
+        tiers(first: 50) {
+          nodes {
+            id
+            name
+            isOneTime
+            descriptionHTML
+          }
+        }
+        featuredItems {
+          id
+          description
+          featureable {
+            ...RepoFields
+            ... on User {
+              login
+              fullName: name
+              avatarUrl
+              bio
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+query SponsorList($login: String!, $after: String) {
+  repositoryOwner(login: $login) {
+    ... on Sponsorable {
+      sponsors(first: 30, after: $after) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          ...PersonFields
+          ...OrganizationFields
+        }
+      }
+    }
+  }
+}
+
+query SponsoringList($login: String!, $after: String) {
+  repositoryOwner(login: $login) {
+    ... on Sponsorable {
+      sponsoring(first: 30, after: $after) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          ...PersonFields
+          ...OrganizationFields
+        }
+      }
+    }
+  }
+}

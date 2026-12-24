@@ -1,0 +1,123 @@
+query PullChecks($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      id
+      headRefOid
+      statusCheckRollup {
+        id
+        contexts(first: 100, after: $after) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          nodes {
+            ...CheckRunItem
+            ...StatusItem
+          }
+        }
+      }
+    }
+  }
+}
+
+# Workflows of first-time contributors wait for an approval and have no check runs until then.
+query WorkflowsAwaitingApproval($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      id
+      headRef {
+        id
+        target {
+          ... on Commit {
+            id
+            checkSuites(first: 100) {
+              nodes {
+                id
+                conclusion
+                workflowRun {
+                  id
+                  url
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+query CheckRunDetails($id: ID!) {
+  node(id: $id) {
+    ... on CheckRun {
+      id
+      title
+      summary
+      text
+      annotations(first: 100) {
+        totalCount
+        nodes {
+          annotationLevel
+          path
+          title
+          message
+          rawDetails
+          location {
+            start {
+              line
+            }
+            end {
+              line
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# The ids of runs are taken from their addresses: `databaseId` is declared as Int, but they no longer fit into one.
+fragment CheckRunItem on CheckRun {
+  id
+  url
+  name
+  status
+  conclusion
+  title
+  startedAt
+  completedAt
+  detailsUrl
+  isRequired(pullRequestNumber: $number)
+  annotations(first: 0) {
+    totalCount
+  }
+  checkSuite {
+    id
+    app {
+      id
+      name
+      slug
+      logoUrl(size: 60)
+    }
+    workflowRun {
+      id
+      url
+      event
+      workflow {
+        id
+        name
+      }
+    }
+  }
+}
+
+fragment StatusItem on StatusContext {
+  id
+  context
+  statusState: state
+  description
+  targetUrl
+  avatarUrl(size: 60)
+  createdAt
+  isRequired(pullRequestNumber: $number)
+}

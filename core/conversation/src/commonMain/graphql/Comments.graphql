@@ -1,0 +1,269 @@
+# Fields for everything that has an author. Spread it into `author`, `actor`, `assignee` and so on.
+fragment ActorFields on Actor {
+  __typename
+  ... on Node {
+    id
+  }
+  login
+  url
+  smallAvatarUrl: avatarUrl(size: 100)
+  ... on User {
+    name
+  }
+  ... on Organization {
+    name
+  }
+}
+
+fragment ReactionFields on ReactionGroup {
+  content
+  viewerHasReacted
+  reactors {
+    totalCount
+  }
+}
+
+# Everything a CommentCard shows. Works on comments of all kinds and on the text of issues, pull requests, reviews
+# and discussions themselves.
+fragment CommentFields on Comment {
+  __typename
+  id
+  author {
+    ...ActorFields
+  }
+  authorAssociation
+  body
+  bodyHTML
+  createdAt
+  lastEditedAt
+  editor {
+    ...ActorFields
+  }
+  createdViaEmail
+  viewerDidAuthor
+  ... on Reactable {
+    viewerCanReact
+    reactionGroups {
+      ...ReactionFields
+    }
+  }
+  ... on Minimizable {
+    isMinimized
+    minimizedReason
+    viewerCanMinimize
+    viewerCanUnminimize
+  }
+  ... on Updatable {
+    viewerCanUpdate
+  }
+  ... on Deletable {
+    viewerCanDelete
+  }
+  ... on Issue {
+    url
+    fullDatabaseId
+  }
+  ... on PullRequest {
+    url
+    fullDatabaseId
+  }
+  ... on Discussion {
+    url
+    databaseId
+  }
+  ... on IssueComment {
+    url
+    fullDatabaseId
+    isPinned
+    viewerCanPin
+    viewerCanUnpin
+  }
+  ... on PullRequestReview {
+    url
+    fullDatabaseId
+  }
+  ... on PullRequestReviewComment {
+    url
+    fullDatabaseId
+  }
+  ... on DiscussionComment {
+    url
+    databaseId
+  }
+  ... on CommitComment {
+    url
+    databaseId
+  }
+}
+
+mutation AddComment($subjectId: ID!, $body: String!) {
+  addComment(input: { subjectId: $subjectId, body: $body }) {
+    commentEdge {
+      node {
+        ...CommentFields
+      }
+    }
+  }
+}
+
+mutation UpdateIssueBody($id: ID!, $body: String!) {
+  updateIssue(input: { id: $id, body: $body }) {
+    issue {
+      ...CommentFields
+    }
+  }
+}
+
+mutation UpdatePullRequestBody($id: ID!, $body: String!) {
+  updatePullRequest(input: { pullRequestId: $id, body: $body }) {
+    pullRequest {
+      ...CommentFields
+    }
+  }
+}
+
+mutation UpdateDiscussionBody($id: ID!, $body: String!) {
+  updateDiscussion(input: { discussionId: $id, body: $body }) {
+    discussion {
+      ...CommentFields
+    }
+  }
+}
+
+mutation UpdateIssueComment($id: ID!, $body: String!) {
+  updateIssueComment(input: { id: $id, body: $body }) {
+    issueComment {
+      ...CommentFields
+    }
+  }
+}
+
+mutation UpdateReview($id: ID!, $body: String!) {
+  updatePullRequestReview(input: { pullRequestReviewId: $id, body: $body }) {
+    pullRequestReview {
+      ...CommentFields
+    }
+  }
+}
+
+mutation UpdateReviewComment($id: ID!, $body: String!) {
+  updatePullRequestReviewComment(input: { pullRequestReviewCommentId: $id, body: $body }) {
+    pullRequestReviewComment {
+      ...CommentFields
+    }
+  }
+}
+
+mutation UpdateDiscussionComment($id: ID!, $body: String!) {
+  updateDiscussionComment(input: { commentId: $id, body: $body }) {
+    comment {
+      ...CommentFields
+    }
+  }
+}
+
+mutation DeleteIssueComment($id: ID!) {
+  deleteIssueComment(input: { id: $id }) {
+    clientMutationId
+  }
+}
+
+mutation DeleteReview($id: ID!) {
+  deletePullRequestReview(input: { pullRequestReviewId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation DeleteReviewComment($id: ID!) {
+  deletePullRequestReviewComment(input: { id: $id }) {
+    clientMutationId
+  }
+}
+
+mutation DeleteDiscussionComment($id: ID!) {
+  deleteDiscussionComment(input: { id: $id }) {
+    clientMutationId
+  }
+}
+
+mutation MinimizeComment($id: ID!, $reason: ReportedContentClassifiers!) {
+  minimizeComment(input: { subjectId: $id, classifier: $reason }) {
+    minimizedComment {
+      isMinimized
+      minimizedReason
+      viewerCanMinimize
+      viewerCanUnminimize
+    }
+  }
+}
+
+mutation UnminimizeComment($id: ID!) {
+  unminimizeComment(input: { subjectId: $id }) {
+    unminimizedComment {
+      isMinimized
+      viewerCanMinimize
+      viewerCanUnminimize
+    }
+  }
+}
+
+mutation PinIssueComment($id: ID!) {
+  pinIssueComment(input: { issueCommentId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation UnpinIssueComment($id: ID!) {
+  unpinIssueComment(input: { issueCommentId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation AddReaction($id: ID!, $content: ReactionContent!) {
+  addReaction(input: { subjectId: $id, content: $content }) {
+    clientMutationId
+  }
+}
+
+mutation RemoveReaction($id: ID!, $content: ReactionContent!) {
+  removeReaction(input: { subjectId: $id, content: $content }) {
+    clientMutationId
+  }
+}
+
+mutation LockConversation($id: ID!, $reason: LockReason) {
+  lockLockable(input: { lockableId: $id, lockReason: $reason }) {
+    clientMutationId
+  }
+}
+
+mutation UnlockConversation($id: ID!) {
+  unlockLockable(input: { lockableId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation UpdateSubscription($id: ID!, $state: SubscriptionState!) {
+  updateSubscription(input: { subscribableId: $id, state: $state }) {
+    subscribable {
+      viewerSubscription
+    }
+  }
+}
+
+# Needs the scope `read:user`.
+query SavedReplies($after: String) {
+  viewer {
+    savedReplies(first: 100, after: $after) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        id
+        title
+        body
+      }
+    }
+  }
+}

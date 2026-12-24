@@ -1,0 +1,153 @@
+query OrganizationAccess($org: String!) {
+  viewer {
+    login
+  }
+  organization(login: $org) {
+    id
+    name
+    avatarUrl
+    viewerIsAMember
+    viewerCanAdminister
+    viewerCanCreateTeams
+  }
+}
+
+query Members($org: String!, $first: Int!, $after: String) {
+  organization(login: $org) {
+    membersWithRole(first: $first, after: $after) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      edges {
+        role
+        hasTwoFactorEnabled
+        node {
+          ...PersonFields
+        }
+      }
+    }
+  }
+}
+
+query Teams($org: String!, $rootsOnly: Boolean, $query: String, $after: String) {
+  organization(login: $org) {
+    teams(first: 30, after: $after, rootTeamsOnly: $rootsOnly, query: $query, orderBy: { field: NAME, direction: ASC }) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        ...TeamFields
+      }
+    }
+  }
+}
+
+query ChildTeams($org: String!, $slug: String!) {
+  organization(login: $org) {
+    team(slug: $slug) {
+      childTeams(first: 100, orderBy: { field: NAME, direction: ASC }) {
+        nodes {
+          ...TeamFields
+        }
+      }
+    }
+  }
+}
+
+query TeamDetails($org: String!, $slug: String!) {
+  viewer {
+    login
+  }
+  organization(login: $org) {
+    viewerCanAdminister
+    team(slug: $slug) {
+      ...TeamFields
+      databaseId
+      notificationSetting
+      viewerCanAdminister
+      parentTeam {
+        databaseId
+        name
+        slug
+      }
+      repositories {
+        totalCount
+      }
+      projectsV2 {
+        totalCount
+      }
+      reviewRequestDelegationEnabled
+      reviewRequestDelegationAlgorithm
+      reviewRequestDelegationMemberCount
+      reviewRequestDelegationNotifyTeam
+    }
+  }
+}
+
+query TeamMembers($org: String!, $slug: String!, $query: String, $after: String) {
+  organization(login: $org) {
+    team(slug: $slug) {
+      members(first: 30, after: $after, query: $query, orderBy: { field: LOGIN, direction: ASC }) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        edges {
+          role
+          node {
+            ...PersonFields
+          }
+        }
+      }
+    }
+  }
+}
+
+query TeamRepositories($org: String!, $slug: String!, $query: String, $after: String) {
+  organization(login: $org) {
+    team(slug: $slug) {
+      repositories(first: 30, after: $after, query: $query, orderBy: { field: NAME, direction: ASC }) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        edges {
+          permission
+          node {
+            ...RepoFields
+          }
+        }
+      }
+    }
+  }
+}
+
+mutation UpdateReviewAssignment($input: UpdateTeamReviewAssignmentInput!) {
+  updateTeamReviewAssignment(input: $input) {
+    team {
+      id
+    }
+  }
+}
+
+fragment TeamFields on Team {
+  id
+  databaseId
+  slug
+  name
+  description
+  privacy
+  avatarUrl
+  members {
+    totalCount
+  }
+  childTeams {
+    totalCount
+  }
+}

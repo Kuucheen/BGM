@@ -1,0 +1,224 @@
+query ResolveRef($owner: String!, $name: String!, $a: String!, $b: String!, $c: String!, $d: String!) {
+  repository(owner: $owner, name: $name) {
+    a: object(expression: $a) {
+      oid
+    }
+    b: object(expression: $b) {
+      oid
+    }
+    c: object(expression: $c) {
+      oid
+    }
+    d: object(expression: $d) {
+      oid
+    }
+  }
+}
+
+query Folder($owner: String!, $name: String!, $commit: String!, $tree: String!, $path: String) {
+  repository(owner: $owner, name: $name) {
+    isEmpty
+    defaultBranchRef {
+      name
+    }
+    commit: object(expression: $commit) {
+      ... on Commit {
+        oid
+        history(first: 1, path: $path) {
+          nodes {
+            ...CommitRow
+          }
+        }
+      }
+    }
+    tree: object(expression: $tree) {
+      __typename
+      ...FolderEntries
+    }
+  }
+}
+
+query SubFolder($owner: String!, $name: String!, $tree: String!) {
+  repository(owner: $owner, name: $name) {
+    tree: object(expression: $tree) {
+      ...FolderEntries
+    }
+  }
+}
+
+fragment FolderEntries on Tree {
+  entries {
+    name
+    type
+    mode
+    size
+    submodule {
+      gitUrl
+      subprojectCommitOid
+    }
+  }
+}
+
+"The last change of up to ten files. Unused places are filled with a repeated path."
+query LastChanges(
+  $owner: String!
+  $name: String!
+  $commit: String!
+  $p0: String!
+  $p1: String!
+  $p2: String!
+  $p3: String!
+  $p4: String!
+  $p5: String!
+  $p6: String!
+  $p7: String!
+  $p8: String!
+  $p9: String!
+) {
+  repository(owner: $owner, name: $name) {
+    object(expression: $commit) {
+      ... on Commit {
+        c0: history(first: 1, path: $p0) {
+          ...LastChange
+        }
+        c1: history(first: 1, path: $p1) {
+          ...LastChange
+        }
+        c2: history(first: 1, path: $p2) {
+          ...LastChange
+        }
+        c3: history(first: 1, path: $p3) {
+          ...LastChange
+        }
+        c4: history(first: 1, path: $p4) {
+          ...LastChange
+        }
+        c5: history(first: 1, path: $p5) {
+          ...LastChange
+        }
+        c6: history(first: 1, path: $p6) {
+          ...LastChange
+        }
+        c7: history(first: 1, path: $p7) {
+          ...LastChange
+        }
+        c8: history(first: 1, path: $p8) {
+          ...LastChange
+        }
+        c9: history(first: 1, path: $p9) {
+          ...LastChange
+        }
+      }
+    }
+  }
+}
+
+fragment LastChange on CommitHistoryConnection {
+  nodes {
+    oid
+    messageHeadline
+    committedDate
+  }
+}
+
+query FileContent($owner: String!, $name: String!, $commit: String!, $path: String!) {
+  repository(owner: $owner, name: $name) {
+    defaultBranchRef {
+      name
+    }
+    object(expression: $commit) {
+      ... on Commit {
+        oid
+        file(path: $path) {
+          name
+          type
+          mode
+          lineCount
+          language {
+            name
+          }
+          submodule {
+            gitUrl
+            subprojectCommitOid
+          }
+          object {
+            ... on Blob {
+              oid
+              byteSize
+              isBinary
+              isTruncated
+              text
+            }
+          }
+        }
+        history(first: 1, path: $path) {
+          nodes {
+            ...CommitRow
+          }
+        }
+      }
+    }
+  }
+}
+
+query FileContributors($owner: String!, $name: String!, $commit: String!, $path: String!) {
+  repository(owner: $owner, name: $name) {
+    object(expression: $commit) {
+      ... on Commit {
+        history(first: 100, path: $path) {
+          totalCount
+          nodes {
+            authors(first: 5) {
+              nodes {
+                ...CommitPerson
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+query BlameFile($owner: String!, $name: String!, $commit: String!, $path: String!) {
+  repository(owner: $owner, name: $name) {
+    defaultBranchRef {
+      name
+    }
+    object(expression: $commit) {
+      ... on Commit {
+        oid
+        file(path: $path) {
+          object {
+            ... on Blob {
+              isBinary
+              isTruncated
+              text
+            }
+          }
+        }
+        blame(path: $path) {
+          ranges {
+            startingLine
+            endingLine
+            age
+            commit {
+              oid
+              abbreviatedOid
+              messageHeadline
+              committedDate
+              author {
+                ...CommitPerson
+              }
+              parents(first: 1) {
+                nodes {
+                  oid
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

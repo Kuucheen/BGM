@@ -1,0 +1,165 @@
+query WorkCounts {
+  viewer {
+    repositories(ownerAffiliations: OWNER) {
+      totalCount
+    }
+    organizations {
+      totalCount
+    }
+    starredRepositories {
+      totalCount
+    }
+    gists(privacy: ALL) {
+      totalCount
+    }
+    repositoryDiscussions {
+      totalCount
+    }
+  }
+  issues: search(query: "is:open is:issue assignee:@me archived:false", type: ISSUE_ADVANCED, first: 0) {
+    issueCount
+  }
+  pulls: search(query: "is:open is:pr author:@me archived:false", type: ISSUE_ADVANCED, first: 0) {
+    issueCount
+  }
+  reviewRequests: search(query: "is:open is:pr review-requested:@me archived:false", type: ISSUE_ADVANCED, first: 0) {
+    issueCount
+  }
+}
+
+# Separate from the other counts because it needs a scope that not every token has.
+query ProjectCount {
+  viewer {
+    projectsV2 {
+      totalCount
+    }
+  }
+}
+
+query NeedsAttention {
+  reviewRequests: search(query: "is:open is:pr review-requested:@me archived:false sort:updated-desc", type: ISSUE_ADVANCED, first: 20) {
+    nodes {
+      ...AttentionPull
+    }
+  }
+  pulls: search(query: "is:open is:pr author:@me archived:false sort:updated-desc", type: ISSUE_ADVANCED, first: 30) {
+    nodes {
+      ...AttentionPull
+    }
+  }
+  issues: search(query: "is:open is:issue assignee:@me archived:false sort:updated-desc", type: ISSUE_ADVANCED, first: 20) {
+    nodes {
+      ... on Issue {
+        number
+        title
+        updatedAt
+        repository {
+          name
+          owner {
+            login
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment AttentionPull on PullRequest {
+  number
+  title
+  isDraft
+  isInMergeQueue
+  updatedAt
+  reviewDecision
+  mergeable
+  mergeStateStatus
+  author {
+    login
+  }
+  repository {
+    name
+    owner {
+      login
+    }
+  }
+  statusCheckRollup {
+    state
+  }
+}
+
+# The query consists of `repo:` qualifiers, which is the only way to load several repositories by name at once.
+query RepositoryDetails($query: String!) {
+  search(query: $query, type: REPOSITORY, first: 100) {
+    nodes {
+      ...RepositoryInfo
+    }
+  }
+}
+
+query FindRepositories($query: String!) {
+  search(query: $query, type: REPOSITORY, first: 20) {
+    nodes {
+      ...RepositoryInfo
+    }
+  }
+}
+
+query OwnRepositories {
+  viewer {
+    repositories(first: 30, orderBy: { field: PUSHED_AT, direction: DESC }, affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER], ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]) {
+      nodes {
+        ...RepositoryInfo
+      }
+    }
+  }
+}
+
+fragment RepositoryInfo on Repository {
+  id
+  name
+  description
+  isPrivate
+  isArchived
+  isFork
+  stargazerCount
+  viewerHasStarred
+  forkCount
+  pushedAt
+  owner {
+    login
+    avatarUrl
+  }
+  primaryLanguage {
+    name
+    color
+  }
+}
+
+# Events only contain the numbers of pull requests, not their titles.
+query PullPreview($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      id
+      title
+      state
+      isDraft
+      additions
+      deletions
+      comments {
+        totalCount
+      }
+    }
+  }
+}
+
+mutation Star($id: ID!) {
+  addStar(input: { starrableId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation Unstar($id: ID!) {
+  removeStar(input: { starrableId: $id }) {
+    clientMutationId
+  }
+}

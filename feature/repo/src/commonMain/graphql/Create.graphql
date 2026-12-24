@@ -1,0 +1,63 @@
+"""
+The accounts the viewer can create repositories in.
+"""
+query RepoOwners {
+  viewer {
+    id
+    login
+    avatarUrl
+    organizations(first: 100) {
+      nodes {
+        id
+        login
+        avatarUrl
+        viewerCanCreateRepositories
+      }
+    }
+  }
+}
+
+query RepoNameCheck($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name, followRenames: false) {
+    id
+  }
+}
+
+query TemplateRepositories($query: String!) {
+  search(type: REPOSITORY, query: $query, first: 30) {
+    nodes {
+      ... on Repository {
+        id
+        name
+        isPrivate
+        description
+        owner {
+          login
+          avatarUrl
+        }
+      }
+    }
+  }
+}
+
+query ForkSource($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    name
+    owner {
+      login
+    }
+    description
+    forkingAllowed
+    defaultBranchRef {
+      name
+    }
+    forks(first: 50, affiliations: [OWNER, ORGANIZATION_MEMBER]) {
+      nodes {
+        name
+        owner {
+          login
+        }
+      }
+    }
+  }
+}

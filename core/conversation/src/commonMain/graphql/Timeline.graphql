@@ -1,0 +1,828 @@
+fragment CommitReference on Commit {
+  id
+  oid
+  abbreviatedOid
+  url
+  messageHeadline
+  committedDate
+  author {
+    name
+    smallAvatarUrl: avatarUrl(size: 100)
+    user {
+      ...ActorFields
+    }
+  }
+  statusCheckRollup {
+    id
+    state
+  }
+  signature {
+    isValid
+  }
+}
+
+fragment IssueFieldName on IssueFields {
+  ... on IssueFieldCommon {
+    name
+  }
+}
+
+fragment IssueFieldOption on IssueFieldTimelineOption {
+  name
+  color
+}
+
+# One entry of the timeline of an issue. Turn it into a TimelineEntry with `toEntry()`.
+# The operation has to declare `$withProjects: Boolean!`, see ProjectAccess.kt.
+fragment IssueTimelineItem on IssueTimelineItems {
+  ...TimelineItem
+}
+
+# One entry of the timeline of a pull request. Turn it into a TimelineEntry with `toEntry()`.
+# The operation has to declare `$withProjects: Boolean!`, see ProjectAccess.kt.
+fragment PullTimelineItem on PullRequestTimelineItems {
+  ...TimelineItem
+  ... on PullRequestRevisionMarker {
+    createdAt
+    lastSeenCommit {
+      oid
+    }
+  }
+}
+
+fragment TimelineItem on Node {
+  __typename
+  id
+  ... on IssueComment {
+    ...CommentFields
+  }
+  ... on PullRequestReview {
+    ...CommentFields
+    ...ReviewFields
+  }
+  ... on PullRequestCommit {
+    url
+    commit {
+      ...CommitReference
+    }
+  }
+  ... on PullRequestCommitCommentThread {
+    path
+    commit {
+      ...CommitReference
+    }
+    comments(first: 20) {
+      nodes {
+        ...CommentFields
+      }
+    }
+  }
+  ... on LabeledEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    label {
+      ...LabelFields
+    }
+  }
+  ... on UnlabeledEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    label {
+      ...LabelFields
+    }
+  }
+  ... on AssignedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    assignee {
+      ...ActorFields
+    }
+  }
+  ... on UnassignedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    assignee {
+      ...ActorFields
+    }
+  }
+  ... on MilestonedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    milestoneTitle
+  }
+  ... on DemilestonedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    milestoneTitle
+  }
+  ... on RenamedTitleEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    previousTitle
+    currentTitle
+  }
+  ... on ClosedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    stateReason
+    duplicateOf {
+      ...SubjectReference
+    }
+    closer {
+      ...SubjectReference
+      ... on Commit {
+        ...CommitReference
+      }
+      ... on ProjectV2 @include(if: $withProjects) {
+        title
+        url
+      }
+    }
+  }
+  ... on ReopenedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    stateReason
+  }
+  ... on LockedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    lockReason
+  }
+  ... on UnlockedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on PinnedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on UnpinnedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on IssueCommentPinnedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    issueComment {
+      id
+      url
+      author {
+        login
+      }
+    }
+  }
+  ... on IssueCommentUnpinnedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    issueComment {
+      id
+      url
+      author {
+        login
+      }
+    }
+  }
+  ... on CommentDeletedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    deletedCommentAuthor {
+      ...ActorFields
+    }
+  }
+  ... on CrossReferencedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    willCloseTarget
+    source {
+      ...SubjectReference
+    }
+  }
+  ... on ReferencedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    isCrossRepository
+    commitRepository {
+      id
+      nameWithOwner
+    }
+    commit {
+      ...CommitReference
+    }
+  }
+  ... on ConnectedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    subject {
+      ...SubjectReference
+    }
+  }
+  ... on DisconnectedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    subject {
+      ...SubjectReference
+    }
+  }
+  ... on MarkedAsDuplicateEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    isCrossRepository
+    canonical {
+      ...SubjectReference
+    }
+    duplicate {
+      ...SubjectReference
+    }
+  }
+  ... on UnmarkedAsDuplicateEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    isCrossRepository
+    canonical {
+      ...SubjectReference
+    }
+    duplicate {
+      ...SubjectReference
+    }
+  }
+  ... on TransferredEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    fromRepository {
+      id
+      nameWithOwner
+    }
+  }
+  ... on ConvertedToDiscussionEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    discussion {
+      id
+      number
+      title
+      url
+    }
+  }
+  ... on SubIssueAddedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    subIssue {
+      ...IssueReference
+    }
+  }
+  ... on SubIssueRemovedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    subIssue {
+      ...IssueReference
+    }
+  }
+  ... on ParentIssueAddedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    parent {
+      ...IssueReference
+    }
+  }
+  ... on ParentIssueRemovedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    parent {
+      ...IssueReference
+    }
+  }
+  ... on BlockedByAddedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    blockingIssue {
+      ...IssueReference
+    }
+  }
+  ... on BlockedByRemovedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    blockingIssue {
+      ...IssueReference
+    }
+  }
+  ... on BlockingAddedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    blockedIssue {
+      ...IssueReference
+    }
+  }
+  ... on BlockingRemovedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    blockedIssue {
+      ...IssueReference
+    }
+  }
+  ... on IssueTypeAddedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    issueType {
+      ...IssueTypeFields
+    }
+  }
+  ... on IssueTypeRemovedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    issueType {
+      ...IssueTypeFields
+    }
+  }
+  ... on IssueTypeChangedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    issueType {
+      ...IssueTypeFields
+    }
+    prevIssueType {
+      ...IssueTypeFields
+    }
+  }
+  ... on IssueFieldAddedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    issueField {
+      ...IssueFieldName
+    }
+    value
+    color
+    options {
+      ...IssueFieldOption
+    }
+  }
+  ... on IssueFieldChangedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    issueField {
+      ...IssueFieldName
+    }
+    previousValue
+    previousColor
+    previousOptions {
+      ...IssueFieldOption
+    }
+    newValue
+    newColor
+    newOptions {
+      ...IssueFieldOption
+    }
+  }
+  ... on IssueFieldRemovedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    issueField {
+      ...IssueFieldName
+    }
+    options {
+      ...IssueFieldOption
+    }
+  }
+  ... on UserBlockedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    blockDuration
+    subject {
+      ...ActorFields
+    }
+  }
+  ... on AddedToProjectEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on MovedColumnsInProjectEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on RemovedFromProjectEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on ConvertedNoteToIssueEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on AddedToProjectV2Event @include(if: $withProjects) {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    wasAutomated
+    project {
+      id
+      title
+      url
+    }
+  }
+  ... on RemovedFromProjectV2Event @include(if: $withProjects) {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    wasAutomated
+    project {
+      id
+      title
+      url
+    }
+  }
+  ... on ConvertedFromDraftEvent @include(if: $withProjects) {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    wasAutomated
+    project {
+      id
+      title
+      url
+    }
+  }
+  ... on ProjectV2ItemStatusChangedEvent @include(if: $withProjects) {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    previousStatus
+    status
+    wasAutomated
+    project {
+      id
+      title
+      url
+    }
+  }
+  ... on MergedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    mergeRefName
+    url
+    commit {
+      ...CommitReference
+    }
+  }
+  ... on ReviewRequestedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    requestedReviewer {
+      ...ReviewerFields
+    }
+  }
+  ... on ReviewRequestRemovedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    requestedReviewer {
+      ...ReviewerFields
+    }
+  }
+  ... on ReviewDismissedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    dismissalMessageHTML
+    previousReviewState
+    review {
+      id
+      url
+      author {
+        ...ActorFields
+      }
+    }
+    pullRequestCommit {
+      id
+      commit {
+        ...CommitReference
+      }
+    }
+  }
+  ... on ReadyForReviewEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on ConvertToDraftEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on HeadRefDeletedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    headRefName
+  }
+  ... on HeadRefRestoredEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    pullRequest {
+      id
+      headRefName
+    }
+  }
+  ... on HeadRefForcePushedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    beforeCommit {
+      id
+      abbreviatedOid
+      url
+    }
+    afterCommit {
+      id
+      abbreviatedOid
+      url
+    }
+    ref {
+      id
+      name
+    }
+    pullRequest {
+      id
+      headRefName
+    }
+  }
+  ... on BaseRefForcePushedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    beforeCommit {
+      id
+      abbreviatedOid
+      url
+    }
+    afterCommit {
+      id
+      abbreviatedOid
+      url
+    }
+    ref {
+      id
+      name
+    }
+    pullRequest {
+      id
+      baseRefName
+    }
+  }
+  ... on BaseRefChangedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    previousRefName
+    currentRefName
+  }
+  ... on BaseRefDeletedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    baseRefName
+  }
+  ... on AutomaticBaseChangeSucceededEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    oldBase
+    newBase
+  }
+  ... on AutomaticBaseChangeFailedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    oldBase
+    newBase
+  }
+  ... on AutoMergeEnabledEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on AutoSquashEnabledEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on AutoRebaseEnabledEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on AutoMergeDisabledEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    reason
+  }
+  ... on AddedToMergeQueueEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    mergeQueue {
+      id
+      url
+    }
+  }
+  ... on RemovedFromMergeQueueEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    reason
+    mergeQueue {
+      id
+      url
+    }
+  }
+  ... on AddedToStackEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    stackNumber
+  }
+  ... on RemovedFromStackEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    stackNumber
+  }
+  ... on ArchivedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on UnarchivedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+  }
+  ... on DeployedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    deployment {
+      id
+      environment
+      latestStatus {
+        id
+        state
+        environment
+        environmentUrl
+        logUrl
+      }
+    }
+  }
+  ... on DeploymentEnvironmentChangedEvent {
+    createdAt
+    actor {
+      ...ActorFields
+    }
+    deploymentStatus {
+      id
+      state
+      environment
+      environmentUrl
+      logUrl
+    }
+  }
+}
+
+fragment ReviewFields on PullRequestReview {
+  state
+  submittedAt
+  authorCanPushToRepository
+  isCopilotCodeReview
+  comments {
+    totalCount
+  }
+  onBehalfOf(first: 5) {
+    nodes {
+      id
+      name
+      combinedSlug
+    }
+  }
+  commit {
+    id
+    oid
+    abbreviatedOid
+  }
+}

@@ -1,0 +1,63 @@
+query CommitTarget($owner: String!, $name: String!, $branch: String!) {
+  viewer {
+    login
+  }
+  repository(owner: $owner, name: $name) {
+    id
+    isEmpty
+    isArchived
+    viewerPermission
+    defaultBranchRef {
+      ...TargetBranch
+    }
+    ref(qualifiedName: $branch) {
+      ...TargetBranch
+    }
+  }
+}
+
+fragment TargetBranch on Ref {
+  name
+  target {
+    oid
+  }
+  refUpdateRule {
+    viewerCanPush
+    requiredApprovingReviewCount
+  }
+  rules(first: 50) {
+    nodes {
+      type
+    }
+  }
+}
+
+"The current state of a file, to notice changes other people made in the meantime."
+query BranchFile($owner: String!, $name: String!, $head: String!, $file: String!) {
+  repository(owner: $owner, name: $name) {
+    head: object(expression: $head) {
+      oid
+    }
+    file: object(expression: $file) {
+      oid
+    }
+  }
+}
+
+query PatchBranches($owner: String!, $name: String!, $query: String!) {
+  repository(owner: $owner, name: $name) {
+    refs(refPrefix: "refs/heads/", first: 100, query: $query) {
+      nodes {
+        name
+      }
+    }
+  }
+}
+
+mutation CommitChanges($input: CreateCommitOnBranchInput!) {
+  createCommitOnBranch(input: $input) {
+    commit {
+      oid
+    }
+  }
+}

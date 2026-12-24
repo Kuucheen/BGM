@@ -1,0 +1,108 @@
+query FindRefs($owner: String!, $name: String!, $prefix: String!, $query: String, $after: String, $order: RefOrder) {
+  repository(owner: $owner, name: $name) {
+    defaultBranchRef {
+      name
+    }
+    refs(refPrefix: $prefix, first: 50, after: $after, query: $query, orderBy: $order) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        name
+      }
+    }
+  }
+}
+
+query Branches($owner: String!, $name: String!, $after: String) {
+  viewer {
+    login
+  }
+  repository(owner: $owner, name: $name) {
+    id
+    defaultBranchRef {
+      name
+    }
+    refs(refPrefix: "refs/heads/", first: 100, after: $after) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        id
+        name
+        refUpdateRule {
+          allowsDeletions
+        }
+        target {
+          oid
+          ... on Commit {
+            committedDate
+            author {
+              ...CommitPerson
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+"What is only loaded for the branches on screen, because comparing takes GitHub a while."
+query BranchDetails($ids: [ID!]!, $base: String!) {
+  nodes(ids: $ids) {
+    ... on Ref {
+      id
+      compare(headRef: $base) {
+        aheadBy
+        behindBy
+      }
+      rules(first: 1) {
+        totalCount
+      }
+      target {
+        ... on Commit {
+          statusCheckRollup {
+            state
+          }
+        }
+      }
+      associatedPullRequests(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
+        nodes {
+          number
+          title
+          state
+          isDraft
+          isInMergeQueue
+        }
+      }
+    }
+  }
+}
+
+mutation CreateBranch($repositoryId: ID!, $name: String!, $oid: GitObjectID!) {
+  createRef(input: { repositoryId: $repositoryId, name: $name, oid: $oid }) {
+    ref {
+      id
+      name
+    }
+  }
+}
+
+mutation DeleteBranch($id: ID!) {
+  deleteRef(input: { refId: $id }) {
+    clientMutationId
+  }
+}
+
+query CommitOid($owner: String!, $name: String!, $commit: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    object(expression: $commit) {
+      oid
+    }
+  }
+}

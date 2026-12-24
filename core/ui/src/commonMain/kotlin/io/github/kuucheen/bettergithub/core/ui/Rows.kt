@@ -75,6 +75,7 @@ data class RepoSummary(
     val forks: Int = 0,
     val updatedAt: Instant? = null,
     val ownerAvatarUrl: String? = null,
+    val forkedFrom: RepoId? = null,
 )
 
 /** A repository in a list. Without [showOwner] only the name is shown, for lists that belong to one owner. */
@@ -104,6 +105,9 @@ fun RepoRow(
             )
             if (repo.isPrivate) Label("Private", variant = LabelVariant.Muted)
             if (repo.isArchived) Label("Archived", variant = LabelVariant.Attention)
+        }
+        repo.forkedFrom?.let {
+            Text("Forked from $it", style = PrimerTheme.typography.caption, color = PrimerTheme.colors.foreground.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (!repo.description.isNullOrBlank()) {
             Text(

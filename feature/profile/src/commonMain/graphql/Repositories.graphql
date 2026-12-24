@@ -1,0 +1,229 @@
+query Repositories(
+  $login: String!
+  $after: String
+  $isFork: Boolean
+  $isArchived: Boolean
+  $privacy: RepositoryPrivacy
+  $order: RepositoryOrder!
+) {
+  repositoryOwner(login: $login) {
+    repositories(
+      first: 30
+      after: $after
+      isFork: $isFork
+      isArchived: $isArchived
+      privacy: $privacy
+      ownerAffiliations: OWNER
+      orderBy: $order
+    ) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        ...RepoFields
+      }
+    }
+  }
+}
+
+query SearchRepositories($query: String!, $after: String) {
+  search(type: REPOSITORY, query: $query, first: 30, after: $after) {
+    repositoryCount
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...RepoFields
+    }
+  }
+}
+
+"""
+What the repository list needs to know about its owner: who may create repositories, and the languages to filter by.
+"""
+query RepositoryOwner($login: String!) {
+  repositoryOwner(login: $login) {
+    ... on User {
+      isViewer
+    }
+    ... on Organization {
+      viewerCanCreateRepositories
+      viewerIsAMember
+    }
+    recent: repositories(first: 100, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) {
+      nodes {
+        primaryLanguage {
+          name
+          color
+        }
+      }
+    }
+    popular: repositories(first: 100, ownerAffiliations: OWNER, orderBy: { field: STARGAZERS, direction: DESC }) {
+      nodes {
+        primaryLanguage {
+          name
+          color
+        }
+      }
+    }
+  }
+}
+
+query StarredRepositories($login: String!, $first: Int!, $after: String) {
+  user(login: $login) {
+    starredRepositories(first: $first, after: $after, orderBy: { field: STARRED_AT, direction: DESC }) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        ...RepoFields
+      }
+    }
+  }
+}
+
+query StarLists($login: String!) {
+  user(login: $login) {
+    isViewer
+    lists(first: 100) {
+      nodes {
+        ...StarListFields
+      }
+    }
+  }
+}
+
+query StarListRepositories($id: ID!, $first: Int!, $after: String) {
+  node(id: $id) {
+    ... on UserList {
+      items(first: $first, after: $after) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          ...RepoFields
+        }
+      }
+    }
+  }
+}
+
+query StarListDetails($id: ID!) {
+  node(id: $id) {
+    ... on UserList {
+      ...StarListFields
+      user {
+        isViewer
+      }
+    }
+  }
+}
+
+query StarListItemIds($id: ID!, $after: String) {
+  node(id: $id) {
+    ... on UserList {
+      items(first: 100, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          ... on Repository {
+            id
+          }
+        }
+      }
+    }
+  }
+}
+
+mutation AddStar($id: ID!) {
+  addStar(input: { starrableId: $id }) {
+    starrable {
+      id
+    }
+  }
+}
+
+mutation RemoveStar($id: ID!) {
+  removeStar(input: { starrableId: $id }) {
+    starrable {
+      id
+    }
+  }
+}
+
+mutation CreateStarList($input: CreateUserListInput!) {
+  createUserList(input: $input) {
+    list {
+      ...StarListFields
+    }
+  }
+}
+
+mutation UpdateStarList($input: UpdateUserListInput!) {
+  updateUserList(input: $input) {
+    list {
+      ...StarListFields
+    }
+  }
+}
+
+mutation DeleteStarList($id: ID!) {
+  deleteUserList(input: { listId: $id }) {
+    user {
+      id
+    }
+  }
+}
+
+mutation SetStarLists($repoId: ID!, $listIds: [ID!]!) {
+  updateUserListsForItem(input: { itemId: $repoId, listIds: $listIds }) {
+    lists {
+      ...StarListFields
+    }
+  }
+}
+
+fragment StarListFields on UserList {
+  id
+  name
+  slug
+  description
+  isPrivate
+  items {
+    totalCount
+  }
+}
+
+fragment RepoFields on Repository {
+  id
+  name
+  owner {
+    login
+    avatarUrl
+  }
+  description
+  isPrivate
+  isFork
+  isArchived
+  isTemplate
+  stargazerCount
+  forkCount
+  pushedAt
+  viewerHasStarred
+  parent {
+    nameWithOwner
+  }
+  primaryLanguage {
+    name
+    color
+  }
+}

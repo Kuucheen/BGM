@@ -1,0 +1,32 @@
+package io.github.kuucheen.bettergithub.feature.reposettings
+
+import io.github.kuucheen.bettergithub.core.network.GitHubException
+import io.github.kuucheen.bettergithub.core.ui.Loader
+import io.github.kuucheen.bettergithub.core.ui.ScreenModel
+import io.ktor.http.encodeURLPathPart
+
+/** Base class of the models behind settings pages, where every change is shown at once and sent in the background. */
+abstract class SettingsModel : ScreenModel() {
+    /** Applies [new] to what is on screen, sends it with [request], and goes back to [old] if GitHub refuses. */
+    protected fun <S, T> Loader<S>.change(key: String, old: T, new: T, apply: S.(T) -> S, request: suspend () -> Unit) {
+        if (old == new || key in running.value) return
+        update { it.apply(new) }
+        action(key, onError = { update { it.apply(old) } }, block = request)
+    }
+}
+
+/** The result of [load], or null when the repository doesn't have that setting or the user may not see it. */
+internal suspend fun <T> optional(load: suspend () -> T): T? = try {
+    load()
+} catch (_: GitHubException.NotFound) {
+    null
+} catch (_: GitHubException.Forbidden) {
+    null
+} catch (_: GitHubException.Conflict) {
+    null
+} catch (_: GitHubException.Validation) {
+    null
+}
+
+/** Escapes a name for use as one segment of a REST path. */
+internal val String.inPath: String get() = encodeURLPathPart()

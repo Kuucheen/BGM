@@ -1,0 +1,142 @@
+query Contributions($login: String!, $from: DateTime, $to: DateTime) {
+  user(login: $login) {
+    createdAt
+    contributionsCollection(from: $from, to: $to) {
+      contributionYears
+      restrictedContributionsCount
+      contributionCalendar {
+        totalContributions
+        weeks {
+          contributionDays {
+            date
+            contributionCount
+            contributionLevel
+          }
+        }
+      }
+    }
+  }
+}
+
+query Activity($login: String!, $from: DateTime!, $to: DateTime!) {
+  user(login: $login) {
+    contributionsCollection(from: $from, to: $to) {
+      restrictedContributionsCount
+      joinedGitHubContribution {
+        occurredAt
+      }
+      totalCommitContributions
+      totalRepositoriesWithContributedCommits
+      commitContributionsByRepository(maxRepositories: 10) {
+        repository {
+          nameWithOwner
+        }
+        contributions {
+          totalCount
+        }
+      }
+      totalRepositoryContributions
+      repositoryContributions(first: 10) {
+        nodes {
+          occurredAt
+          repository {
+            nameWithOwner
+            isFork
+            primaryLanguage {
+              name
+              color
+            }
+          }
+        }
+      }
+      popularPullRequestContribution {
+        occurredAt
+        pullRequest {
+          ...ActivityPull
+        }
+      }
+      totalPullRequestContributions(excludePopular: true)
+      totalRepositoriesWithContributedPullRequests(excludePopular: true)
+      pullRequestContributionsByRepository(excludePopular: true, maxRepositories: 10) {
+        repository {
+          nameWithOwner
+        }
+        contributions(first: 10) {
+          totalCount
+          nodes {
+            occurredAt
+            pullRequest {
+              ...ActivityPull
+            }
+          }
+        }
+      }
+      popularIssueContribution {
+        occurredAt
+        issue {
+          ...ActivityIssue
+        }
+      }
+      totalIssueContributions(excludePopular: true)
+      totalRepositoriesWithContributedIssues(excludePopular: true)
+      issueContributionsByRepository(excludePopular: true, maxRepositories: 10) {
+        repository {
+          nameWithOwner
+        }
+        contributions(first: 10) {
+          totalCount
+          nodes {
+            occurredAt
+            issue {
+              ...ActivityIssue
+            }
+          }
+        }
+      }
+      totalPullRequestReviewContributions
+      totalRepositoriesWithContributedPullRequestReviews
+      pullRequestReviewContributionsByRepository(maxRepositories: 10) {
+        repository {
+          nameWithOwner
+        }
+        contributions(first: 10) {
+          totalCount
+          nodes {
+            occurredAt
+            pullRequest {
+              ...ActivityPull
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment ActivityPull on PullRequest {
+  number
+  title
+  state
+  isDraft
+  additions
+  deletions
+  repository {
+    nameWithOwner
+  }
+  comments {
+    totalCount
+  }
+}
+
+fragment ActivityIssue on Issue {
+  number
+  title
+  state
+  stateReason
+  repository {
+    nameWithOwner
+  }
+  comments {
+    totalCount
+  }
+}

@@ -1,0 +1,217 @@
+"""
+What the top of a repository's screen shows. Kept small, because everything else waits for it.
+"""
+query RepoOverview($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    name
+    owner {
+      __typename
+      login
+      avatarUrl
+    }
+    url
+    sshUrl
+    description
+    descriptionHTML
+    homepageUrl
+    visibility
+    isArchived
+    archivedAt
+    isDisabled
+    isEmpty
+    isFork
+    isLocked
+    lockReason
+    isTemplate
+    mirrorUrl
+    parent {
+      name
+      owner {
+        login
+      }
+      defaultBranchRef {
+        name
+      }
+    }
+    templateRepository {
+      name
+      owner {
+        login
+      }
+    }
+    defaultBranchRef {
+      name
+    }
+    stargazerCount
+    forkCount
+    forkingAllowed
+    watchers {
+      totalCount
+    }
+    viewerHasStarred
+    viewerCanSubscribe
+    viewerSubscription
+    viewerPermission
+    fundingLinks {
+      platform
+      url
+    }
+    repositoryTopics(first: 20) {
+      nodes {
+        topic {
+          name
+        }
+      }
+    }
+    licenseInfo {
+      name
+      spdxId
+    }
+  }
+}
+
+"""
+The slower rest: counting tags or releases takes GitHub seconds in large repositories.
+"""
+query RepoDetails($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    branches: refs(refPrefix: "refs/heads/") {
+      totalCount
+    }
+    tags: refs(refPrefix: "refs/tags/") {
+      totalCount
+    }
+    codeOfConduct {
+      url
+    }
+    contributingGuidelines {
+      url
+    }
+    securityInRoot: object(expression: "HEAD:SECURITY.md") {
+      __typename
+    }
+    securityInGitHub: object(expression: "HEAD:.github/SECURITY.md") {
+      __typename
+    }
+    securityInDocs: object(expression: "HEAD:docs/SECURITY.md") {
+      __typename
+    }
+    releases {
+      totalCount
+    }
+    latestRelease {
+      name
+      tagName
+      publishedAt
+    }
+    packages {
+      totalCount
+    }
+    deployments {
+      totalCount
+    }
+    environments(first: 3) {
+      totalCount
+      nodes {
+        name
+        latestCompletedDeployment {
+          createdAt
+          state
+        }
+      }
+    }
+    languages(first: 10, orderBy: { field: SIZE, direction: DESC }) {
+      totalSize
+      edges {
+        size
+        node {
+          name
+          color
+        }
+      }
+    }
+    repositoryCustomPropertyValues(first: 20) {
+      nodes {
+        propertyName
+        value
+      }
+    }
+  }
+}
+
+"""
+The files in the root folder of a branch or tag, and its last commit.
+"""
+query RootFolder($owner: String!, $name: String!, $commit: String!) {
+  repository(owner: $owner, name: $name) {
+    object(expression: $commit) {
+      ... on Commit {
+        oid
+        abbreviatedOid
+        messageHeadline
+        committedDate
+        authors(first: 3) {
+          totalCount
+          nodes {
+            name
+            avatarUrl
+            user {
+              login
+            }
+          }
+        }
+        statusCheckRollup {
+          state
+        }
+        history {
+          totalCount
+        }
+        tree {
+          entries {
+            name
+            path
+            type
+            mode
+            submodule {
+              gitUrl
+              subprojectCommitOid
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+query SearchRefs($owner: String!, $name: String!, $prefix: String!, $query: String, $order: RefOrder, $after: String) {
+  repository(owner: $owner, name: $name) {
+    refs(refPrefix: $prefix, query: $query, first: 50, after: $after, orderBy: $order) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        name
+      }
+    }
+  }
+}
+
+"""
+How a branch of a fork relates to the repository it was forked from.
+"""
+query ForkStatus($owner: String!, $name: String!, $branch: String!, $head: String!) {
+  repository(owner: $owner, name: $name) {
+    ref(qualifiedName: $branch) {
+      target {
+        oid
+      }
+      compare(headRef: $head) {
+        aheadBy
+        behindBy
+      }
+    }
+  }
+}

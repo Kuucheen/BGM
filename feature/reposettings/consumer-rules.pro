@@ -1,0 +1,3 @@
+-keep class com.sun.jna.** { *; }
+-keep class com.ionspin.kotlin.crypto.** { *; }
+-dontwarn java.awt.**

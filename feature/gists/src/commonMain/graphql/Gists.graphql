@@ -1,0 +1,222 @@
+query MyGists($privacy: GistPrivacy!, $order: GistOrder!, $after: String) {
+  viewer {
+    gists(first: 20, after: $after, privacy: $privacy, orderBy: $order) {
+      ...GistPage
+    }
+  }
+}
+
+query UserGists($login: String!, $privacy: GistPrivacy!, $order: GistOrder!, $after: String) {
+  user(login: $login) {
+    gists(first: 20, after: $after, privacy: $privacy, orderBy: $order) {
+      ...GistPage
+    }
+  }
+}
+
+# The REST API lists starred and public gists without stars, forks and contents.
+query GistsById($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ...GistRow
+  }
+}
+
+# `viewer.gist` finds gists of everybody by their id, without having to know the owner.
+query Gist($id: String!) {
+  viewer {
+    login
+    gist(name: $id) {
+      id
+      name
+      description
+      url
+      isPublic
+      isFork
+      createdAt
+      updatedAt
+      stargazerCount
+      viewerHasStarred
+      owner {
+        id
+        login
+        avatarUrl
+      }
+      comments {
+        totalCount
+      }
+      forks {
+        totalCount
+      }
+      files(limit: 300) {
+        name
+        encodedName
+        isImage
+        isTruncated
+        size
+        language {
+          name
+        }
+        text
+      }
+    }
+  }
+}
+
+query GistForks($id: String!, $after: String) {
+  viewer {
+    gist(name: $id) {
+      forks(first: 30, after: $after, orderBy: { field: CREATED_AT, direction: DESC }) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          id
+          name
+          createdAt
+          owner {
+            id
+            login
+            avatarUrl
+          }
+        }
+      }
+    }
+  }
+}
+
+query GistStargazers($id: String!, $after: String) {
+  viewer {
+    gist(name: $id) {
+      stargazers(first: 30, after: $after, orderBy: { field: STARRED_AT, direction: DESC }) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          id
+          login
+          name
+          avatarUrl
+          bio
+        }
+      }
+    }
+  }
+}
+
+query GistRevision($id: String!, $version: GitObjectID!, $parent: GitObjectID, $hasParent: Boolean!) {
+  viewer {
+    gist(name: $id) {
+      files(limit: 300, oid: $version) {
+        ...RevisionFile
+      }
+      parentFiles: files(limit: 300, oid: $parent) @include(if: $hasParent) {
+        ...RevisionFile
+      }
+    }
+  }
+}
+
+query GistComments($id: String!, $first: Int, $after: String, $last: Int, $before: String) {
+  viewer {
+    gist(name: $id) {
+      comments(first: $first, after: $after, last: $last, before: $before) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+          hasPreviousPage
+          startCursor
+        }
+        nodes {
+          id
+          databaseId
+          body
+          bodyHTML
+          createdAt
+          lastEditedAt
+          isMinimized
+          minimizedReason
+          authorAssociation
+          viewerCanUpdate
+          viewerCanDelete
+          author {
+            login
+            avatarUrl
+          }
+        }
+      }
+    }
+  }
+}
+
+mutation StarGist($id: ID!) {
+  addStar(input: { starrableId: $id }) {
+    starrable {
+      stargazerCount
+    }
+  }
+}
+
+mutation UnstarGist($id: ID!) {
+  removeStar(input: { starrableId: $id }) {
+    starrable {
+      stargazerCount
+    }
+  }
+}
+
+fragment GistPage on GistConnection {
+  totalCount
+  pageInfo {
+    hasNextPage
+    endCursor
+  }
+  nodes {
+    ...GistRow
+  }
+}
+
+fragment GistRow on Gist {
+  id
+  name
+  description
+  isPublic
+  isFork
+  createdAt
+  updatedAt
+  stargazerCount
+  owner {
+    id
+    login
+    avatarUrl
+  }
+  comments {
+    totalCount
+  }
+  forks {
+    totalCount
+  }
+  files(limit: 300) {
+    name
+  }
+  preview: files(limit: 1) {
+    name
+    isImage
+    encodedName
+    language {
+      name
+    }
+    text(truncate: 1000)
+  }
+  url
+}
+
+fragment RevisionFile on GistFile {
+  name
+  isTruncated
+  text
+}

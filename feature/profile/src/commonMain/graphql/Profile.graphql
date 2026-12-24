@@ -1,0 +1,228 @@
+query Profile($login: String!) {
+  repositoryOwner(login: $login) {
+    ...PersonProfile
+    ...OrganizationProfile
+  }
+}
+
+query ViewerProfile {
+  viewer {
+    ...PersonProfile
+  }
+}
+
+fragment PersonProfile on User {
+  id
+  login
+  name
+  avatarUrl(size: 240)
+  pronouns
+  bioHTML
+  company
+  location
+  websiteUrl
+  createdAt
+  isViewer
+  isHireable
+  isEmployee
+  isGitHubStar
+  isCampusExpert
+  isBountyHunter
+  isDeveloperProgramMember
+  isFollowingViewer
+  isSponsoringViewer
+  viewerCanFollow
+  viewerIsFollowing
+  viewerIsSponsoring
+  hasSponsorsListing
+  status {
+    ...StatusFields
+  }
+  socialAccounts(first: 10) {
+    nodes {
+      provider
+      displayName
+      url
+    }
+  }
+  followers {
+    totalCount
+  }
+  following {
+    totalCount
+  }
+  repositories(ownerAffiliations: OWNER) {
+    totalCount
+  }
+  starredRepositories {
+    totalCount
+  }
+  projectsV2 {
+    totalCount
+  }
+  packages {
+    totalCount
+  }
+  gists {
+    totalCount
+  }
+  sponsors {
+    totalCount
+  }
+  sponsoring {
+    totalCount
+  }
+  organizations(first: 5) {
+    totalCount
+    nodes {
+      login
+      avatarUrl
+    }
+  }
+  ...PinnedItems
+}
+
+fragment OrganizationProfile on Organization {
+  id
+  login
+  name
+  avatarUrl(size: 240)
+  descriptionHTML
+  location
+  websiteUrl
+  email
+  twitterUsername
+  createdAt
+  archivedAt
+  isVerified
+  isSponsoringViewer
+  viewerIsAMember
+  viewerIsFollowing
+  viewerIsSponsoring
+  viewerCanAdminister
+  hasSponsorsListing
+  repositories(first: 100, orderBy: { field: PUSHED_AT, direction: DESC }) {
+    totalCount
+    nodes {
+      primaryLanguage {
+        name
+        color
+      }
+    }
+  }
+  membersWithRole(first: 5) {
+    totalCount
+    nodes {
+      login
+      avatarUrl
+    }
+  }
+  teams {
+    totalCount
+  }
+  projectsV2 {
+    totalCount
+  }
+  packages {
+    totalCount
+  }
+  sponsors {
+    totalCount
+  }
+  sponsoring {
+    totalCount
+  }
+  ...PinnedItems
+}
+
+fragment PinnedItems on ProfileOwner {
+  itemShowcase {
+    hasPinnedItems
+    items(first: 6) {
+      nodes {
+        ...RepoFields
+        ... on Gist {
+          id
+          name
+          description
+          stargazerCount
+          files(limit: 1) {
+            name
+            language {
+              name
+              color
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment StatusFields on UserStatus {
+  id
+  emoji
+  emojiHTML
+  message
+  indicatesLimitedAvailability
+  expiresAt
+  organization {
+    id
+    login
+  }
+}
+
+mutation FollowUser($id: ID!) {
+  followUser(input: { userId: $id }) {
+    user {
+      id
+      viewerIsFollowing
+    }
+  }
+}
+
+mutation UnfollowUser($id: ID!) {
+  unfollowUser(input: { userId: $id }) {
+    user {
+      id
+      viewerIsFollowing
+    }
+  }
+}
+
+mutation FollowOrganization($id: ID!) {
+  followOrganization(input: { organizationId: $id }) {
+    organization {
+      id
+      viewerIsFollowing
+    }
+  }
+}
+
+mutation UnfollowOrganization($id: ID!) {
+  unfollowOrganization(input: { organizationId: $id }) {
+    organization {
+      id
+      viewerIsFollowing
+    }
+  }
+}
+
+mutation ChangeStatus($input: ChangeUserStatusInput!) {
+  changeUserStatus(input: $input) {
+    status {
+      ...StatusFields
+    }
+  }
+}
+
+query StatusOrganizations {
+  viewer {
+    organizations(first: 100) {
+      nodes {
+        id
+        login
+      }
+    }
+  }
+}

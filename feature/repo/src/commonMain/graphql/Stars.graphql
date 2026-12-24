@@ -1,0 +1,76 @@
+mutation AddStar($id: ID!) {
+  addStar(input: { starrableId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation RemoveStar($id: ID!) {
+  removeStar(input: { starrableId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation UpdateSubscription($id: ID!, $state: SubscriptionState!) {
+  updateSubscription(input: { subscribableId: $id, state: $state }) {
+    clientMutationId
+  }
+}
+
+query StarLists {
+  viewer {
+    lists(first: 50) {
+      nodes {
+        id
+        name
+        description
+        isPrivate
+        items(first: 100) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          nodes {
+            ... on Repository {
+              id
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+query StarListItems($id: ID!, $after: String) {
+  node(id: $id) {
+    ... on UserList {
+      items(first: 100, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          ... on Repository {
+            id
+          }
+        }
+      }
+    }
+  }
+}
+
+mutation UpdateStarLists($repositoryId: ID!, $listIds: [ID!]!) {
+  updateUserListsForItem(input: { itemId: $repositoryId, listIds: $listIds }) {
+    clientMutationId
+  }
+}
+
+mutation CreateStarList($name: String!, $description: String, $isPrivate: Boolean) {
+  createUserList(input: { name: $name, description: $description, isPrivate: $isPrivate }) {
+    list {
+      id
+      name
+      description
+      isPrivate
+    }
+  }
+}

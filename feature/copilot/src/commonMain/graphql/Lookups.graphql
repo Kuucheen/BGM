@@ -1,0 +1,143 @@
+query RepositorySearch($query: String!) {
+  search(type: REPOSITORY, query: $query, first: 30) {
+    nodes {
+      ... on Repository {
+        ...RepositoryChoiceFields
+      }
+    }
+  }
+}
+
+query RecentRepositories {
+  viewer {
+    repositories(
+      first: 50
+      affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
+      ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
+      orderBy: { field: PUSHED_AT, direction: DESC }
+    ) {
+      nodes {
+        ...RepositoryChoiceFields
+      }
+    }
+  }
+}
+
+query BranchSearch($owner: String!, $name: String!, $query: String!) {
+  repository(owner: $owner, name: $name) {
+    defaultBranchRef {
+      name
+    }
+    refs(refPrefix: "refs/heads/", query: $query, first: 50) {
+      nodes {
+        name
+      }
+    }
+  }
+}
+
+query RepositoryId($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    ...RepositoryChoiceFields
+  }
+}
+
+query AgentSetup($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    defaultBranchRef {
+      name
+    }
+    suggestedActors(capabilities: [CAN_BE_ASSIGNED], query: "copilot", first: 10) {
+      nodes {
+        __typename
+        login
+      }
+    }
+    agents: object(expression: "HEAD:.github/agents") {
+      ... on Tree {
+        entries {
+          name
+        }
+      }
+    }
+  }
+}
+
+query PullsById($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ...PullFields
+  }
+}
+
+query PullOfBranch($owner: String!, $name: String!, $branch: String!) {
+  repository(owner: $owner, name: $name) {
+    pullRequests(headRefName: $branch, first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
+      nodes {
+        ...PullFields
+      }
+    }
+  }
+}
+
+query SubjectTitle($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issueOrPullRequest(number: $number) {
+      ... on Issue {
+        title
+        issueState: state
+        stateReason
+      }
+      ... on PullRequest {
+        title
+        pullState: state
+        isDraft
+      }
+    }
+  }
+}
+
+query MyOrganizations {
+  viewer {
+    organizations(first: 100) {
+      nodes {
+        id
+        login
+        name
+        avatarUrl
+        viewerCanAdminister
+      }
+    }
+  }
+}
+
+fragment RepositoryChoiceFields on Repository {
+  id
+  databaseId
+  name
+  isPrivate
+  owner {
+    login
+    avatarUrl
+  }
+  defaultBranchRef {
+    name
+  }
+}
+
+fragment PullFields on PullRequest {
+  id
+  number
+  title
+  state
+  isDraft
+  additions
+  deletions
+  baseRefName
+  headRefName
+  repository {
+    name
+    owner {
+      login
+    }
+  }
+}

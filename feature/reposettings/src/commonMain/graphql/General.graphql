@@ -1,0 +1,62 @@
+query GeneralSettings($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    name
+    description
+    homepageUrl
+    visibility
+    isTemplate
+    isArchived
+    isInOrganization
+    defaultBranchRef {
+      name
+    }
+    usesCustomOpenGraphImage
+    openGraphImageUrl
+    repositoryTopics(first: 20) {
+      nodes {
+        topic {
+          name
+        }
+      }
+    }
+    hasWikiEnabled
+    hasIssuesEnabled
+    hasSponsorshipsEnabled
+    hasDiscussionsEnabled
+    hasProjectsEnabled
+    hasPullRequestsEnabled
+    issueCreationPolicy
+    pullRequestCreationPolicy
+    forkingAllowed
+    webCommitSignoffRequired
+    mergeCommitAllowed
+    mergeCommitTitle
+    mergeCommitMessage
+    squashMergeAllowed
+    squashMergeCommitTitle
+    squashMergeCommitMessage
+    rebaseMergeAllowed
+    allowUpdateBranch
+    autoMergeAllowed
+    deleteBranchOnMerge
+  }
+}
+
+mutation UpdateRepository($input: UpdateRepositoryInput!) {
+  updateRepository(input: $input) {
+    repository {
+      id
+    }
+  }
+}
+
+query BranchSearch($owner: String!, $name: String!, $query: String) {
+  repository(owner: $owner, name: $name) {
+    refs(refPrefix: "refs/heads/", first: 50, query: $query) {
+      nodes {
+        name
+      }
+    }
+  }
+}

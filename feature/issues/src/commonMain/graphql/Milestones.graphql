@@ -1,0 +1,44 @@
+query RepoMilestones($owner: String!, $name: String!, $state: MilestoneState!, $orderBy: MilestoneOrder!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    open: milestones(states: OPEN) {
+      totalCount
+    }
+    closed: milestones(states: CLOSED) {
+      totalCount
+    }
+    milestones(first: 30, after: $after, states: [$state], orderBy: $orderBy) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        ...MilestoneDetails
+      }
+    }
+  }
+}
+
+query RepoMilestone($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    milestone(number: $number) {
+      ...MilestoneDetails
+    }
+  }
+}
+
+fragment MilestoneDetails on Milestone {
+  id
+  number
+  title
+  description
+  descriptionHTML
+  state
+  dueOn
+  closedAt
+  updatedAt
+  openIssueCount
+  closedIssueCount
+  progressPercentage
+  url
+}

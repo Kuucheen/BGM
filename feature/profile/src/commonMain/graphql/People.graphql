@@ -1,0 +1,83 @@
+query Followers($login: String!, $after: String) {
+  user(login: $login) {
+    followers(first: 30, after: $after) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        ...PersonFields
+      }
+    }
+  }
+}
+
+query Following($login: String!, $after: String) {
+  user(login: $login) {
+    following(first: 30, after: $after) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        ...PersonFields
+      }
+    }
+  }
+}
+
+"""
+Adds what the REST API leaves out of its lists of people.
+"""
+query PeopleById($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ...PersonFields
+  }
+}
+
+query SearchPeople($query: String!) {
+  search(type: USER, query: $query, first: 20) {
+    nodes {
+      ...PersonFields
+    }
+  }
+}
+
+query Organizations($login: String!, $after: String) {
+  user(login: $login) {
+    organizations(first: 30, after: $after) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        ...OrganizationFields
+      }
+    }
+  }
+}
+
+fragment PersonFields on User {
+  id
+  databaseId
+  login
+  name
+  avatarUrl
+  bio
+  isViewer
+  viewerCanFollow
+  viewerIsFollowing
+}
+
+fragment OrganizationFields on Organization {
+  id
+  login
+  name
+  avatarUrl
+  description
+  viewerIsFollowing
+  viewerCanAdminister
+}

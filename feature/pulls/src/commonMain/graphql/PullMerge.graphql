@@ -1,0 +1,204 @@
+query PullMergeStatus($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    id
+    viewerPermission
+    isArchived
+    mergeCommitAllowed
+    squashMergeAllowed
+    rebaseMergeAllowed
+    viewerDefaultMergeMethod
+    viewerPossibleCommitEmails
+    pullRequest(number: $number) {
+      id
+      state
+      isDraft
+      isInMergeQueue
+      isMergeQueueEnabled
+      headRefOid
+      headRefName
+      baseRefName
+      mergeable
+      mergeStateStatus
+      reviewDecision
+      viewerCanUpdate
+      viewerCanUpdateBranch
+      viewerCanMergeAsAdmin
+      viewerCanEnableAutoMerge
+      viewerCanDisableAutoMerge
+      viewerCanDeleteHeadRef
+      viewerCanClose
+      viewerCanReopen
+      headRef {
+        id
+      }
+      headRepository {
+        id
+        name
+        viewerPermission
+        owner {
+          login
+        }
+      }
+      baseRef {
+        id
+        refUpdateRule {
+          requiredApprovingReviewCount
+          requiredStatusCheckContexts
+          requiresCodeOwnerReviews
+          requiresConversationResolution
+          requiresLinearHistory
+          requiresSignatures
+        }
+      }
+      latestOpinionatedReviews(first: 50, writersOnly: true) {
+        nodes {
+          id
+          state
+          author {
+            login
+          }
+        }
+      }
+      reviewRequests(first: 50) {
+        nodes {
+          id
+          asCodeOwner
+          requestedReviewer {
+            ... on User {
+              login
+            }
+            ... on Bot {
+              login
+            }
+            ... on Mannequin {
+              login
+            }
+            ... on Team {
+              name
+            }
+            ... on EnterpriseTeam {
+              name
+            }
+          }
+        }
+      }
+      reviewThreads(first: 100) {
+        nodes {
+          id
+          isResolved
+        }
+      }
+      autoMergeRequest {
+        mergeMethod
+        enabledBy {
+          login
+        }
+      }
+      mergeQueue {
+        id
+        url
+        configuration {
+          mergeMethod
+        }
+      }
+      mergeQueueEntry {
+        id
+        position
+        estimatedTimeToMerge
+      }
+      stack {
+        id
+      }
+      mergeTitle: viewerMergeHeadlineText(mergeType: MERGE)
+      mergeBody: viewerMergeBodyText(mergeType: MERGE)
+      squashTitle: viewerMergeHeadlineText(mergeType: SQUASH)
+      squashBody: viewerMergeBodyText(mergeType: SQUASH)
+    }
+  }
+}
+
+mutation MergePull($input: MergePullRequestInput!) {
+  mergePullRequest(input: $input) {
+    pullRequest {
+      id
+      state
+    }
+  }
+}
+
+mutation EnableAutoMerge($input: EnablePullRequestAutoMergeInput!) {
+  enablePullRequestAutoMerge(input: $input) {
+    clientMutationId
+  }
+}
+
+mutation DisableAutoMerge($id: ID!) {
+  disablePullRequestAutoMerge(input: { pullRequestId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation EnqueuePull($id: ID!, $jump: Boolean!, $headOid: GitObjectID!) {
+  enqueuePullRequest(input: { pullRequestId: $id, jump: $jump, expectedHeadOid: $headOid }) {
+    clientMutationId
+  }
+}
+
+mutation DequeuePull($id: ID!) {
+  dequeuePullRequest(input: { id: $id }) {
+    clientMutationId
+  }
+}
+
+mutation UpdatePullBranch($id: ID!, $method: PullRequestBranchUpdateMethod!, $headOid: GitObjectID!) {
+  updatePullRequestBranch(input: { pullRequestId: $id, updateMethod: $method, expectedHeadOid: $headOid }) {
+    clientMutationId
+  }
+}
+
+mutation MarkReadyForReview($id: ID!) {
+  markPullRequestReadyForReview(input: { pullRequestId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation ConvertToDraft($id: ID!) {
+  convertPullRequestToDraft(input: { pullRequestId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation ClosePull($id: ID!) {
+  closePullRequest(input: { pullRequestId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation ReopenPull($id: ID!) {
+  reopenPullRequest(input: { pullRequestId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation RevertPull($id: ID!, $title: String!, $body: String!, $draft: Boolean!) {
+  revertPullRequest(input: { pullRequestId: $id, title: $title, body: $body, draft: $draft }) {
+    revertPullRequest {
+      id
+      number
+    }
+  }
+}
+
+mutation DeleteBranch($id: ID!) {
+  deleteRef(input: { refId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation RestoreBranch($repositoryId: ID!, $name: String!, $oid: GitObjectID!) {
+  createRef(input: { repositoryId: $repositoryId, name: $name, oid: $oid }) {
+    ref {
+      id
+    }
+  }
+}

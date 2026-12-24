@@ -1,0 +1,50 @@
+query RepoLabels($owner: String!, $name: String!, $query: String, $orderBy: LabelOrder!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    id
+    labels(first: 50, after: $after, query: $query, orderBy: $orderBy) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        ...LabelRow
+      }
+    }
+  }
+}
+
+fragment LabelRow on Label {
+  id
+  name
+  color
+  description
+  issues(states: OPEN) {
+    totalCount
+  }
+  pullRequests(states: OPEN) {
+    totalCount
+  }
+}
+
+mutation CreateRepoLabel($repositoryId: ID!, $name: String!, $color: String!, $description: String) {
+  createLabel(input: { repositoryId: $repositoryId, name: $name, color: $color, description: $description }) {
+    label {
+      ...LabelRow
+    }
+  }
+}
+
+mutation UpdateRepoLabel($id: ID!, $name: String!, $color: String!, $description: String!) {
+  updateLabel(input: { id: $id, name: $name, color: $color, description: $description }) {
+    label {
+      ...LabelRow
+    }
+  }
+}
+
+mutation DeleteRepoLabel($id: ID!) {
+  deleteLabel(input: { id: $id }) {
+    clientMutationId
+  }
+}

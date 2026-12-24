@@ -1,0 +1,158 @@
+query RepoLabels($owner: String!, $name: String!, $query: String, $after: String) {
+  repository(owner: $owner, name: $name) {
+    id
+    viewerPermission
+    labels(first: 100, after: $after, query: $query, orderBy: { field: NAME, direction: ASC }) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        ...LabelFields
+      }
+    }
+  }
+}
+
+query RepoMilestones($owner: String!, $name: String!, $query: String) {
+  repository(owner: $owner, name: $name) {
+    id
+    milestones(first: 50, query: $query, states: [OPEN, CLOSED], orderBy: { field: DUE_DATE, direction: ASC }) {
+      nodes {
+        ...MilestoneFields
+      }
+    }
+  }
+}
+
+# People and bots, such as Copilot, who can be assigned in a repository.
+query RepoAssignees($owner: String!, $name: String!, $query: String) {
+  repository(owner: $owner, name: $name) {
+    id
+    suggestedActors(first: 50, query: $query, capabilities: [CAN_BE_ASSIGNED]) {
+      nodes {
+        ...ActorFields
+      }
+    }
+  }
+}
+
+# Like RepoAssignees, but starts with the people taking part in the issue or pull request.
+query SuggestedAssignees($id: ID!, $query: String) {
+  node(id: $id) {
+    ... on Issue {
+      id
+      suggestedActors(first: 50, query: $query) {
+        nodes {
+          ...ActorFields
+        }
+      }
+    }
+    ... on PullRequest {
+      id
+      suggestedActors(first: 50, query: $query) {
+        nodes {
+          ...ActorFields
+        }
+      }
+    }
+  }
+}
+
+query SuggestedReviewers($pullId: ID!, $query: String) {
+  node(id: $pullId) {
+    ... on PullRequest {
+      id
+      suggestedReviewerActors(first: 50, query: $query) {
+        nodes {
+          isAuthor
+          isCommenter
+          reviewer {
+            ...ActorFields
+          }
+        }
+      }
+    }
+  }
+}
+
+query OrganizationTeams($org: String!, $query: String) {
+  organization(login: $org) {
+    id
+    teams(first: 30, query: $query, orderBy: { field: NAME, direction: ASC }) {
+      nodes {
+        id
+        name
+        combinedSlug
+        description
+        url
+        smallAvatarUrl: avatarUrl(size: 100)
+      }
+    }
+  }
+}
+
+query RepoIssueTypes($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    issueTypes(first: 50) {
+      nodes {
+        ...IssueTypeFields
+        isEnabled
+      }
+    }
+  }
+}
+
+# Projects linked to the repository, then those of its owner. Needs the scope `read:project`.
+query RepoProjects($owner: String!, $name: String!, $query: String) {
+  repository(owner: $owner, name: $name) {
+    id
+    projectsV2(first: 30, query: $query) {
+      nodes {
+        ...ProjectFields
+      }
+    }
+    owner {
+      ... on ProjectV2Owner {
+        projectsV2(first: 50, query: $query) {
+          nodes {
+            ...ProjectFields
+          }
+        }
+      }
+    }
+  }
+}
+
+query FindPulls($query: String!) {
+  search(type: ISSUE, query: $query, first: 30) {
+    nodes {
+      ... on PullRequest {
+        ...PullReference
+      }
+    }
+  }
+}
+
+query RepoBranches($owner: String!, $name: String!, $query: String) {
+  repository(owner: $owner, name: $name) {
+    id
+    defaultBranchRef {
+      id
+      name
+      target {
+        oid
+      }
+    }
+    refs(first: 50, refPrefix: "refs/heads/", query: $query) {
+      nodes {
+        id
+        name
+        target {
+          oid
+        }
+      }
+    }
+  }
+}

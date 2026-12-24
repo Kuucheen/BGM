@@ -1,0 +1,178 @@
+# Notifications name issues and pull requests by repository and number, and GitHub has no field that looks up a whole list of
+# those. Hence one alias per notification. A query for fewer than ten repeats the last one.
+query Subjects(
+  $owner0: String!, $name0: String!, $number0: Int!
+  $owner1: String!, $name1: String!, $number1: Int!
+  $owner2: String!, $name2: String!, $number2: Int!
+  $owner3: String!, $name3: String!, $number3: Int!
+  $owner4: String!, $name4: String!, $number4: Int!
+  $owner5: String!, $name5: String!, $number5: Int!
+  $owner6: String!, $name6: String!, $number6: Int!
+  $owner7: String!, $name7: String!, $number7: Int!
+  $owner8: String!, $name8: String!, $number8: Int!
+  $owner9: String!, $name9: String!, $number9: Int!
+) {
+  subject0: repository(owner: $owner0, name: $name0) { issueOrPullRequest(number: $number0) { ...Subject } }
+  subject1: repository(owner: $owner1, name: $name1) { issueOrPullRequest(number: $number1) { ...Subject } }
+  subject2: repository(owner: $owner2, name: $name2) { issueOrPullRequest(number: $number2) { ...Subject } }
+  subject3: repository(owner: $owner3, name: $name3) { issueOrPullRequest(number: $number3) { ...Subject } }
+  subject4: repository(owner: $owner4, name: $name4) { issueOrPullRequest(number: $number4) { ...Subject } }
+  subject5: repository(owner: $owner5, name: $name5) { issueOrPullRequest(number: $number5) { ...Subject } }
+  subject6: repository(owner: $owner6, name: $name6) { issueOrPullRequest(number: $number6) { ...Subject } }
+  subject7: repository(owner: $owner7, name: $name7) { issueOrPullRequest(number: $number7) { ...Subject } }
+  subject8: repository(owner: $owner8, name: $name8) { issueOrPullRequest(number: $number8) { ...Subject } }
+  subject9: repository(owner: $owner9, name: $name9) { issueOrPullRequest(number: $number9) { ...Subject } }
+}
+
+fragment Subject on IssueOrPullRequest {
+  ... on Issue {
+    id
+    state
+    stateReason(enableDuplicate: true)
+    author {
+      ...ActorInfo
+    }
+    issueEvents: timelineItems(last: 1, itemTypes: [ISSUE_COMMENT, CLOSED_EVENT, REOPENED_EVENT, ASSIGNED_EVENT]) {
+      nodes {
+        ...CommentEvent
+        ...ClosedEvent
+        ...ReopenedEvent
+        ...AssignedEvent
+      }
+    }
+  }
+  ... on PullRequest {
+    id
+    pullState: state
+    isDraft
+    isInMergeQueue
+    author {
+      ...ActorInfo
+    }
+    pullEvents: timelineItems(
+      last: 1
+      itemTypes: [
+        ISSUE_COMMENT, PULL_REQUEST_REVIEW, PULL_REQUEST_COMMIT, CLOSED_EVENT, MERGED_EVENT, REOPENED_EVENT, ASSIGNED_EVENT,
+        REVIEW_REQUESTED_EVENT, READY_FOR_REVIEW_EVENT
+      ]
+    ) {
+      nodes {
+        ...CommentEvent
+        ...ClosedEvent
+        ...ReopenedEvent
+        ...AssignedEvent
+        ... on PullRequestReview {
+          author {
+            ...ActorInfo
+          }
+          reviewState: state
+          bodyText
+        }
+        ... on PullRequestCommit {
+          commit {
+            messageHeadline
+            author {
+              name
+              avatarUrl
+              user {
+                login
+              }
+            }
+          }
+        }
+        ... on MergedEvent {
+          actor {
+            ...ActorInfo
+          }
+        }
+        ... on ReviewRequestedEvent {
+          actor {
+            ...ActorInfo
+          }
+        }
+        ... on ReadyForReviewEvent {
+          actor {
+            ...ActorInfo
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment CommentEvent on IssueComment {
+  author {
+    ...ActorInfo
+  }
+  bodyText
+}
+
+fragment ClosedEvent on ClosedEvent {
+  actor {
+    ...ActorInfo
+  }
+}
+
+fragment ReopenedEvent on ReopenedEvent {
+  actor {
+    ...ActorInfo
+  }
+}
+
+fragment AssignedEvent on AssignedEvent {
+  actor {
+    ...ActorInfo
+  }
+  assignee {
+    ... on Actor {
+      login
+    }
+  }
+}
+
+fragment ActorInfo on Actor {
+  login
+  avatarUrl(size: 96)
+}
+
+query DiscussionSubject($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    discussion(number: $number) {
+      id
+      closed
+      stateReason
+      isAnswered
+      author {
+        ...ActorInfo
+      }
+      comments(last: 1) {
+        nodes {
+          author {
+            ...ActorInfo
+          }
+          bodyText
+          replies(last: 1) {
+            nodes {
+              author {
+                ...ActorInfo
+              }
+              bodyText
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+query FindDiscussion($query: String!) {
+  search(type: DISCUSSION, query: $query, first: 10) {
+    nodes {
+      ... on Discussion {
+        number
+        title
+        updatedAt
+      }
+    }
+  }
+}

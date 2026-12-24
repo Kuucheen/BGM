@@ -1,0 +1,75 @@
+query SearchPulls($query: String!, $after: String) {
+  search(type: ISSUE_ADVANCED, query: $query, first: 25, after: $after) {
+    issueCount
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...PullRow
+    }
+  }
+}
+
+query CountPulls($open: String!, $closed: String!) {
+  open: search(type: ISSUE_ADVANCED, query: $open, first: 0) {
+    issueCount
+  }
+  closed: search(type: ISSUE_ADVANCED, query: $closed, first: 0) {
+    issueCount
+  }
+}
+
+fragment PullRow on PullRequest {
+  id
+  number
+  title
+  state
+  isDraft
+  isInMergeQueue
+  createdAt
+  closedAt
+  mergedAt
+  updatedAt
+  reviewDecision
+  baseRefName
+  totalCommentsCount
+  author {
+    login
+  }
+  repository {
+    name
+    owner {
+      login
+    }
+    defaultBranchRef {
+      name
+    }
+  }
+  milestone {
+    title
+  }
+  stack {
+    size
+  }
+  stackEntry {
+    position
+  }
+  statusCheckRollup {
+    state
+  }
+  labels(first: 10) {
+    nodes {
+      name
+      color
+    }
+  }
+  assignees(first: 3) {
+    nodes {
+      avatarUrl
+    }
+  }
+  closingIssuesReferences(first: 0) {
+    totalCount
+  }
+}

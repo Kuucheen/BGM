@@ -1,0 +1,383 @@
+fragment LabelFields on Label {
+  id
+  name
+  color
+  description
+}
+
+fragment MilestoneFields on Milestone {
+  id
+  number
+  title
+  state
+  dueOn
+  progressPercentage
+}
+
+fragment IssueTypeFields on IssueType {
+  id
+  name
+  color
+  description
+}
+
+fragment IssueReference on Issue {
+  __typename
+  id
+  number
+  title
+  url
+  issueState: state
+  issueStateReason: stateReason(enableDuplicate: true)
+  repository {
+    id
+    name
+    isPrivate
+    owner {
+      login
+    }
+  }
+}
+
+fragment PullReference on PullRequest {
+  __typename
+  id
+  number
+  title
+  url
+  pullState: state
+  isDraft
+  isInMergeQueue
+  repository {
+    id
+    name
+    isPrivate
+    owner {
+      login
+    }
+  }
+}
+
+# For places that name an issue or a pull request.
+fragment SubjectReference on Node {
+  ... on Issue {
+    ...IssueReference
+  }
+  ... on PullRequest {
+    ...PullReference
+  }
+}
+
+fragment ProjectFields on ProjectV2 {
+  id
+  number
+  title
+  url
+  closed
+  public
+  viewerCanUpdate
+  owner {
+    __typename
+    ... on Actor {
+      login
+    }
+  }
+}
+
+# A card on a project board, with its status column. Needs the scope `read:project`, see ProjectAccess.kt.
+fragment ProjectItemFields on ProjectV2Item {
+  id
+  isArchived
+  project {
+    ...ProjectFields
+    field(name: "Status") {
+      ... on ProjectV2SingleSelectField {
+        id
+        options {
+          id
+          name
+          color
+        }
+      }
+    }
+  }
+  fieldValueByName(name: "Status") {
+    ... on ProjectV2ItemFieldSingleSelectValue {
+      optionId
+      name
+      color
+    }
+  }
+}
+
+fragment ReviewerFields on RequestedReviewer {
+  __typename
+  ...ActorFields
+  ... on Team {
+    id
+    name
+    combinedSlug
+    url
+    teamAvatarUrl: avatarUrl(size: 100)
+  }
+  ... on EnterpriseTeam {
+    id
+    name
+    combinedSlug
+  }
+}
+
+# The sidebar of an issue. The operation has to declare `$withProjects: Boolean!`, see ProjectAccess.kt.
+fragment IssueMetadata on Issue {
+  id
+  viewerCanAssign
+  viewerCanLabel
+  viewerCanSetMilestone
+  viewerCanType
+  viewerCanUpdate
+  assignedActors(first: 20) {
+    nodes {
+      ...ActorFields
+    }
+  }
+  labels(first: 100, orderBy: { field: NAME, direction: ASC }) {
+    nodes {
+      ...LabelFields
+    }
+  }
+  issueType {
+    ...IssueTypeFields
+  }
+  projectItems(first: 20, includeArchived: false) @include(if: $withProjects) {
+    nodes {
+      ...ProjectItemFields
+    }
+  }
+  milestone {
+    ...MilestoneFields
+  }
+  closedByPullRequestsReferences(first: 20, includeClosedPrs: true) {
+    nodes {
+      ...PullReference
+    }
+  }
+  linkedBranches(first: 20) {
+    nodes {
+      id
+      ref {
+        id
+        name
+        repository {
+          id
+          name
+          owner {
+            login
+          }
+        }
+      }
+    }
+  }
+  participants(first: 24) {
+    totalCount
+    nodes {
+      ...ActorFields
+    }
+  }
+  repository {
+    id
+    viewerPermission
+    hasProjectsEnabled
+  }
+}
+
+# The sidebar of a pull request. The operation has to declare `$withProjects: Boolean!`, see ProjectAccess.kt.
+fragment PullMetadata on PullRequest {
+  id
+  viewerCanAssign
+  viewerCanLabel
+  viewerCanUpdate
+  author {
+    ...ActorFields
+  }
+  reviewRequests(first: 30) {
+    nodes {
+      asCodeOwner
+      requestedReviewer {
+        ...ReviewerFields
+      }
+    }
+  }
+  latestReviews(first: 30) {
+    nodes {
+      id
+      state
+      url
+      author {
+        ...ActorFields
+      }
+    }
+  }
+  assignedActors(first: 20) {
+    nodes {
+      ...ActorFields
+    }
+  }
+  labels(first: 100, orderBy: { field: NAME, direction: ASC }) {
+    nodes {
+      ...LabelFields
+    }
+  }
+  projectItems(first: 20, includeArchived: false) @include(if: $withProjects) {
+    nodes {
+      ...ProjectItemFields
+    }
+  }
+  milestone {
+    ...MilestoneFields
+  }
+  closingIssuesReferences(first: 20) {
+    nodes {
+      ...IssueReference
+    }
+  }
+  participants(first: 24) {
+    totalCount
+    nodes {
+      ...ActorFields
+    }
+  }
+  repository {
+    id
+    viewerPermission
+    hasProjectsEnabled
+  }
+}
+
+mutation AddLabels($id: ID!, $labelIds: [ID!]!) {
+  addLabelsToLabelable(input: { labelableId: $id, labelIds: $labelIds }) {
+    clientMutationId
+  }
+}
+
+mutation RemoveLabels($id: ID!, $labelIds: [ID!]!) {
+  removeLabelsFromLabelable(input: { labelableId: $id, labelIds: $labelIds }) {
+    clientMutationId
+  }
+}
+
+mutation CreateLabel($repositoryId: ID!, $name: String!, $color: String!, $description: String) {
+  createLabel(input: { repositoryId: $repositoryId, name: $name, color: $color, description: $description }) {
+    label {
+      ...LabelFields
+    }
+  }
+}
+
+mutation AddAssignees($id: ID!, $actorIds: [ID!]!) {
+  addAssigneesToAssignable(input: { assignableId: $id, assigneeIds: $actorIds }) {
+    clientMutationId
+  }
+}
+
+mutation RemoveAssignees($id: ID!, $actorIds: [ID!]!) {
+  removeAssigneesFromAssignable(input: { assignableId: $id, assigneeIds: $actorIds }) {
+    clientMutationId
+  }
+}
+
+# Without a milestone the current one is removed.
+mutation SetIssueMilestone($id: ID!, $milestoneId: ID) {
+  updateIssue(input: { id: $id, milestoneId: $milestoneId }) {
+    issue {
+      id
+    }
+  }
+}
+
+mutation SetPullMilestone($id: ID!, $milestoneId: ID) {
+  updatePullRequest(input: { pullRequestId: $id, milestoneId: $milestoneId }) {
+    pullRequest {
+      id
+    }
+  }
+}
+
+mutation SetIssueType($id: ID!, $typeId: ID) {
+  updateIssueIssueType(input: { issueId: $id, issueTypeId: $typeId }) {
+    issue {
+      id
+    }
+  }
+}
+
+mutation AddToProject($projectId: ID!, $contentId: ID!) {
+  addProjectV2ItemById(input: { projectId: $projectId, contentId: $contentId }) {
+    item {
+      ...ProjectItemFields
+    }
+  }
+}
+
+mutation RemoveFromProject($projectId: ID!, $itemId: ID!) {
+  deleteProjectV2Item(input: { projectId: $projectId, itemId: $itemId }) {
+    deletedItemId
+  }
+}
+
+mutation SetProjectStatus($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
+  updateProjectV2ItemFieldValue(
+    input: { projectId: $projectId, itemId: $itemId, fieldId: $fieldId, value: { singleSelectOptionId: $optionId } }
+  ) {
+    clientMutationId
+  }
+}
+
+mutation ClearProjectStatus($projectId: ID!, $itemId: ID!, $fieldId: ID!) {
+  clearProjectV2ItemFieldValue(input: { projectId: $projectId, itemId: $itemId, fieldId: $fieldId }) {
+    clientMutationId
+  }
+}
+
+# Replaces everybody whose review is currently requested.
+mutation SetReviewRequests($pullId: ID!, $userIds: [ID!]!, $botIds: [ID!]!, $teamIds: [ID!]!) {
+  requestReviews(input: { pullRequestId: $pullId, userIds: $userIds, botIds: $botIds, teamIds: $teamIds, union: false }) {
+    clientMutationId
+  }
+}
+
+mutation LinkPulls($issueId: ID!, $pullIds: [ID!]!) {
+  addCloseIssueReferences(input: { issueId: $issueId, pullRequestIds: $pullIds }) {
+    clientMutationId
+  }
+}
+
+mutation UnlinkPulls($issueId: ID!, $pullIds: [ID!]!) {
+  removeCloseIssueReferences(input: { issueId: $issueId, pullRequestIds: $pullIds }) {
+    clientMutationId
+  }
+}
+
+mutation CreateLinkedBranch($issueId: ID!, $oid: GitObjectID!, $name: String) {
+  createLinkedBranch(input: { issueId: $issueId, oid: $oid, name: $name }) {
+    linkedBranch {
+      id
+      ref {
+        id
+        name
+        repository {
+          id
+          name
+          owner {
+            login
+          }
+        }
+      }
+    }
+  }
+}
+
+mutation DeleteLinkedBranch($id: ID!) {
+  deleteLinkedBranch(input: { linkedBranchId: $id }) {
+    clientMutationId
+  }
+}

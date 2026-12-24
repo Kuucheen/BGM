@@ -33,7 +33,8 @@ async function gh(method, path, accept, body) {
   running++
   try {
     return await new Promise((resolve, reject) => {
-      const args = ['api', '-i', '-X', method, '-H', `Accept: ${accept}`, path.slice(1)]
+      // Job logs contain ANSI colors, which gh refuses to print without the flag.
+      const args = ['api', '--allow-escape-sequences', '-i', '-X', method, '-H', `Accept: ${accept}`, path.slice(1)]
       if (body) args.push('--input', '-')
       const child = spawn('gh', args)
       const chunks = []

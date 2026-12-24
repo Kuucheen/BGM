@@ -1,3 +1,3 @@
 plugins {
-    id("bgm.feature.conversation")
+    id("bgm.feature")
 }

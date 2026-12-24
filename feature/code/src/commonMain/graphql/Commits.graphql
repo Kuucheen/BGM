@@ -1,0 +1,256 @@
+fragment CommitPerson on GitActor {
+  name
+  email
+  avatarUrl(size: 64)
+  user {
+    login
+  }
+}
+
+fragment CommitRow on Commit {
+  oid
+  abbreviatedOid
+  messageHeadline
+  messageBody
+  committedDate
+  authors(first: 5) {
+    nodes {
+      ...CommitPerson
+    }
+  }
+  signature {
+    isValid
+  }
+  statusCheckRollup {
+    state
+    contexts {
+      totalCount
+    }
+  }
+  comments {
+    totalCount
+  }
+}
+
+query CommitHistory(
+  $owner: String!
+  $name: String!
+  $commit: String!
+  $after: String
+  $path: String
+  $author: CommitAuthor
+  $since: GitTimestamp
+  $until: GitTimestamp
+) {
+  repository(owner: $owner, name: $name) {
+    defaultBranchRef {
+      name
+    }
+    object(expression: $commit) {
+      ... on Commit {
+        history(first: 30, after: $after, path: $path, author: $author, since: $since, until: $until) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          nodes {
+            ...CommitRow
+          }
+        }
+      }
+    }
+  }
+}
+
+query UserId($login: String!) {
+  user(login: $login) {
+    id
+  }
+}
+
+query FindAuthors($owner: String!, $name: String!, $query: String) {
+  repository(owner: $owner, name: $name) {
+    mentionableUsers(first: 30, query: $query) {
+      nodes {
+        login
+        name
+        avatarUrl
+      }
+    }
+  }
+}
+
+query CommitDetail($owner: String!, $name: String!, $commit: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    defaultBranchRef {
+      name
+      compare(headRef: $commit) {
+        status
+      }
+    }
+    object(expression: $commit) {
+      ... on Commit {
+        ...CommitRow
+        id
+        messageHeadlineHTML
+        messageBodyHTML
+        authoredDate
+        authoredByCommitter
+        committedViaWeb
+        additions
+        deletions
+        changedFilesIfAvailable
+        committer {
+          ...CommitPerson
+        }
+        signature {
+          isValid
+          state
+          wasSignedByGitHub
+          verifiedAt
+          signer {
+            login
+          }
+          ... on GpgSignature {
+            keyId
+          }
+          ... on SshSignature {
+            keyFingerprint
+          }
+        }
+        parents(first: 10) {
+          nodes {
+            oid
+            abbreviatedOid
+          }
+        }
+        associatedPullRequests(first: 5) {
+          nodes {
+            number
+            title
+            state
+            isDraft
+            repository {
+              nameWithOwner
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+query CommitComments($owner: String!, $name: String!, $commit: String!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    object(expression: $commit) {
+      ... on Commit {
+        comments(first: 100, after: $after) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          nodes {
+            id
+            databaseId
+            body
+            bodyHTML
+            createdAt
+            lastEditedAt
+            path
+            position
+            authorAssociation
+            viewerCanUpdate
+            viewerCanDelete
+            url
+            author {
+              login
+              avatarUrl
+            }
+            reactionGroups {
+              content
+              viewerHasReacted
+              reactors {
+                totalCount
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+query CommitChecks($owner: String!, $name: String!, $commit: String!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    object(expression: $commit) {
+      ... on Commit {
+        statusCheckRollup {
+          contexts(first: 100, after: $after) {
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
+            nodes {
+              __typename
+              ... on CheckRun {
+                name
+                status
+                conclusion
+                startedAt
+                completedAt
+                title
+                detailsUrl
+                checkSuite {
+                  app {
+                    name
+                    logoUrl
+                  }
+                  workflowRun {
+                    event
+                    workflow {
+                      name
+                    }
+                  }
+                }
+              }
+              ... on StatusContext {
+                context
+                state
+                description
+                targetUrl
+                avatarUrl
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+mutation AddCommitReaction($id: ID!, $content: ReactionContent!) {
+  addReaction(input: { subjectId: $id, content: $content }) {
+    clientMutationId
+  }
+}
+
+mutation RemoveCommitReaction($id: ID!, $content: ReactionContent!) {
+  removeReaction(input: { subjectId: $id, content: $content }) {
+    clientMutationId
+  }
+}
+
+query OpenPullBetween($owner: String!, $name: String!, $base: String!, $head: String!) {
+  repository(owner: $owner, name: $name) {
+    pullRequests(first: 10, states: OPEN, baseRefName: $base, headRefName: $head) {
+      nodes {
+        number
+        title
+        headRepositoryOwner {
+          login
+        }
+      }
+    }
+  }
+}
