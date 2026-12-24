@@ -108,23 +108,34 @@ class KmpComposePlugin : Plugin<Project> {
 
 /** A user facing feature: Compose UI, type safe GraphQL operations, Koin and all core modules. */
 class FeaturePlugin : Plugin<Project> {
-    override fun apply(target: Project) = with(target) {
-        pluginManager.apply(KmpComposePlugin::class.java)
-        applyGraphQl()
+    override fun apply(target: Project) = target.applyFeature()
+}
 
-        extensions.configure<KotlinMultiplatformExtension> {
-            sourceSets.commonMain.dependencies {
-                listOf("common", "network", "data", "navigation", "designsystem", "ui", "markup", "code").forEach {
-                    implementation(project(":core:$it"))
-                }
-                implementation(libs.lib("koin-core"))
-                implementation(libs.lib("koin-compose"))
-                implementation(libs.lib("koin-compose-viewmodel"))
-                implementation(libs.lib("nav3-ui"))
+/** A feature around a conversation, such as issues. It can also use the GraphQL fragments of `:core:conversation`. */
+class ConversationFeaturePlugin : Plugin<Project> {
+    override fun apply(target: Project) = target.applyFeature(":core:conversation")
+}
+
+private fun Project.applyFeature(vararg fragmentModules: String) {
+    pluginManager.apply(KmpComposePlugin::class.java)
+    applyGraphQl(*fragmentModules)
+
+    extensions.configure<KotlinMultiplatformExtension> {
+        sourceSets.commonMain.dependencies {
+            listOf("common", "network", "data", "navigation", "designsystem", "ui", "markup", "code").forEach {
+                implementation(project(":core:$it"))
             }
-            sourceSets.jvmTest.dependencies {
-                implementation(project(":core:testing"))
-            }
+            fragmentModules.forEach { implementation(project(it)) }
+            implementation(libs.lib("koin-core"))
+            implementation(libs.lib("koin-compose"))
+            implementation(libs.lib("koin-compose-viewmodel"))
+            implementation(libs.lib("nav3-ui"))
+        }
+        sourceSets.commonTest.dependencies {
+            implementation(libs.lib("ktor-mock"))
+        }
+        sourceSets.jvmTest.dependencies {
+            implementation(project(":core:testing"))
         }
     }
 }

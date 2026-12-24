@@ -37,5 +37,9 @@ gradlePlugin {
             id = "bgm.feature"
             implementationClass = "bgm.FeaturePlugin"
         }
+        register("conversationFeature") {
+            id = "bgm.feature.conversation"
+            implementationClass = "bgm.ConversationFeaturePlugin"
+        }
     }
 }
