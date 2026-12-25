@@ -22,13 +22,16 @@ import io.github.kuucheen.bettergithub.core.network.graphql.type.IssueClosedStat
 import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.feature.issues.graphql.IssueDetailsQuery
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Which issue to show. [commentId] is the number of a comment to scroll to. */
 data class IssueStart(val repo: RepoId, val number: Int, val commentId: Long? = null)
@@ -82,9 +85,10 @@ class IssueModel(private val start: IssueStart, private val github: GitHubClient
         viewModelScope.launch {
             try {
                 do {
-                    val (part, hasMore) = api.timeline(current.subject, after = current.timeline.endCursor)
-                    addToTimeline(part)
-                } while (hasMore)
+                    val cursor = current.timeline.endCursor
+                    val (part, hasMore) = api.timeline(current.subject, after = cursor)
+                    issue.update { it.copy(timeline = it.timeline.withNew(part, after = cursor)) }
+                } while (hasMore && part.endCursor != cursor)
             } catch (_: GitHubException) {
                 // What the user did has worked. The events will be there after the next refresh.
             }
@@ -112,16 +116,23 @@ class IssueModel(private val start: IssueStart, private val github: GitHubClient
     }
 
     suspend fun close(text: String, reason: IssueClosedStateReason, duplicateOf: LinkedSubject? = null) {
-        if (text.isNotBlank()) comment(text)
+        commentFirst(text)
         api.close(current.subject.id, reason, duplicateOf?.id)
         val state = if (reason == IssueClosedStateReason.COMPLETED) SubjectState.IssueClosed else SubjectState.IssueNotPlanned
         setState(state, duplicateOf)
     }
 
     suspend fun reopen(text: String) {
-        if (text.isNotBlank()) comment(text)
+        commentFirst(text)
         api.reopen(current.subject.id)
         setState(SubjectState.IssueOpen, duplicateOf = null)
+    }
+
+    /** Empties the comment box right away, so that trying again after an error doesn't post the comment twice. */
+    private suspend fun commentFirst(text: String) {
+        if (text.isBlank()) return
+        comment(text)
+        composer.discard()
     }
 
     private fun setState(state: SubjectState, duplicateOf: LinkedSubject?) {
@@ -159,7 +170,7 @@ class IssueModel(private val start: IssueStart, private val github: GitHubClient
     fun delete(onDone: () -> Unit) {
         action("delete") {
             api.delete(current.subject.id)
-            onDone()
+            if (viewModelScope.isActive) onDone()
         }
     }
 
@@ -167,7 +178,7 @@ class IssueModel(private val start: IssueStart, private val github: GitHubClient
     suspend fun transfer(repositoryId: String, createLabels: Boolean): LinkedSubject =
         api.transfer(current.subject.id, repositoryId, createLabels)
 
-    suspend fun createSubIssue(title: String, body: String) {
+    suspend fun createSubIssue(title: String, body: String) = withContext(NonCancellable) {
         val child = api.createSubIssue(current.repositoryId, current.subject.id, title, body)
         issue.update { it.copy(relations = it.relations.copy(subIssues = it.relations.subIssues + child)) }
         loadNew()
@@ -175,14 +186,9 @@ class IssueModel(private val start: IssueStart, private val github: GitHubClient
 
     private fun changeIssue(apply: (IssueDetails) -> IssueDetails, undo: (IssueDetails) -> IssueDetails, save: suspend () -> Unit) {
         issue.update(apply)
-        viewModelScope.launch {
-            try {
-                save()
-                loadNew()
-            } catch (e: GitHubException) {
-                issue.update(undo)
-                showMessage(e.message)
-            }
+        action("change", onError = { issue.update(undo) }) {
+            save()
+            loadNew()
         }
     }
 }

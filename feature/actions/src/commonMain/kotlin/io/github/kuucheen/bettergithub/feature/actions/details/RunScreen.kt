@@ -37,6 +37,7 @@ import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.ErrorState
 import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.core.ui.LoadState
+import io.github.kuucheen.bettergithub.core.ui.Refreshable
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.feature.actions.api.Annotation
@@ -79,8 +80,14 @@ fun RunScreen(
                 }
             },
         )
-        LoadContent(model.run, placeholder = { SkeletonList(avatar = false) }) { loaded ->
-            RunContent(repo, loaded, attempt, mayChange, model, onCommand = { command = it })
+        val current = state
+        if (current is LoadState.Loaded) {
+            // Pulling down is about everything on the page.
+            Refreshable(current.refreshing, model::refresh) {
+                RunContent(repo, current.value, attempt, mayChange, model, onCommand = { command = it })
+            }
+        } else {
+            LoadContent(model.run, placeholder = { SkeletonList(avatar = false) }) {}
         }
     }
     command?.let {

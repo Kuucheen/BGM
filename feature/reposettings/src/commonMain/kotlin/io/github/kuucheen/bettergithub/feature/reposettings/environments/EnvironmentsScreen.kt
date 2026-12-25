@@ -31,6 +31,8 @@ import io.github.kuucheen.bettergithub.feature.reposettings.CardsPlaceholder
 import io.github.kuucheen.bettergithub.feature.reposettings.Choice
 import io.github.kuucheen.bettergithub.feature.reposettings.OnReturn
 import io.github.kuucheen.bettergithub.feature.reposettings.PromptDialog
+import io.github.kuucheen.bettergithub.feature.reposettings.RiskyChange
+import io.github.kuucheen.bettergithub.feature.reposettings.RiskyChangeDialog
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsCard
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsColumn
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsPage
@@ -58,7 +60,7 @@ fun EnvironmentsScreen(repo: RepoId, model: EnvironmentsModel = koinViewModel { 
     ) {
         PagedList(
             pager = model.environments,
-            key = EnvironmentResponse::name,
+            key = { "environment:${it.name}" },
             empty = {
                 Blankslate(
                     "There are no environments for this repository",
@@ -102,12 +104,22 @@ fun EnvironmentsScreen(repo: RepoId, model: EnvironmentsModel = koinViewModel { 
 fun EnvironmentScreen(repo: RepoId, name: String, model: EnvironmentModel = koinViewModel { parametersOf(repo, name) }) {
     val navigator = LocalNavigator.current
     val open = { page: String -> navigator.navigate(SettingsSection.Environments.route(repo, "${name.encodeSegment()}/$page")) }
+    var risky by remember { mutableStateOf<RiskyChange?>(null) }
+    RiskyChangeDialog(risky) { risky = null }
     SettingsPage(name, repo, SettingsSection.Environments.path, model) {
         LoadContent(model.rules, placeholder = { CardsPlaceholder() }) { rules ->
             SettingsColumn {
-                ReviewersCard(repo, rules, model)
-                ProtectionCard(rules, model)
-                RefsCard(rules, model)
+                val change: ChangeRules = { change ->
+                    val weakening = rules.weakening(rules.change())
+                    if (weakening == null) {
+                        model.change(change)
+                    } else {
+                        risky = RiskyChange("Weaken the protection of $name?", weakening, "Change") { model.change(change) }
+                    }
+                }
+                ReviewersCard(repo, rules, change)
+                ProtectionCard(rules, change)
+                RefsCard(rules, model, change)
                 SettingsCard("Secrets and variables", "Only jobs that run in this environment can use them.") {
                     row { NavigationRow("Environment secrets", Octicons.Lock16, { open(ENVIRONMENT_SECRETS) }) }
                     row { NavigationRow("Environment variables", Octicons.Note16, { open(ENVIRONMENT_VARIABLES) }) }
@@ -117,8 +129,10 @@ fun EnvironmentScreen(repo: RepoId, name: String, model: EnvironmentModel = koin
     }
 }
 
+private typealias ChangeRules = (EnvironmentRules.() -> EnvironmentRules) -> Unit
+
 @Composable
-private fun ReviewersCard(repo: RepoId, rules: EnvironmentRules, model: EnvironmentModel) {
+private fun ReviewersCard(repo: RepoId, rules: EnvironmentRules, change: ChangeRules) {
     var picking by rememberSaveable { mutableStateOf(false) }
     SettingsCard(
         "Required reviewers",
@@ -126,12 +140,12 @@ private fun ReviewersCard(repo: RepoId, rules: EnvironmentRules, model: Environm
     ) {
         actors(
             rules.reviewers, "Add up to ${MAX_REVIEWERS - rules.reviewers.size} more reviewers", { picking = true },
-            { actor -> model.change { copy(reviewers = reviewers - actor) } }, canAdd = rules.reviewers.size < MAX_REVIEWERS,
+            { actor -> change { copy(reviewers = reviewers - actor) } }, canAdd = rules.reviewers.size < MAX_REVIEWERS,
         )
         if (rules.reviewers.isNotEmpty()) {
             row {
                 SwitchRow(
-                    "Prevent self-review", rules.preventsSelfReview, { model.change { copy(preventsSelfReview = it) } },
+                    "Prevent self-review", rules.preventsSelfReview, { change { copy(preventsSelfReview = it) } },
                     description = "Require a different approver than the user who triggered the workflow run.",
                 )
             }
@@ -140,14 +154,14 @@ private fun ReviewersCard(repo: RepoId, rules: EnvironmentRules, model: Environm
     if (picking) {
         ActorPicker(
             repo, "Required reviewers", ActorScope.RepositoryMembers, rules.reviewers,
-            { model.change { copy(reviewers = reviewers + it) } },
+            { change { copy(reviewers = reviewers + it) } },
             { picking = false },
         )
     }
 }
 
 @Composable
-private fun ProtectionCard(rules: EnvironmentRules, model: EnvironmentModel) {
+private fun ProtectionCard(rules: EnvironmentRules, change: ChangeRules) {
     var editing by rememberSaveable { mutableStateOf(false) }
     SettingsCard("Deployment protection rules") {
         row {
@@ -156,16 +170,16 @@ private fun ProtectionCard(rules: EnvironmentRules, model: EnvironmentModel) {
                 description = "Set an amount of time to wait before allowing deployments to proceed.",
             )
         }
-        row {
+        if (rules.adminsCanBypass != null) row {
             SwitchRow(
                 "Allow administrators to bypass configured protection rules", rules.adminsCanBypass,
-                { model.change { copy(adminsCanBypass = it) } },
+                { change { copy(adminsCanBypass = it) } },
             )
         }
     }
     if (editing) {
         PromptDialog(
-            "Wait timer", "Minutes", "Save", { model.change { copy(waitMinutes = it.toInt()) } }, { editing = false },
+            "Wait timer", "Minutes", "Save", { change { copy(waitMinutes = it.toInt()) } }, { editing = false },
             "${rules.waitMinutes}",
             hint = "At most 43,200, which is 30 days. 0 turns it off.",
             isValid = { text -> text.toIntOrNull()?.let { it in 0..MAX_WAIT_MINUTES } == true },
@@ -174,9 +188,9 @@ private fun ProtectionCard(rules: EnvironmentRules, model: EnvironmentModel) {
 }
 
 @Composable
-private fun RefsCard(rules: EnvironmentRules, model: EnvironmentModel) {
+private fun RefsCard(rules: EnvironmentRules, model: EnvironmentModel, change: ChangeRules) {
     SettingsCard("Deployment branches and tags", "Limit what branches and tags can deploy to this environment.") {
-        choices(DeployableRefs.entries.map { Choice(it, it.title, it.description) }, rules.refs) { model.change { copy(refs = it) } }
+        choices(DeployableRefs.entries.map { Choice(it, it.title, it.description) }, rules.refs) { change { copy(refs = it) } }
     }
     if (rules.refs == DeployableRefs.Selected) PatternsCard(model)
 }

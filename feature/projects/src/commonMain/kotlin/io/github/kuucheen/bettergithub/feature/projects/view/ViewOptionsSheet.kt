@@ -70,7 +70,7 @@ internal fun ViewOptionsSheet(screen: ProjectScreenState, model: ProjectModel, o
     }
     choosing?.let { option -> OptionPanel(option, screen, model, change) { choosing = null } }
     if (renaming) {
-        TextDialog("Rename view", view.name, { renaming = false }, required = true) { model.saveView(screen.savedView.copy(name = it)) }
+        TextDialog("Rename view", view.name, { renaming = false }, required = true) { model.renameView(view, it) }
     }
     if (deleting) {
         ConfirmDialog(

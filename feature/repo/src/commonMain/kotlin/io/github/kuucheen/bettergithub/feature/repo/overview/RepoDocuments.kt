@@ -30,7 +30,7 @@ data class RenderedDocument(val html: String, val path: String) {
 
 private val dataPath = Regex("data-path=\"([^\"]*)\"")
 
-internal fun renderedDocument(html: String) = RenderedDocument(html, dataPath.find(html)?.groupValues?.get(1).orEmpty())
+internal fun renderedDocument(html: String) = RenderedDocument(html, dataPath.find(html)?.groupValues?.get(1).orEmpty().replace("&amp;", "&").replace("&#39;", "'"))
 
 internal fun readme(repo: RepoId) = RepoDocument("README", Octicons.Book16, repo, "/repos/$repo/readme", followsRef = true)
 
@@ -55,7 +55,7 @@ internal fun licenseTitle(name: String, spdxId: String?): String = when {
 }
 
 private fun linkedDocument(title: String, icon: ImageVector, url: String): RepoDocument? =
-    (GitHubLinks.parse(url) as? Route.File)?.let { fileDocument(title, icon, it.repo, it.path) }
+    (GitHubLinks.parse(url, host = url.substringAfter("://").substringBefore('/')) as? Route.File)?.let { fileDocument(title, icon, it.repo, it.path) }
 
 private fun fileDocument(title: String, icon: ImageVector, repo: RepoId, path: String) =
     RepoDocument(title, icon, repo, "/repos/$repo/contents/${path.encodeURLPath()}")

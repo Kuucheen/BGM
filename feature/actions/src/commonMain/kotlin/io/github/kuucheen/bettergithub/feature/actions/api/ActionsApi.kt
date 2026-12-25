@@ -12,9 +12,11 @@ import io.github.kuucheen.bettergithub.core.network.jsonBody
 import io.github.kuucheen.bettergithub.feature.actions.graphql.RunAnnotationsQuery
 import io.github.kuucheen.bettergithub.feature.actions.workflow.WorkflowFile
 import io.github.kuucheen.bettergithub.feature.actions.workflow.parseWorkflowFile
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** What the list of runs is narrowed down to. The values are those of GitHub's API. */
 data class RunFilter(
@@ -46,12 +48,12 @@ class ActionsApi(private val github: GitHubClient, private val repo: RepoId) {
 
     fun workflows(): Flow<Cached<List<Workflow>>> =
         github.cachedGet<WorkflowPage>("$actions/workflows", "per_page" to PAGE_SIZE)
-            .completed({ it.workflows }, { it.totalCount }) { page ->
+            .completed({ it.workflows }, { it.id }, { it.totalCount }) { page ->
                 github.get<WorkflowPage>("$actions/workflows", "per_page" to PAGE_SIZE, "page" to page)
             }
 
     suspend fun workflowFile(path: String, ref: String?): WorkflowFile =
-        parseWorkflowFile(github.getText("$root/contents/${path.encodePath()}", "ref" to ref))
+        github.getText("$root/contents/${path.encodePath()}", "ref" to ref).let { withContext(Dispatchers.Default) { parseWorkflowFile(it) } }
 
     suspend fun setWorkflowEnabled(id: Long, enabled: Boolean) =
         github.put<Unit>("$actions/workflows/$id/${if (enabled) "enable" else "disable"}")
@@ -91,14 +93,14 @@ class ActionsApi(private val github: GitHubClient, private val repo: RepoId) {
 
     fun jobs(runId: Long, attempt: Int?): Flow<Cached<List<Job>>> {
         val path = "$actions/runs/$runId${attemptPath(attempt)}/jobs"
-        return github.cachedGet<JobPage>(path, "per_page" to PAGE_SIZE).completed({ it.jobs }, { it.totalCount }) { page ->
+        return github.cachedGet<JobPage>(path, "per_page" to PAGE_SIZE).completed({ it.jobs }, { it.id }, { it.totalCount }) { page ->
             github.get<JobPage>(path, "per_page" to PAGE_SIZE, "page" to page)
         }
     }
 
     fun artifacts(runId: Long): Flow<Cached<List<Artifact>>> =
         github.cachedGet<ArtifactPage>("$actions/runs/$runId/artifacts", "per_page" to PAGE_SIZE)
-            .completed({ it.artifacts }, { it.totalCount }) { page ->
+            .completed({ it.artifacts }, { it.id }, { it.totalCount }) { page ->
                 github.get<ArtifactPage>("$actions/runs/$runId/artifacts", "per_page" to PAGE_SIZE, "page" to page)
             }
 
@@ -200,9 +202,10 @@ class ActionsApi(private val github: GitHubClient, private val repo: RepoId) {
 
     private fun attemptPath(attempt: Int?) = if (attempt == null) "" else "/attempts/$attempt"
 
-    /** Adds the entries of all further pages. A stored first page is shown as it is until the current one arrives. */
+    /** Adds the entries of all further pages. Entries can move to the next page in between, so [id] sorts out doubles. A stored first page is shown as it is until the current one arrives. */
     private fun <P, T> Flow<Cached<P>>.completed(
         items: (P) -> List<T>,
+        id: (T) -> Long,
         total: (P) -> Int,
         load: suspend (page: Int) -> P,
     ): Flow<Cached<List<T>>> =
@@ -214,7 +217,7 @@ class ActionsApi(private val github: GitHubClient, private val repo: RepoId) {
                 if (more.isEmpty()) break
                 all += more
             }
-            Cached(all, cached.isFresh)
+            Cached(all.distinctBy(id), cached.isFresh)
         }
 
     private companion object {

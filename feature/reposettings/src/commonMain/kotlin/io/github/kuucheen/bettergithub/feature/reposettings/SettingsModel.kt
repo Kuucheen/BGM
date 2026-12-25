@@ -1,6 +1,8 @@
 package io.github.kuucheen.bettergithub.feature.reposettings
 
 import io.github.kuucheen.bettergithub.core.network.GitHubException
+import io.github.kuucheen.bettergithub.core.network.Page
+import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.ktor.http.encodeURLPathPart
@@ -22,8 +24,13 @@ abstract class SettingsModel : ScreenModel() {
     /** Applies [new] to what is on screen, sends it with [request], and goes back to [old] if GitHub refuses. */
     protected fun <S, T> Loader<S>.change(key: String, old: T, new: T, apply: S.(T) -> S, request: suspend () -> Unit) {
         if (old == new || key in running.value) return
+        val isRefreshing = (state.value as? LoadState.Loaded)?.refreshing == true
         update { it.apply(new) }
-        action(key, onError = { update { it.apply(old) } }, block = request)
+        action(key, onError = { update { it.apply(old) } }) {
+            request()
+            // What was already on its way doesn't know about the change yet.
+            if (isRefreshing) refresh()
+        }
     }
 }
 
@@ -43,6 +50,18 @@ internal suspend fun <T> optional(load: suspend () -> T): T? = try {
     null
 } catch (_: GitHubException.Validation) {
     null
+}
+
+/** Everything a list endpoint has, for the lists that are shown as a whole. */
+internal suspend fun <T> allPages(load: suspend (cursor: String?) -> Page<T>): List<T> {
+    val items = mutableListOf<T>()
+    var cursor: String? = null
+    do {
+        val page = load(cursor)
+        items += page.items
+        cursor = page.nextCursor
+    } while (cursor != null)
+    return items
 }
 
 /** Escapes a name for use as one segment of a REST path. */

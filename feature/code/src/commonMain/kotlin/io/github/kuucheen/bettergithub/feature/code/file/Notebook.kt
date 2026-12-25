@@ -31,6 +31,7 @@ sealed interface NotebookOutput {
 @Immutable
 data class Notebook(val language: String, val cells: List<NotebookCell>)
 
+private const val LONGEST_OUTPUT = 20_000
 private const val BOUNDARY = "notebook-cell-boundary"
 private val boundaryHtml = Regex("<p[^>]*>$BOUNDARY</p>")
 private val ansiCodes = Regex("\u001B\\[[0-9;]*m")
@@ -57,12 +58,21 @@ fun parseNotebook(json: String): Notebook {
 suspend fun Notebook.withRenderedMarkdown(render: suspend (String) -> String): Notebook {
     val sources = cells.filterIsInstance<NotebookCell.Markdown>().map { it.source }
     if (sources.isEmpty()) return this
-    val parts = render(sources.joinToString("\n\n$BOUNDARY\n\n")).split(boundaryHtml)
+    val rendered = try {
+        render(sources.joinToString("\n\n$BOUNDARY\n\n"))
+    } catch (_: GitHubException.Validation) {
+        // GitHub renders at most 400 KB.
+        return this
+    }
+    val parts = rendered.split(boundaryHtml)
     // A code block nobody closed swallows the boundaries. The source is still readable then.
     if (parts.size != sources.size) return this
     val html = parts.iterator()
     return copy(cells = cells.map { if (it is NotebookCell.Markdown) it.copy(html = html.next()) else it })
 }
+
+/** Programs print logs of any length, which can't be laid out at once. */
+private fun String.shortened() = if (length <= LONGEST_OUTPUT) this else take(LONGEST_OUTPUT) + "\n… The rest is too long to show here."
 
 private fun JsonElement?.child(name: String): JsonElement? = (this as? JsonObject)?.get(name)
 
@@ -83,7 +93,7 @@ private fun JsonElement.outputs(): List<NotebookOutput> = (child("outputs") as? 
     }
     when {
         image != null -> runCatching { NotebookOutput.Image(Base64.Mime.decode(image.text())) }.getOrNull()
-        text.isNotBlank() -> NotebookOutput.Text(text.replace(ansiCodes, "").trimEnd())
+        text.isNotBlank() -> NotebookOutput.Text(text.replace(ansiCodes, "").trimEnd().shortened())
         else -> null
     }
 }

@@ -106,7 +106,10 @@ class SearchModel(query: String, type: SearchType?, github: GitHubClient, privat
     }
 
     private fun resultsOf(query: SearchQuery, type: SearchType): Pager<SearchResult> = pager(SearchResult::key) { cursor ->
-        source.page(type, query, cursor).also { page -> page.totalCount?.let { total -> _counts.update { it + (type to total) } } }
+        source.page(type, query, cursor).also { page ->
+            // The answer to an earlier search can come after the user started another one.
+            page.totalCount?.takeIf { _active.value?.query == query }?.let { total -> _counts.update { it + (type to total) } }
+        }
     }
 
     private fun count(query: SearchQuery) {

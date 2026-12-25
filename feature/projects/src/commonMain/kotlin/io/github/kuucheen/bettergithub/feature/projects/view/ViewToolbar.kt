@@ -46,11 +46,18 @@ internal fun ViewToolbar(screen: ProjectScreenState, model: ProjectModel, onOpti
     val view = screen.view
     var filter by remember(view.id) { mutableStateOf(TextFieldValue(view.filter)) }
     var isFocused by remember { mutableStateOf(false) }
-    // The filter also changes from outside, when changes are discarded.
-    LaunchedEffect(view.filter) { if (view.filter != filter.text) filter = TextFieldValue(view.filter, TextRange(view.filter.length)) }
+    var applied by remember(view.id) { mutableStateOf(view.filter) }
+    // The filter also changes from outside, when changes are discarded. What was typed here comes back a bit later, when there
+    // may be more text already.
+    LaunchedEffect(view.filter) {
+        if (view.filter == applied) return@LaunchedEffect
+        applied = view.filter
+        filter = TextFieldValue(view.filter, TextRange(view.filter.length))
+    }
     LaunchedEffect(filter.text) {
-        if (filter.text == view.filter) return@LaunchedEffect
+        if (filter.text == applied) return@LaunchedEffect
         delay(TYPING_PAUSE_MILLIS)
+        applied = filter.text
         model.changeView(view.copy(filter = filter.text))
     }
     Column {

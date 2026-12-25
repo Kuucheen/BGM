@@ -16,9 +16,9 @@ import coil3.svg.isSvg
 import coil3.svg.width
 import io.github.kuucheen.bettergithub.core.markup.html.RepoFile
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
+import kotlin.math.roundToInt
 import okio.Buffer
 import okio.use
-import kotlin.math.roundToInt
 
 /**
  * Keeps the size an SVG gives itself, which Coil replaces by the size it is shown in. Badges can't be laid out without it.
@@ -53,7 +53,7 @@ internal class NaturalSizeSvgDecoder(private val source: ImageSource) : Decoder 
 /** Loads images through the API, which also has those in private repositories. */
 internal class RepoFileFetcher(private val file: RepoFile, private val github: GitHubClient, private val options: Options) : Fetcher {
     override suspend fun fetch(): FetchResult {
-        val bytes = github.getBytes("/repos/${file.repo}/contents/${file.path}", "ref" to file.ref)
+        val bytes = github.getBytes("/repos/${file.repo}/contents/${file.path.replace(" ", "%20")}", "ref" to file.ref)
         return SourceFetchResult(ImageSource(Buffer().write(bytes), options.fileSystem), mimeType = null, DataSource.NETWORK)
     }
 

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -29,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,9 +77,10 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, count: Int? = nu
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = PrimerTheme.typography.titleSmall)
-        if (count != null) CounterLabel(count)
-        Box(Modifier.weight(1f))
+        Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = PrimerTheme.typography.titleSmall)
+            if (count != null) CounterLabel(count)
+        }
         action?.invoke()
     }
 }
@@ -108,6 +113,7 @@ fun ActionListItem(
         modifier = modifier
             .fillMaxWidth()
             .background(if (selected) colors.control.transparentSelected else Color.Transparent)
+            .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
             .then(
                 if (onClick != null || onLongClick != null) {
                     Modifier.combinedClickable(enabled = enabled, onLongClick = onLongClick, onClick = { onClick?.invoke() })
@@ -182,7 +188,15 @@ fun NavigationRow(
         trailing = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (count != null) CounterLabel(count)
-                if (value != null) Text(value, color = PrimerTheme.colors.foreground.muted, maxLines = 1)
+                if (value != null) {
+                    Text(
+                        value,
+                        Modifier.widthIn(max = 180.dp),
+                        color = PrimerTheme.colors.foreground.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Octicon(Octicons.ChevronRight16, null, tint = PrimerTheme.colors.foreground.muted)
             }
         },

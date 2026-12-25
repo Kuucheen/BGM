@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -40,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -78,7 +81,8 @@ fun SkeletonText(modifier: Modifier = Modifier, width: Dp = 160.dp) = SkeletonBo
 /** Placeholder rows for a list. */
 @Composable
 fun SkeletonList(modifier: Modifier = Modifier, rows: Int = 8, avatar: Boolean = true) {
-    Column(modifier.fillMaxWidth()) {
+    // One announcement is enough for all of them.
+    Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "Loading" }) {
         repeat(rows) { row ->
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (avatar) SkeletonBox(Modifier.size(20.dp), CircleShape)
@@ -190,16 +194,19 @@ class Toaster(private val scope: CoroutineScope) {
     fun show(message: String) {
         scope.launch {
             host.currentSnackbarData?.dismiss()
-            host.showSnackbar(message)
+            host.showSnackbar(message, duration = if (message.length > LONG_MESSAGE) SnackbarDuration.Long else SnackbarDuration.Short)
         }
     }
 }
+
+/** Longer ones, such as errors from GitHub, take more than a glance. */
+private const val LONG_MESSAGE = 50
 
 val LocalToaster = staticCompositionLocalOf<Toaster> { error("No Toaster provided") }
 
 @Composable
 fun ToastHost(toaster: Toaster, modifier: Modifier = Modifier) {
-    SnackbarHost(toaster.host, modifier) { data ->
+    SnackbarHost(toaster.host, modifier.imePadding()) { data ->
         val colors = PrimerTheme.colors
         Row(
             modifier = Modifier.padding(16.dp).clip(PrimerShape).background(colors.background.emphasis).padding(horizontal = 16.dp, vertical = 12.dp),

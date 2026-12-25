@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,9 @@ fun FileScreen(start: Location, lines: IntRange?, model: FileModel = koinViewMod
     val text = (file?.body as? FileBody.Text)?.text
     val matches = rememberCodeMatches(text.orEmpty(), view.query)
     ShowMessages(model)
+    LaunchedEffect(file?.body) {
+        if (file?.body == FileBody.Folder) navigator.replace(Route.Tree(location.repo, location.ref, location.path))
+    }
     Column {
         TopBar(
             title = location.name,

@@ -79,7 +79,7 @@ class ProjectModel(
     }
 
     val items = ItemsController(ItemApi(github), { project.state.value.valueOrNull }, viewModelScope, ::showMessage)
-    val admin = ProjectAdmin(github, project, ::showMessage) { key, undo, block -> action(key, { undo() }, block) }
+    val admin = ProjectAdmin(github, project, ::showMessage) { key, undo, block -> action(key, undo?.let { { _ -> it() } }, block) }
 
     private val changedViews = MutableStateFlow<Map<String, ProjectView>>(emptyMap())
     private val selectedView = MutableStateFlow(route.view)
@@ -161,6 +161,15 @@ class ProjectModel(
         }
     }
 
+    /** Changes the name only, so that nothing else the user changed in this view is saved or lost. */
+    fun renameView(view: ProjectView, name: String) {
+        action(SAVE_VIEW) {
+            github.mutate(UpdateViewMutation(UpdateProjectV2ViewInput(viewId = view.id, name = Optional.present(name))))
+            project.update { project -> project.copy(views = project.views.map { if (it.id == view.id) it.copy(name = name) else it }) }
+            changedViews.update { changed -> changed[view.id]?.let { changed + (view.id to it.copy(name = name)) } ?: changed }
+        }
+    }
+
     fun createView(name: String, layout: ViewLayout) {
         val id = project.state.value.valueOrNull?.id ?: return
         action(SAVE_VIEW) {
@@ -181,13 +190,16 @@ class ProjectModel(
         }
     }
 
-    /** Puts a card into another column or lane of a board, in front of the card [beforeId] or at the end when that is null. */
-    fun drop(item: ProjectItem, column: BoardColumn, lane: ItemGroup, beforeId: String?) {
+    /**
+     * Puts a card into another column or lane of a board, in front of the card [beforeId] or at the end when that is null.
+     * Empty columns have no lanes. A card dropped there keeps the group it has.
+     */
+    fun drop(item: ProjectItem, column: BoardColumn, lane: ItemGroup?, beforeId: String?) {
         val screen = screen.value ?: return
         val inPlace = screen.view.arrangement.sortBy.isEmpty()
-        val others = lane.items.filter { it.id != item.id }
+        val others = lane?.items.orEmpty().filter { it.id != item.id }
         screen.content.columnField?.let { if (item.canEdit(it)) items.setValue(item, it, column.group.value) }
-        screen.content.groupField?.let { if (item.canEdit(it)) items.setValue(item, it, lane.value) }
+        screen.content.groupField?.let { if (lane != null && item.canEdit(it)) items.setValue(item, it, lane.value) }
         if (!inPlace || others.isEmpty()) return
         val rest = screen.items.items.filter { it.id != item.id }
         items.move(item, if (beforeId == null) others.last().id else rest.idBefore(beforeId))

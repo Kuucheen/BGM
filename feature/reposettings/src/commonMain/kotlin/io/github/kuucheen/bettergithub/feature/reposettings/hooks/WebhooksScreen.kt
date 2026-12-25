@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kuucheen.bettergithub.core.common.plural
@@ -182,7 +183,10 @@ private fun WebhookFields(draft: WebhookDraft, edit: (WebhookDraft.() -> Webhook
         } else {
             "Signs each delivery, so that its receiver knows it came from GitHub."
         },
-    ) { TextInput(draft.secret, { text -> edit { copy(secret = text) } }, monospace = true) }
+    ) {
+        // Keyboards learn what is typed unless they know that it is a password.
+        TextInput(draft.secret, { text -> edit { copy(secret = text) } }, monospace = true, keyboardType = KeyboardType.Password)
+    }
     SettingsCard {
         row {
             ChoiceRow(

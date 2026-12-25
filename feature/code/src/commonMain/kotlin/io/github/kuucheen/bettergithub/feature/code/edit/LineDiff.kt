@@ -4,9 +4,9 @@ package io.github.kuucheen.bettergithub.feature.code.edit
 private const val MOST_CHANGES = 1_000
 
 /** Lines whose last one has no line break get a mark, so that adding one counts as a change. */
-private const val NO_NEWLINE = '\u0000'
+internal const val NO_NEWLINE = '\u0000'
 
-private class DiffStep(val sign: Char, val line: String)
+internal class DiffStep(val sign: Char, val line: String)
 
 /** The difference between two texts in the format of `git diff`, without the file names. Null if there is none. */
 fun unifiedPatch(old: String, new: String, context: Int = 3): String? {
@@ -37,13 +37,13 @@ private fun formatHunk(steps: List<DiffStep>, range: IntRange): String {
     return (listOf("@@ -${position('-')} +${position('+')} @@") + lines).joinToString("\n")
 }
 
-private fun splitLines(text: String): List<String> = when {
+internal fun splitLines(text: String): List<String> = when {
     text.isEmpty() -> emptyList()
     text.endsWith('\n') -> text.dropLast(1).split('\n')
     else -> text.split('\n').let { it.dropLast(1) + (it.last() + NO_NEWLINE) }
 }
 
-private fun diffSteps(old: List<String>, new: List<String>): List<DiffStep> {
+internal fun diffSteps(old: List<String>, new: List<String>): List<DiffStep> {
     val shortest = minOf(old.size, new.size)
     var start = 0
     while (start < shortest && old[start] == new[start]) start++

@@ -83,12 +83,16 @@ class JobModel(
 
     private var searching: kotlinx.coroutines.Job? = null
 
-    /** Looks for progress. Problems are ignored, there will be a next time. */
-    suspend fun poll() {
-        try {
+    /** Looks for progress. Problems are not shown, because there will be a next time. */
+    suspend fun poll(): Boolean {
+        return try {
             val latest = api.job(jobId).last().value
             job.update { latest }
+            // The run can be over with its last job, and only then jobs can be repeated.
+            if (latest.state.isFinished) run.refresh()
+            true
         } catch (_: GitHubException) {
+            false
         }
     }
 
@@ -98,9 +102,11 @@ class JobModel(
         _log.update { it.copy(problem = null) }
         job.steps.firstOrNull { it.state.isFailure }?.let { open(it.number) }
         try {
-            val text = LogText.parse(downloadLog(job))
-            val steps = withContext(Dispatchers.Default) { splitIntoSteps(text, job.steps).mapValues { FoldedLog(it.value) } }
-            _log.value = JobLog(steps, text = text)
+            val bytes = downloadLog(job)
+            _log.value = withContext(Dispatchers.Default) {
+                val text = LogText.parse(bytes)
+                JobLog(splitIntoSteps(text, job.steps).mapValues { FoldedLog(it.value) }, text = text)
+            }
         } catch (_: GitHubException.NotFound) {
             _log.update { it.copy(problem = "The logs for this run have expired and are no longer available.") }
         } catch (e: GitHubException) {
@@ -140,7 +146,8 @@ class JobModel(
         if (!step.state.isFinished) return
         action("step:${step.number}") {
             try {
-                val section = LogSection(LogText.parse(api.stepLog(jobId, step.number)))
+                val bytes = api.stepLog(jobId, step.number)
+                val section = withContext(Dispatchers.Default) { LogSection(LogText.parse(bytes)) }
                 _log.update { it.copy(steps = it.steps + (step.number to FoldedLog(section)), problems = it.problems - step.number) }
             } catch (e: GitHubException) {
                 val problem = if (e is GitHubException.NotFound) "GitHub has no output of this step yet." else e.message

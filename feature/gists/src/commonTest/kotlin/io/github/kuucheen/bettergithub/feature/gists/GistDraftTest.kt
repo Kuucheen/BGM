@@ -57,6 +57,14 @@ class GistDraftTest {
     }
 
     @Test
+    fun namesOfRenamedFilesAreNotFreeYet() {
+        val renamed = saved.with(saved.files[0].copy(name = "d.txt")).withNewFile()
+        assertEquals("Filename has already been taken", renamed.problemWith(renamed.files.last().copy(name = "a.txt", content = "new")))
+        val removed = saved.without(saved.files[1])
+        assertEquals("Filename has already been taken", removed.problemWith(saved.files[0].copy(name = "b.txt")))
+    }
+
+    @Test
     fun findsProblems() {
         assertTrue(saved.isValid)
         val draft = saved.with(saved.files[0].copy(name = "b.txt ")).with(saved.files[1].copy(content = " "))

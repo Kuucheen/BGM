@@ -39,7 +39,6 @@ import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.GitHubException
-import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Explains [error] and offers what helps: trying again, signing in, or authorizing single sign-on. */
 @Composable
@@ -149,13 +148,17 @@ fun <T : Any> PagedList(
 /** Loads the next page when the end of [listState] comes near. Only needed next to a hand-written [LazyColumn]. */
 @Composable
 fun LoadMoreEffect(listState: LazyListState, pager: Pager<*>) {
+    val state = pager.state.collectAsStateWithLifecycle()
     LaunchedEffect(listState, pager) {
         snapshotFlow {
+            val current = state.value
             val layout = listState.layoutInfo
-            // The item count changes with every page, so a page too short to fill the screen triggers the next one.
             val last = layout.visibleItemsInfo.lastOrNull()?.index ?: 0
-            layout.totalItemsCount to (last >= layout.totalItemsCount - 6)
-        }.distinctUntilChanged().collect { (_, nearEnd) -> if (nearEnd) pager.loadMore() }
+            // A page that was just loaded only counts once it is laid out.
+            val nearEnd = layout.totalItemsCount >= current.items.size && last >= layout.totalItemsCount - 6
+            // The state is new after every page, so one that adds little or nothing to the list triggers the next one.
+            current.takeIf { nearEnd && !it.loading }
+        }.collect { if (it != null) pager.loadMore() }
     }
 }
 
@@ -169,7 +172,7 @@ fun <T : Any> LazyListScope.pagedItems(
     empty: @Composable () -> Unit = { Blankslate("Nothing here yet") },
     itemContent: @Composable (T) -> Unit,
 ) {
-    items(state.items.size, key = { key(state.items[it]) }) { index ->
+    items(state.items.size, key = { savableKey(key(state.items[it])) }) { index ->
         itemContent(state.items[index])
         if (dividers) Divider()
     }
@@ -189,3 +192,6 @@ fun <T : Any> LazyListScope.pagedItems(
         }
     }
 }
+
+/** Android only accepts keys of lists that it can save, and crashes with any other. */
+private fun savableKey(key: Any): Any = if (key is String || key is Number) key else key.toString()

@@ -39,9 +39,12 @@ fun statusFilterState(status: String): RunState = when (status) {
     else -> RunState.of("completed", status)
 }
 
-/** Adds what is new in [latest], the first page, to runs that are on screen already. */
+/**
+ * Adds what is new in [latest], the first page, to runs that are on screen already. For some seconds after a run was started
+ * again GitHub still reports the attempt before, which is ignored.
+ */
 fun mergeRuns(shown: List<WorkflowRun>, latest: List<WorkflowRun>): List<WorkflowRun> {
     val updates = latest.associateBy { it.id }
     val known = shown.mapTo(mutableSetOf()) { it.id }
-    return latest.filter { it.id !in known } + shown.map { updates[it.id] ?: it }
+    return latest.filter { it.id !in known } + shown.map { run -> updates[run.id]?.takeIf { it.runAttempt >= run.runAttempt } ?: run }
 }

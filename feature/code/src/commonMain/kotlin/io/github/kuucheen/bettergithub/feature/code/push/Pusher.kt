@@ -94,19 +94,20 @@ class Pusher(private val github: GitHubClient) {
     /** The current commit of the [branch], unless somebody changed one of the same files since they were opened. */
     private suspend fun unchangedHead(repo: RepoId, branch: String, edits: List<FileEdit>): String {
         var head: String? = null
-        for (edit in edits) {
-            val path = edit.previousPath ?: edit.path
-            val current = github.query(BranchFileQuery(repo.owner, repo.name, "refs/heads/$branch", "refs/heads/$branch:$path")).repository
+        for ((path, expected) in edits.flatMap { it.expectedFiles() }) {
+            // All files are looked up in the same commit. GitHub refuses the change if there is a newer one by then.
+            val commit = head ?: "refs/heads/$branch"
+            val current = github.query(BranchFileQuery(repo.owner, repo.name, commit, "$commit:$path")).repository
             val blob = current?.file?.oid
             when {
-                edit.basedOn != null && blob != edit.basedOn ->
+                expected != null && blob != expected ->
                     throw GitHubException.Conflict(
                         "Somebody else changed $path in the meantime. Commit to a new branch to keep both versions.",
                     )
-                edit.basedOn == null && edit.content != null && blob != null ->
+                expected == null && blob != null ->
                     throw GitHubException.Conflict("There already is a file named $path. Commit to a new branch to replace it.")
             }
-            head = current?.head?.oid
+            head = current?.head?.oid ?: break
         }
         return head ?: throw GitHubException.NotFound("The branch $branch is gone.")
     }
@@ -137,13 +138,15 @@ class Pusher(private val github: GitHubClient) {
     }
 
     private suspend fun branchInFork(fork: RepoId, name: String, base: String, head: String): String {
-        val id = github.query(CommitOidQuery(fork.owner, fork.name, head)).repository?.id ?: throw GitHubException.NotFound()
+        val known = github.query(CommitOidQuery(fork.owner, fork.name, head)).repository ?: throw GitHubException.NotFound()
+        val id = known.id
         return try {
             github.createBranch(id, name, head)
         } catch (e: GitHubException.Network) {
             throw e
-        } catch (_: GitHubException) {
-            // An older fork may not know the newest commits yet.
+        } catch (e: GitHubException) {
+            // An older fork may not know the newest commits yet. Anything else can't be helped by changing its branches.
+            if (known.`object` != null || "already exists" in e.message) throw e
             github.post<Unit>("repos/$fork/merge-upstream", buildJsonObject { put("branch", base) })
             github.createBranch(id, name, head)
         }

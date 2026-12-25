@@ -40,7 +40,7 @@ internal class AutomationsModel(private val repo: RepoId?, private val github: G
 
     fun open(automation: Automation) {
         _open.value = OpenAutomation(automation)
-        action(LOAD, onError = { close() }) {
+        action("load:${automation.id}", onError = { if (_open.value?.automation?.id == automation.id) close() }) {
             github.needing(Requirement.ReadAutomations) {
                 val details = get<AutomationResponse>(automation.path).toAutomation(automation.repo) ?: automation
                 val canManage = get<AutomationSettings>("/agents/repos/${automation.repo}/automations/configuration").canManageAutomations
@@ -82,7 +82,6 @@ internal class AutomationsModel(private val repo: RepoId?, private val github: G
     private val Automation.path get() = "/agents/repos/$repo/automations/$id"
 
     companion object {
-        const val LOAD = "load"
         const val RUN = "run"
     }
 }

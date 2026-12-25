@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kuucheen.bettergithub.core.conversation.EditTitleDialog
@@ -29,7 +30,7 @@ private enum class PullDialog { Title, Base }
 @Composable
 internal fun PullBarActions(pull: PullDetail, models: PullModels) {
     val status by models.merge.status.state.collectAsStateWithLifecycle()
-    var dialog by remember { mutableStateOf<PullDialog?>(null) }
+    var dialog by rememberSaveable { mutableStateOf<PullDialog?>(null) }
     val metadata = pull.metadata
     if (metadata.permissions.canSubscribe) {
         IconButton(

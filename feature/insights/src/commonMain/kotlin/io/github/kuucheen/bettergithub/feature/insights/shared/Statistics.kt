@@ -16,15 +16,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.SkeletonBox
+import io.github.kuucheen.bettergithub.core.designsystem.SkeletonList
 import io.github.kuucheen.bettergithub.core.designsystem.SkeletonText
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.GitHubException
-import io.github.kuucheen.bettergithub.core.designsystem.SkeletonList
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.SerializationException
 
 private const val ATTEMPTS = 12
 
@@ -34,14 +35,21 @@ private const val ATTEMPTS = 12
  */
 internal suspend inline fun <reified T> GitHubClient.statistics(repo: RepoId, name: String): T {
     val text = statisticsText(repo, name)
-    return withContext(Dispatchers.Default) { GitHubClient.json.decodeFromString(text) }
+    return withContext(Dispatchers.Default) {
+        try {
+            GitHubClient.json.decodeFromString(text)
+        } catch (_: SerializationException) {
+            throw GitHubException.Unexpected("GitHub has no such statistics for this repository.")
+        }
+    }
 }
 
 /** Not cached, since the answer for large repositories has several megabytes. */
 internal suspend fun GitHubClient.statisticsText(repo: RepoId, name: String): String {
     repeat(ATTEMPTS) { attempt ->
         val text = getBytes("/repos/$repo/stats/$name", accept = GitHubClient.ACCEPT_JSON).decodeToString().trim()
-        // The answers in between are empty, or an object without any fields.
+        // An empty answer means that there are no commits. While GitHub is counting, it sends an object without any fields.
+        if (text.isEmpty()) return "[]"
         if (text.startsWith('[') || text.length > 2) return text
         delay(minOf(2 + attempt, 6).seconds)
     }

@@ -69,6 +69,20 @@ class PusherTest {
     }
 
     @Test
+    fun refusesToRenameOntoAnotherFile() = runTest {
+        val moved = FileEdit("b.txt", "hi".encodeToByteArray(), previousPath = "a.txt", basedOn = "b1")
+        assertFailsWith<GitHubException.Conflict> { pusher.push(repo, target(), listOf(moved), message, newBranch = null) }
+        assertTrue("\"h2:b.txt\"" in requests.last().second)
+    }
+
+    @Test
+    fun leavesTheForkAloneWhenTheNameIsTaken() = runTest {
+        answers["CreateBranch"] = """{"data":null,"errors":[{"message":"A ref named \"refs/heads/x\" already exists in the repository."}]}"""
+        assertFailsWith<GitHubException> { pusher.push(repo, target(canWrite = false), listOf(edit), message, newBranch = "x") }
+        assertEquals("CreateBranch", requests.last().first)
+    }
+
+    @Test
     fun removesTheNewBranchWhenTheCommitFails() = runTest {
         answers["CommitChanges"] = """{"data":null,"errors":[{"message":"No"}]}"""
         assertFailsWith<GitHubException> { pusher.push(repo, target(), listOf(edit), message, newBranch = "x", base = "h0") }

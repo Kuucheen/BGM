@@ -31,7 +31,7 @@ private fun CodeLexer.readDirective(): Boolean = with(scanner) {
     when (name) {
         "include", "import", "include_next" -> {
             pos = skipBlanks()
-            if (peek() == '<') takeTo(indexOf('>').coerceAtMost(lineEnd() - 1) + 1, TokenType.String)
+            if (peek() == '<') takeTo(indexOf('>', limit = lineEnd() - 1) + 1, TokenType.String)
         }
         "define", "undef", "ifdef", "ifndef" -> {
             pos = skipBlanks()
@@ -61,7 +61,7 @@ internal val CGrammar = codeGrammar {
 /** `R"delimiter(…)delimiter"` */
 private fun CodeLexer.readRawString(): Boolean = with(scanner) {
     if (!startsWith("R\"")) return false
-    val open = indexOf('(')
+    val open = indexOf('(', limit = nearLineEnd())
     val delimiter = text.substring(pos + 2, open.coerceAtLeast(pos + 2))
     if (delimiter.length > 16 || delimiter.any { it.isWhitespace() || it == '"' }) return false
     val close = ")$delimiter\""

@@ -6,11 +6,11 @@ import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.feature.code.shared.RepoChanges
+import io.github.kuucheen.bettergithub.feature.code.shared.settled
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 
 class PushModel(
@@ -20,7 +20,7 @@ class PushModel(
     private val changes: RepoChanges,
 ) : ScreenModel() {
     val target: Loader<PushTarget> = freshLoader { pusher.findTarget(repo, branch) }
-    val suggestedBranch: Loader<String> = freshLoader { pusher.suggestBranch(repo, target.state.mapNotNull { it.valueOrNull }.first()) }
+    val suggestedBranch: Loader<String> = freshLoader { pusher.suggestBranch(repo, target.settled().first()) }
 
     private val _isPushing = MutableStateFlow(false)
     private val _error = MutableStateFlow<String?>(null)
@@ -30,20 +30,29 @@ class PushModel(
 
     val isPushing: StateFlow<Boolean> = _isPushing.asStateFlow()
 
-    fun push(edits: List<FileEdit>, message: CommitMessage, newBranch: String?, base: String?, onDone: (PushResult) -> Unit) {
-        val target = target.state.value.valueOrNull ?: return
+    /** What happens after a commit. It is no parameter of [push], because the screen may be recreated in the meantime. */
+    var onPushed: ((PushResult) -> Unit)? = null
+
+    fun forgetError() {
         _error.value = null
+    }
+
+    fun push(edits: List<FileEdit>, message: CommitMessage, newBranch: String?, base: String?) {
+        val target = target.state.value.valueOrNull ?: return
+        if (_isPushing.value) return
+        _error.value = null
+        _isPushing.value = true
         viewModelScope.launch {
-            _isPushing.value = true
             try {
                 val result = pusher.push(repo, target, edits, message, newBranch, base)
                 changes.notify(repo)
-                onDone(result)
+                onPushed?.invoke(result)
             } catch (e: GitHubException) {
                 _error.value = e.message
-                // The branch may have moved, which the next attempt has to know.
-                this@PushModel.target.refresh()
             } finally {
+                // The branch may have moved, and the name of the new one is taken now, which the next attempt has to know.
+                this@PushModel.target.refresh()
+                suggestedBranch.refresh()
                 _isPushing.value = false
             }
         }

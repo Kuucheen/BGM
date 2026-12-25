@@ -45,10 +45,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import org.koin.compose.viewmodel.koinViewModel
 
 @Immutable
@@ -61,14 +63,19 @@ class RepoFinderModel(private val github: GitHubClient) : ScreenModel() {
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
-    val found: StateFlow<FoundRepos> = _query.flatMapLatest { text -> if (text.isBlank()) ownRepos() else search(text.trim()) }
+    private val attempt = MutableStateFlow(0)
+
+    val found: StateFlow<FoundRepos> = combine(_query, attempt) { text, _ -> text }.flatMapLatest { text -> if (text.isBlank()) ownRepos() else search(text.trim()) }
         .stateIn(viewModelScope, SharingStarted.Lazily, FoundRepos(loading = true))
 
     fun setQuery(text: String) {
         _query.value = text
     }
 
-    fun retry() = own.refresh()
+    fun retry() {
+        own.refresh()
+        attempt.update { it + 1 }
+    }
 
     private fun ownRepos(): Flow<FoundRepos> = own.state.map { state ->
         when (state) {

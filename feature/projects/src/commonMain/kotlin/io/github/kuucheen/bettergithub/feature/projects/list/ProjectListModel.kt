@@ -112,6 +112,14 @@ class ProjectListModel(private val place: ProjectPlace, private val github: GitH
         )
     }
 
+    private var wasOpened = false
+
+    /** Projects may have been renamed or deleted since. With more than one page loaded, reloading would lose the user's place. */
+    fun onOpen() {
+        if (wasOpened && projects.state.value.items.size <= PAGE_SIZE) projects.refresh()
+        wasOpened = true
+    }
+
     fun filter(filter: ProjectListFilter) {
         if (filter == _filter.value) return
         _filter.value = filter
@@ -137,12 +145,19 @@ class ProjectListModel(private val place: ProjectPlace, private val github: GitH
                     includeDraftIssues = Optional.present(true),
                 )
                 github.mutate(CopyProjectMutation(input)).copyProjectV2?.projectV2?.projectSummaryFields?.toSummary()?.also { copy ->
-                    info.repositoryId?.let { github.mutate(LinkProjectMutation(copy.id, it)) }
+                    info.repositoryId?.let { linkCopy(copy, it) }
                 }
             } ?: throw GitHubException.Unexpected("GitHub didn't return the new project.")
             projects.refresh()
             onDone(project)
         }
+    }
+
+    /** The copy exists even if this fails, so trying again must not create another one. */
+    private suspend fun linkCopy(copy: ProjectSummary, repositoryId: String) = try {
+        github.mutate(LinkProjectMutation(copy.id, repositoryId))
+    } catch (e: GitHubException) {
+        showMessage("Created the project, but couldn't link it: ${e.message}")
     }
 
     fun link(project: ProjectSummary) {
@@ -166,6 +181,7 @@ class ProjectListModel(private val place: ProjectPlace, private val github: GitH
 
     companion object {
         const val CREATE = "create"
+        private const val PAGE_SIZE = 30
     }
 }
 

@@ -25,6 +25,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.TextInput
 import io.github.kuucheen.bettergithub.core.designsystem.TopBar
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.jsonBody
 import io.github.kuucheen.bettergithub.core.ui.LoadContent
@@ -41,21 +42,23 @@ internal data class SocialAccount(val provider: String, val url: String)
 internal class SocialAccountsModel(private val github: GitHubClient) : ScreenModel() {
     val accounts: Loader<List<SocialAccount>> = loader { github.cachedGet<List<SocialAccount>>(PATH) }
 
-    fun add(address: String) = action {
+    /** Calls [onAdded] when GitHub accepted the address, so that it isn't lost otherwise. */
+    fun add(address: String, onAdded: () -> Unit) = action(ADD) {
         val added = github.post<List<SocialAccount>>(PATH, jsonBody("account_urls" to listOf(address)))
         accounts.update { old -> (old + added).distinctBy { it.url } }
+        onAdded()
     }
 
     fun remove(account: SocialAccount) {
-        val before = accounts.state.value.valueOrNull ?: return
         accounts.update { it - account }
-        action(onError = { accounts.update { before } }) {
+        action("remove:${account.url}", onError = { accounts.update { it + account } }) {
             github.delete(PATH, jsonBody("account_urls" to listOf(account.url)))
         }
     }
 
-    private companion object {
-        const val PATH = "/user/social_accounts"
+    companion object {
+        const val ADD = "add"
+        private const val PATH = "/user/social_accounts"
     }
 }
 
@@ -69,6 +72,7 @@ internal fun profileAddress(text: String): String? {
 @Composable
 internal fun SocialAccountsScreen(model: SocialAccountsModel = koinViewModel()) {
     val navigator = LocalNavigator.current
+    val running by model.running.collectAsStateWithLifecycle()
     ShowMessages(model)
     Column(Modifier.fillMaxSize()) {
         TopBar("Social accounts", onBack = navigator::back)
@@ -85,26 +89,21 @@ internal fun SocialAccountsScreen(model: SocialAccountsModel = koinViewModel()) 
                     )
                     Divider()
                 }
-                AddAccount(onAdd = { model.add(it) })
+                AddAccount(busy = SocialAccountsModel.ADD in running, onAdd = model::add)
             }
         }
     }
 }
 
 @Composable
-private fun AddAccount(onAdd: (String) -> Unit) {
+private fun AddAccount(busy: Boolean, onAdd: (address: String, onAdded: () -> Unit) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     val address = profileAddress(text)
-    val submit = {
-        if (address != null) {
-            onAdd(address)
-            text = ""
-        }
-    }
+    val submit: () -> Unit = { if (address != null) onAdd(address) { text = "" } }
     Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
         FormField("Link to social profile") {
             TextInput(text, { text = it }, placeholder = "https://mastodon.social/@name", keyboardType = KeyboardType.Uri, onSubmit = submit)
         }
-        Button("Add", submit, enabled = address != null)
+        Button("Add", submit, enabled = address != null, loading = busy)
     }
 }

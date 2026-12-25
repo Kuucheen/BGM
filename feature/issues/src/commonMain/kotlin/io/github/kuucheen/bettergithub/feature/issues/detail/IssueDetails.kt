@@ -8,6 +8,7 @@ import io.github.kuucheen.bettergithub.core.conversation.issueSubjectState
 import io.github.kuucheen.bettergithub.core.conversation.toUi
 import io.github.kuucheen.bettergithub.core.designsystem.SubjectState
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
+import io.github.kuucheen.bettergithub.core.network.graphql.type.IssueState
 import io.github.kuucheen.bettergithub.core.network.graphql.type.RepositoryPermission
 import io.github.kuucheen.bettergithub.feature.issues.graphql.IssueDetailsQuery
 import io.github.kuucheen.bettergithub.feature.issues.graphql.fragment.IssueRelations
@@ -87,8 +88,8 @@ internal fun IssueDetailsQuery.Repository.toDetails(number: Int): IssueDetails? 
         timeline = IssueTimeline.of(issue.head.timelinePage.toPart(number), issue.tail.timelinePage.toPart(number, fromEnd = true)),
         isPinned = issue.isPinned == true,
         permissions = DetailPermissions(
-            canClose = issue.viewerCanClose,
-            canReopen = issue.viewerCanReopen,
+            canClose = issue.state == IssueState.OPEN && issue.viewerCanClose,
+            canReopen = issue.state == IssueState.CLOSED && issue.viewerCanReopen,
             canEdit = issue.viewerCanUpdate,
             canDelete = issue.viewerCanDelete,
             canRelate = canWrite || (!isArchived && viewerPermission == RepositoryPermission.TRIAGE),
@@ -112,4 +113,4 @@ private fun IssueRelations.toUi() = IssueRelationships(
     blocking = blocking.nodes.orEmpty().mapNotNull { it?.relatedIssue?.toUi() },
 )
 
-private val WRITERS = setOf(RepositoryPermission.WRITE, RepositoryPermission.MAINTAIN, RepositoryPermission.ADMIN)
+internal val WRITERS = setOf(RepositoryPermission.WRITE, RepositoryPermission.MAINTAIN, RepositoryPermission.ADMIN)

@@ -25,6 +25,9 @@ sealed interface FileBody {
     data class LfsPointer(val size: Long) : FileBody
 
     data class Submodule(val url: String, val commit: String?) : FileBody
+
+    /** A folder, which is where symbolic links may lead. */
+    data object Folder : FileBody
 }
 
 /** A file at one commit. */
@@ -42,6 +45,12 @@ data class FileContent(
 ) {
     val name: String get() = location.name
     val ref: String? get() = location.ref ?: defaultBranch
+
+    /**
+     * False when GitHub translated the text from another encoding, or could not read parts of it.
+     * Writing it back would then change characters nobody touched.
+     */
+    val isUtf8: Boolean get() = (body as? FileBody.Text)?.text?.encodeToByteArray()?.size?.toLong() == size
     val kind: FileKind get() = if (body is FileBody.Text || body == FileBody.Binary) fileKind(name) else FileKind.Source
 }
 
@@ -65,7 +74,7 @@ fun FileContentQuery.Data.toFileContent(location: Location): FileContent {
         lastCommit = commit.history.nodes?.firstOrNull()?.commitRow?.toSummary(),
         body = when {
             submodule != null -> FileBody.Submodule(submodule.gitUrl, submodule.subprojectCommitOid)
-            blob == null -> throw GitHubException.NotFound("${location.path} is a folder.")
+            blob == null -> FileBody.Folder
             file.mode == MODE_SYMLINK && text != null -> FileBody.Symlink(text)
             text != null && text.startsWith(LFS_HEADER) -> FileBody.LfsPointer(lfsSize(text))
             blob.isBinary == true -> FileBody.Binary

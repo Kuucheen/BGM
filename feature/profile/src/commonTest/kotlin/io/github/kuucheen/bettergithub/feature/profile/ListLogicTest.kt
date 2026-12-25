@@ -48,6 +48,16 @@ class ListLogicTest {
     }
 
     @Test
+    fun removingDoesNotShiftLaterPages() = runTest {
+        val first = numbers.page(null)
+        numbers.remove { it == 3 }
+        assertEquals((31..60).toList(), numbers.page(first.nextCursor).items)
+        assertEquals(249, numbers.progress.value.total)
+        numbers.keepLoaded()
+        assertFalse(3 in numbers.page(null).items)
+    }
+
+    @Test
     fun endsWhenNothingMatches() = runTest {
         val page = numbers.page(null) { it > 1000 }
         assertTrue(page.items.isEmpty())

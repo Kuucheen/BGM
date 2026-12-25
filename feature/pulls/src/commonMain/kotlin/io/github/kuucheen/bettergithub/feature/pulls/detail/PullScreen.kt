@@ -103,6 +103,7 @@ private fun PullContent(
     val reviews = threads.valueOrNull
     val context = rememberThreadContext(pull, models, hasPendingReview = reviews?.pendingReviewId != null)
     val finishReview = { finishingReview = true }
+    val canWrite = status.valueOrNull?.permissions?.canMerge == true
     when (tab) {
         PullTab.Conversation -> ConversationTab(
             pull = pull,
@@ -129,7 +130,7 @@ private fun PullContent(
             model = models.checks,
             headSha = pull.head.sha,
             requiredChecks = status.valueOrNull?.takeIf { !it.state.isFinished }?.rules?.checks.orEmpty(),
-            canWrite = status.valueOrNull?.permissions?.canMerge == true,
+            canWrite = canWrite,
             contentPadding = WindowInsets.navigationBars.asPaddingValues(),
         )
         PullTab.Files -> FilesTab(
@@ -138,6 +139,7 @@ private fun PullContent(
             context,
             diff,
             openedThread,
+            canComment = canWrite || !pull.metadata.isLocked,
             onThreadShown = { openedThread = null },
             onFinishReview = finishReview,
         )

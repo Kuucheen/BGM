@@ -34,6 +34,9 @@ data class WebhookDraft(
     val events: Set<String> = setOf(PUSH),
     val active: Boolean = true,
 ) {
+    /** Whether deliveries should be signed with a secret, be it the one that is there or a new one. */
+    val isSigned: Boolean get() = hasSecret || secret.isNotEmpty()
+
     val canSave: Boolean get() = (url.startsWith(
         "https://",
     ) || url.startsWith("http://")) && url.length > "https://".length && events.isNotEmpty()

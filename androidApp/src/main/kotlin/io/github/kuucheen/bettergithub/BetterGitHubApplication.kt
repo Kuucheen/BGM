@@ -8,6 +8,7 @@ import android.provider.Settings
 import io.github.kuucheen.bettergithub.app.PlatformActions
 import io.github.kuucheen.bettergithub.app.appModules
 import io.github.kuucheen.bettergithub.core.data.AccountManager
+import io.github.kuucheen.bettergithub.core.network.ResponseCache
 import io.github.kuucheen.bettergithub.feature.auth.OAuthConfig
 import io.github.kuucheen.bettergithub.feature.notifications.background.NotificationPlatform
 import io.github.kuucheen.bettergithub.feature.settings.AppInfo
@@ -39,6 +40,7 @@ class BetterGitHubApplication : Application() {
             )
         }.koin
         val scope = MainScope()
+        scope.launch { koin.get<ResponseCache>().trim() }
         koin.get<AndroidNotificationPlatform>().start(scope)
         scope.launch {
             koin.get<AccountManager>().state.map { it.active }.distinctUntilChanged().collect { AppShortcuts.update(this@BetterGitHubApplication, it) }

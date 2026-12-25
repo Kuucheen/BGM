@@ -52,9 +52,14 @@ import io.github.kuucheen.bettergithub.feature.profile.RepoItem
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** Creates a list, or changes [list]. */
+/** Creates a list, or changes [list]. It stays open until that worked, so that nothing has to be typed again. */
 @Composable
-internal fun StarListDialog(list: StarList?, onDismiss: () -> Unit, onSave: (name: String, description: String, isPrivate: Boolean) -> Unit) {
+internal fun StarListDialog(
+    list: StarList?,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (name: String, description: String, isPrivate: Boolean) -> Unit,
+) {
     var name by remember { mutableStateOf(list?.name.orEmpty()) }
     var description by remember { mutableStateOf(list?.description.orEmpty()) }
     var isPrivate by remember { mutableStateOf(list?.isPrivate == true) }
@@ -65,12 +70,10 @@ internal fun StarListDialog(list: StarList?, onDismiss: () -> Unit, onSave: (nam
             Button("Cancel", onDismiss)
             Button(
                 if (list == null) "Create" else "Save list",
-                {
-                    onSave(name.trim(), description.trim(), isPrivate)
-                    onDismiss()
-                },
+                { onSave(name.trim(), description.trim(), isPrivate) },
                 variant = ButtonVariant.Primary,
                 enabled = name.isNotBlank(),
+                loading = isSaving,
             )
         },
     ) {
@@ -85,6 +88,7 @@ internal fun StarListDialog(list: StarList?, onDismiss: () -> Unit, onSave: (nam
 internal fun RepoListsSheet(repo: RepoItem, onDismiss: () -> Unit, onChanged: (list: StarList, contained: Boolean) -> Unit) {
     val model = koinViewModel<RepoListsModel>(key = "lists:${repo.id}") { parametersOf(repo.id) }
     val state by model.lists.state.collectAsStateWithLifecycle()
+    val running by model.running.collectAsStateWithLifecycle()
     var isCreating by remember { mutableStateOf(false) }
     ShowMessages(model)
     BottomSheet(onDismiss, title = "Lists for ${repo.summary.repo.name}") {
@@ -104,7 +108,11 @@ internal fun RepoListsSheet(repo: RepoItem, onDismiss: () -> Unit, onChanged: (l
         Divider()
         ActionListItem("Create list", icon = Octicons.Plus16, onClick = { isCreating = true })
     }
-    if (isCreating) StarListDialog(null, onDismiss = { isCreating = false }, onSave = model::create)
+    if (isCreating) {
+        StarListDialog(null, SAVE_LIST in running, onDismiss = { isCreating = false }) { name, description, isPrivate ->
+            model.create(name, description, isPrivate, onChanged) { isCreating = false }
+        }
+    }
 }
 
 /** The lists of [login] next to each other, above their stars. */

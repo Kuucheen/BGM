@@ -13,6 +13,7 @@ import io.github.kuucheen.bettergithub.feature.projects.view.idBefore
 import io.github.kuucheen.bettergithub.feature.projects.view.moved
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** The items of a project, as far as they are loaded. */
 @Immutable
@@ -53,6 +55,16 @@ class ItemsController(
     /** Changes reach GitHub one after another, in the order the user made them. */
     private val queue = Mutex()
 
+    /** What GitHub has in a field while changes of it are on their way. */
+    private class Edit(var saved: FieldValue?) {
+        var waiting = 0
+    }
+
+    private val edits = mutableMapOf<Pair<String, String>, Edit>()
+
+    /** What changed on screen since a reload began. Its answer may be older than that. */
+    private var changesSinceReload: MutableList<(List<ProjectItem>) -> List<ProjectItem>>? = null
+
     /** Loads everything again. Items that are already on screen stay there until all new ones have arrived. */
     fun refresh() {
         loading?.cancel()
@@ -62,6 +74,7 @@ class ItemsController(
 
     /** Continues after an error. */
     fun retry() {
+        if (cursor == null) return refresh()
         loading?.cancel()
         loading = scope.launch { loadPages() }
     }
@@ -76,13 +89,20 @@ class ItemsController(
 
     private suspend fun reload() = loading {
         val items = mutableListOf<ProjectItem>()
-        var next: String? = null
-        do {
-            val page = api.page(requireId(), next)
-            items += page.items
-            next = page.nextCursor
-        } while (next != null)
-        _state.update { it.copy(items = items.distinctBy(ProjectItem::id), total = items.size) }
+        val changes = mutableListOf<(List<ProjectItem>) -> List<ProjectItem>>()
+        changesSinceReload = changes
+        try {
+            var next: String? = null
+            do {
+                val page = api.page(requireId(), next)
+                items += page.items
+                next = page.nextCursor
+            } while (next != null)
+            val current = changes.fold(items.distinctBy(ProjectItem::id)) { list, change -> change(list) }
+            _state.update { it.copy(items = current, total = items.size) }
+        } finally {
+            if (changesSinceReload === changes) changesSinceReload = null
+        }
     }
 
     private suspend fun loading(load: suspend () -> Unit) {
@@ -97,11 +117,23 @@ class ItemsController(
     }
 
     fun setValue(item: ProjectItem, field: ProjectField, value: FieldValue?) {
-        val before = find(item.id) ?: item
-        val old = before.valueOf(field)
+        val old = (find(item.id) ?: item).valueOf(field)
         if (old == value) return
         replace(item.id) { it.with(field, value) }
-        change(undo = { replace(item.id) { it.with(field, old) } }) { api.setValue(it, before, field, value) }
+        val key = item.id to field.id
+        val edit = edits.getOrPut(key) { Edit(old) }
+        edit.waiting++
+        change(undo = {
+            // While a later change of the same field waits, it stays on screen.
+            if (--edit.waiting == 0) {
+                edits -= key
+                replace(item.id) { it.with(field, edit.saved) }
+            }
+        }) { projectId ->
+            api.setValue(projectId, (find(item.id) ?: item).with(field, edit.saved), field, value)
+            edit.saved = value
+            if (--edit.waiting == 0) edits -= key
+        }
     }
 
     /** Puts [item] behind the one with the id [afterId], or first when that is null. */
@@ -125,16 +157,16 @@ class ItemsController(
         }
     }
 
-    /** Adds an item and gives it [values], for example the status of the column it was added to. */
-    fun add(new: NewItem, values: Map<ProjectField, FieldValue>, onDone: () -> Unit) {
-        change {
+    /** Adds an item and gives it [values], for example the status of the column it was added to. [onEnd] is told whether it worked. */
+    fun add(new: NewItem, values: Map<ProjectField, FieldValue>, onEnd: (Boolean) -> Unit) {
+        change(undo = { onEnd(false) }) {
             val item = when (new) {
                 is NewItem.Draft -> api.addDraft(it, new.title)
                 is NewItem.Existing -> api.addContent(it, new.contentId)
                 is NewItem.NewIssue -> api.createIssue(it, new.repositoryId, new.title, new.body)
             }
             show(item)
-            onDone()
+            onEnd(true)
             values.forEach { (field, value) -> if (item.canEdit(field)) setValue(item, field, value) }
         }
     }
@@ -165,16 +197,22 @@ class ItemsController(
     private fun replace(itemId: String, change: (ProjectItem) -> ProjectItem) =
         changeItems { items -> items.map { if (it.id == itemId) change(it) else it } }
 
-    private fun changeItems(change: (List<ProjectItem>) -> List<ProjectItem>) = _state.update { it.copy(items = change(it.items)) }
+    private fun changeItems(change: (List<ProjectItem>) -> List<ProjectItem>) {
+        changesSinceReload?.add(change)
+        _state.update { it.copy(items = change(it.items)) }
+    }
 
     private fun change(undo: () -> Unit = {}, block: suspend (projectId: String) -> Unit) {
         scope.launch {
-            queue.withLock {
-                try {
-                    block(requireId())
-                } catch (e: GitHubException) {
-                    undo()
-                    showMessage(e.explanation)
+            // What the user did is sent even if they leave the project right away.
+            withContext(NonCancellable) {
+                queue.withLock {
+                    try {
+                        block(requireId())
+                    } catch (e: GitHubException) {
+                        undo()
+                        showMessage(e.explanation)
+                    }
                 }
             }
         }

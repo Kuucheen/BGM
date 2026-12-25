@@ -31,8 +31,9 @@ internal val KotlinGrammar = codeGrammar {
 /** `` `a name with spaces` `` */
 private fun CodeLexer.readBacktickName(): Boolean = with(scanner) {
     if (peek() != '`') return false
-    val close = indexOf('`', pos + 1)
-    if (close >= lineEnd()) return false
+    val limit = nearLineEnd()
+    val close = indexOf('`', pos + 1, limit)
+    if (close >= limit) return false
     takeTo(close + 1, if (lastWord == "fun") Entity else null)
     true
 }

@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,9 +38,9 @@ import io.github.kuucheen.bettergithub.core.ui.parseHexColor
 @Composable
 internal fun LabelEditor(label: RepoLabel?, model: LabelsModel, onSave: (LabelInput) -> Unit, onDismiss: () -> Unit) {
     val running by model.running.collectAsStateWithLifecycle()
-    var name by remember { mutableStateOf(label?.name.orEmpty()) }
-    var description by remember { mutableStateOf(label?.description.orEmpty()) }
-    var colorText by remember { mutableStateOf("#${label?.color ?: randomLabelColor()}") }
+    var name by rememberSaveable { mutableStateOf(label?.name.orEmpty()) }
+    var description by rememberSaveable { mutableStateOf(label?.description.orEmpty()) }
+    var colorText by rememberSaveable { mutableStateOf("#${label?.color ?: randomLabelColor()}") }
     val color = parseLabelColor(colorText)
     BottomSheet(onDismiss, title = if (label == null) "New label" else "Edit label") {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(20.dp)) {

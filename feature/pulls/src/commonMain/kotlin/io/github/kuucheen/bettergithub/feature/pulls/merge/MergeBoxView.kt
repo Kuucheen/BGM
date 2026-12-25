@@ -37,6 +37,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.SubjectState
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
+import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.graphql.type.PullRequestBranchUpdateMethod
 import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.feature.pulls.checks.Check
@@ -198,8 +199,8 @@ private fun SectionButtons(topic: MergeTopic, pull: SubjectRef, status: MergeSta
     val below = Modifier.padding(top = 8.dp)
     when (topic) {
         MergeTopic.Conflicts -> if (status.head.canPush) {
-            val url = "https://github.com/${pull.repo}/pull/${pull.number}/conflicts"
-            Button("Resolve conflicts on github.com", { navigator.openInBrowser(url) }, below, trailingIcon = Octicons.LinkExternal16)
+            val open = { navigator.webUrl(Route.Pull(pull.repo, pull.number))?.let { navigator.openInBrowser("$it/conflicts") } ?: Unit }
+            Button("Resolve conflicts on github.com", open, below, trailingIcon = Octicons.LinkExternal16)
         }
         MergeTopic.Outdated -> if (status.permissions.canUpdateBranch) {
             val methods = listOf(
@@ -230,7 +231,7 @@ private fun FinishedBox(pull: PullDetail, status: MergeStatus, model: MergeModel
     val running by model.running.collectAsStateWithLifecycle()
     val head = status.head
     val isMerged = status.state == SubjectState.PullMerged
-    var reverting by remember { mutableStateOf(false) }
+    var reverting by rememberSaveable { mutableStateOf(false) }
     val canDelete = head.refId != null && head.canDelete
     val canRestore = head.refId == null && head.repoId != null && head.canPush
     val canRevert = isMerged && status.permissions.canMerge

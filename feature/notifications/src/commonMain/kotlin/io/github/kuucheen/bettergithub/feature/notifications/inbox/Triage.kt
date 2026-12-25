@@ -94,6 +94,9 @@ class Triage(
     private val orders = Channel<Order>(Channel.UNLIMITED)
     private var countdown: Job? = null
 
+    /** Belongs to the account of the [undoable] step, which may no longer be the active one when the step is sent. */
+    private var undoableClient: GitHubClient = github
+
     init {
         scope.launch { for (order in orders) carryOut(order) }
     }
@@ -103,6 +106,7 @@ class Triage(
         if (step.threads.isEmpty()) return
         commit()
         apply(step)
+        undoableClient = currentClient()
         _undoable.value = step
         countdown = scope.launch {
             delay(UNDO_TIME)
@@ -126,7 +130,7 @@ class Triage(
     /** Sends the latest step now, for example because the user leaves the app. */
     fun commit() {
         countdown?.cancel()
-        _undoable.getAndUpdate { null }?.let { orders.trySend(Order(it, currentClient())) }
+        _undoable.getAndUpdate { null }?.let { orders.trySend(Order(it, undoableClient)) }
     }
 
     private fun apply(step: TriageStep) {
@@ -134,7 +138,6 @@ class Triage(
         platform?.dismiss(step.threads.map { it.id })
     }
 
-    /** The user may switch accounts before everything is sent. */
     private fun currentClient() = accounts.state.value.active?.let(accounts::clientFor) ?: github
 
     private suspend fun carryOut(order: Order) {

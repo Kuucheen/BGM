@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kuucheen.bettergithub.core.designsystem.ActionListItem
 import io.github.kuucheen.bettergithub.core.designsystem.Blankslate
 import io.github.kuucheen.bettergithub.core.designsystem.Button
@@ -45,18 +46,21 @@ data class Autolink(val id: Long = 0, val keyPrefix: String, val urlTemplate: St
     }
 }
 
+private const val ADDING = "adding"
+
 class AutolinksModel(repo: RepoId, private val github: GitHubClient) : SettingsModel() {
     private val path = "/repos/$repo/autolinks"
 
     val autolinks: Loader<List<Autolink>> = freshLoader { github.get(path) }
 
-    fun add(autolink: Autolink) {
-        action {
+    fun add(autolink: Autolink, onAdded: () -> Unit) {
+        action(ADDING) {
             val body = jsonBody(
                 "key_prefix" to autolink.keyPrefix, "url_template" to autolink.urlTemplate, "is_alphanumeric" to autolink.isAlphanumeric,
             )
             val added = github.post<Autolink>(path, body)
             autolinks.update { it + added }
+            onAdded()
         }
     }
 
@@ -68,6 +72,7 @@ class AutolinksModel(repo: RepoId, private val github: GitHubClient) : SettingsM
 
 @Composable
 fun AutolinksScreen(repo: RepoId, model: AutolinksModel = koinViewModel { parametersOf(repo) }) {
+    val running by model.running.collectAsStateWithLifecycle()
     var adding by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Autolink?>(null) }
     SettingsPage(
@@ -100,7 +105,7 @@ fun AutolinksScreen(repo: RepoId, model: AutolinksModel = koinViewModel { parame
             }
         }
     }
-    if (adding) AddAutolinkDialog(model::add) { adding = false }
+    if (adding) AddAutolinkDialog(ADDING in running, { model.add(it) { adding = false } }) { adding = false }
     deleting?.let { autolink ->
         ConfirmDialog(
             "Delete autolink reference", "${autolink.keyPrefix}${Autolink.NUMBER} will no longer be turned into links.", "Delete",
@@ -110,7 +115,7 @@ fun AutolinksScreen(repo: RepoId, model: AutolinksModel = koinViewModel { parame
 }
 
 @Composable
-private fun AddAutolinkDialog(onAdd: (Autolink) -> Unit, onDismiss: () -> Unit) {
+private fun AddAutolinkDialog(saving: Boolean, onAdd: (Autolink) -> Unit, onDismiss: () -> Unit) {
     var prefix by rememberSaveable { mutableStateOf("") }
     var url by rememberSaveable { mutableStateOf("") }
     var alphanumeric by rememberSaveable { mutableStateOf(true) }
@@ -122,11 +127,8 @@ private fun AddAutolinkDialog(onAdd: (Autolink) -> Unit, onDismiss: () -> Unit) 
             Button("Cancel", onDismiss)
             Button(
                 "Add",
-                {
-                    onDismiss()
-                    onAdd(autolink)
-                },
-                variant = ButtonVariant.Primary, enabled = autolink.isValid,
+                { onAdd(autolink) },
+                variant = ButtonVariant.Primary, enabled = autolink.isValid, loading = saving,
             )
         },
     ) {

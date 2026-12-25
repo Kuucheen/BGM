@@ -43,20 +43,23 @@ import io.github.kuucheen.bettergithub.core.ui.Pager
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
+import io.github.kuucheen.bettergithub.feature.releases.ReleaseChanges
 import io.github.kuucheen.bettergithub.feature.releases.graphql.DeleteTagMutation
 import io.github.kuucheen.bettergithub.feature.releases.graphql.TagsQuery
 import io.github.kuucheen.bettergithub.feature.releases.releases.ReleasesTopBar
 import io.github.kuucheen.bettergithub.feature.releases.releases.SourceArchive
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 
 data class TagInfo(
     val id: String,
@@ -68,7 +71,12 @@ data class TagInfo(
     val isVerified: Boolean,
 )
 
-class TagsModel(private val repo: RepoId, private val github: GitHubClient, private val files: FileActions) : ScreenModel() {
+class TagsModel(
+    private val repo: RepoId,
+    private val github: GitHubClient,
+    private val files: FileActions,
+    changes: ReleaseChanges,
+) : ScreenModel() {
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
@@ -81,6 +89,7 @@ class TagsModel(private val repo: RepoId, private val github: GitHubClient, priv
     }
 
     init {
+        changes.of("$repo").onEach { tags.refresh() }.launchIn(viewModelScope)
         viewModelScope.launch { query.drop(1).debounce(300.milliseconds).collect { tags.refresh(clear = true) } }
     }
 

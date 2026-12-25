@@ -17,6 +17,12 @@ class FileEdit(
     val basedOn: String? = null,
 )
 
+/** Files with the hash they must have for the edit not to undo what somebody else did. Those without one must not exist. */
+fun FileEdit.expectedFiles(): List<Pair<String, String?>> = buildList {
+    if (basedOn != null || content != null) add((previousPath ?: path) to basedOn)
+    if (previousPath != null && previousPath != path) add(path to null)
+}
+
 fun List<FileEdit>.toFileChanges(): FileChanges {
     val additions = mapNotNull { edit -> edit.content?.let { FileAddition(contents = Base64.encode(it), path = edit.path) } }
     val removed = mapNotNull { edit -> if (edit.content == null) edit.path else edit.previousPath.takeIf { it != edit.path } }

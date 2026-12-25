@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -26,7 +27,9 @@ private enum class MergeDialog { Merge, Bypass, AutoMerge, Queue, JumpQueue }
 /** The buttons at the bottom of the merge box, or why there are none. */
 @Composable
 internal fun MergeButtons(number: Int, status: MergeStatus, box: MergeBox, model: MergeModel) {
-    var dialog by remember { mutableStateOf<MergeDialog?>(null) }
+    var dialog by rememberSaveable { mutableStateOf<MergeDialog?>(null) }
+    // Confirms what the user saw when opening the dialog, not commits that were pushed while it was open.
+    val opened = remember(dialog) { status }
     Divider()
     Column(
         Modifier.fillMaxWidth().background(PrimerTheme.colors.background.muted).padding(12.dp),
@@ -54,32 +57,36 @@ internal fun MergeButtons(number: Int, status: MergeStatus, box: MergeBox, model
     }
     val close = { dialog = null }
     when (dialog) {
-        MergeDialog.Merge -> MergeSheet(status, "Merge pull request", close) { model.merge(status, it, bypassRules = false) }
+        MergeDialog.Merge -> MergeSheet(opened, "Merge pull request", close, model.failedMerge) {
+            model.merge(opened, it, bypassRules = false)
+        }
         MergeDialog.Bypass -> MergeSheet(
-            status,
+            opened,
             "Bypass rules and merge",
             close,
+            model.failedMerge,
             isDangerous = true,
             confirmText = "Confirm bypass rules and merge",
-        ) { model.merge(status, it, bypassRules = true) }
+        ) { model.merge(opened, it, bypassRules = true) }
         MergeDialog.AutoMerge -> MergeSheet(
-            status,
+            opened,
             "Enable auto-merge",
             close,
+            model.failedMerge,
             confirmText = "Confirm auto-merge",
-        ) { model.enableAutoMerge(status, it) }
+        ) { model.enableAutoMerge(opened, it) }
         MergeDialog.Queue -> ConfirmDialog(
             title = "Merge when ready",
             text = "#$number will be added to the merge queue of ${status.baseBranch} as soon as all requirements are met.",
             confirmText = "Confirm merge when ready",
-            onConfirm = { model.mergeWhenReady(status) },
+            onConfirm = { model.mergeWhenReady(opened) },
             onDismiss = close,
         )
         MergeDialog.JumpQueue -> ConfirmDialog(
             title = "Jump to the front of the queue",
             text = "#$number will be merged next. All other pull requests in the queue have to be checked again.",
             confirmText = "Jump the queue",
-            onConfirm = { model.mergeWhenReady(status, jump = true) },
+            onConfirm = { model.mergeWhenReady(opened, jump = true) },
             onDismiss = close,
             danger = true,
         )

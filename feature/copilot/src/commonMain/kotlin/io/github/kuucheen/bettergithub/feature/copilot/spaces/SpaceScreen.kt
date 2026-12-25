@@ -100,9 +100,13 @@ internal fun SpaceScreen(route: Route.CopilotSpace, model: SpaceModel = koinView
     }
 }
 
+/** Something the user is asked about before it is taken out of the Space. */
+private class Removal(val name: String, val text: String, val remove: () -> Unit)
+
 @Composable
 private fun SpaceContent(details: SpaceDetails, route: Route.CopilotSpace, model: SpaceModel, onOverlay: (Overlay) -> Unit) {
     var reading by remember { mutableStateOf<Resource?>(null) }
+    var removing by remember { mutableStateOf<Removal?>(null) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item(key = "header") { SpaceHeader(details.space, route.isOrg) }
         item(key = "sources") {
@@ -116,12 +120,31 @@ private fun SpaceContent(details: SpaceDetails, route: Route.CopilotSpace, model
         }
         if (details.resources.isEmpty()) item(key = "no-sources") { Hint("Copilot only knows the instructions so far.") }
         items(details.resources, key = { "resource:${it.id}" }) { resource ->
-            ResourceRow(resource, onRead = { reading = resource }, onRemove = { model.remove(resource) })
+            ResourceRow(resource, onRead = { reading = resource }, onRemove = {
+                val text = if (resource.text != null) "Its text is deleted with it." else "Copilot no longer knows it in this Space."
+                removing = Removal(resource.title, text) { model.remove(resource) }
+            })
         }
-        details.collaborators?.let { collaborators(it, model, onInvite = { onOverlay(Overlay.Invite) }) }
+        details.collaborators?.let { collaborators ->
+            collaborators(collaborators, model, onInvite = { onOverlay(Overlay.Invite) }) { person ->
+                removing = Removal(person.name.takeIf { person.isTeam } ?: person.identifier, "They lose the access they were given to this Space.") {
+                    model.setRole(person, SpaceRole.None)
+                }
+            }
+        }
     }
     reading?.let { note ->
         BottomSheet({ reading = null }, note.title) { SelectionContainer { Text(note.text.orEmpty(), Modifier.padding(16.dp)) } }
+    }
+    removing?.let { removal ->
+        ConfirmDialog(
+            title = "Remove ${removal.name}?",
+            text = removal.text,
+            confirmText = "Remove",
+            onConfirm = removal.remove,
+            onDismiss = { removing = null },
+            danger = true,
+        )
     }
 }
 
@@ -175,22 +198,27 @@ private fun ResourceRow(resource: Resource, onRead: () -> Unit, onRemove: () -> 
     }
 }
 
-private fun LazyListScope.collaborators(collaborators: List<Collaborator>, model: SpaceModel, onInvite: () -> Unit) {
+private fun LazyListScope.collaborators(
+    collaborators: List<Collaborator>,
+    model: SpaceModel,
+    onInvite: () -> Unit,
+    onRemove: (Collaborator) -> Unit,
+) {
     item(key = "collaborators") {
         SectionHeader("Collaborators", Modifier.padding(top = 16.dp), count = collaborators.size) {
             Button("Invite", onInvite, size = ButtonSize.Small, leadingIcon = Octicons.PersonAdd16)
         }
         if (collaborators.isEmpty()) Hint("Nobody else works on this Space.")
     }
-    items(collaborators, key = { "collaborator:${it.isTeam}:${it.id}" }) { CollaboratorRow(it, model) }
+    items(collaborators, key = { "collaborator:${it.isTeam}:${it.id}" }) { CollaboratorRow(it, model, onRemove = { onRemove(it) }) }
 }
 
 @Composable
-private fun CollaboratorRow(collaborator: Collaborator, model: SpaceModel) {
+private fun CollaboratorRow(collaborator: Collaborator, model: SpaceModel, onRemove: () -> Unit) {
     val navigator = LocalNavigator.current
     val roles = listOf(SpaceRole.Reader, SpaceRole.Writer, SpaceRole.Admin)
     val menu = roles.map { role -> MenuItem(role.title, selected = role == collaborator.role) { model.setRole(collaborator, role) } } +
-        MenuItem("Remove", Octicons.X16, danger = true, startsGroup = true) { model.setRole(collaborator, SpaceRole.None) }
+        MenuItem("Remove", Octicons.X16, danger = true, startsGroup = true, onClick = onRemove)
     ActionListItem(
         onClick = collaborator.login?.let { login -> { navigator.navigate(Route.User(login)) } },
         verticalAlignment = Alignment.CenterVertically,

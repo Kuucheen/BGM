@@ -76,8 +76,9 @@ internal data class Codespace(
     data class GitStatus(
         val ahead: Int = 0,
         val behind: Int = 0,
-        val hasUnpushedChanges: Boolean = false,
-        val hasUncommittedChanges: Boolean = false,
+        /** Like [hasUncommittedChanges] null when GitHub doesn't know. */
+        val hasUnpushedChanges: Boolean? = null,
+        val hasUncommittedChanges: Boolean? = null,
         val ref: String? = null,
     )
 
@@ -86,15 +87,28 @@ internal data class Codespace(
     val isChanging: Boolean get() = state.isChanging || pendingOperation
     val canStart: Boolean get() = !pendingOperation && state == CodespaceState.Shutdown
     val canStop: Boolean get() = !pendingOperation && state == CodespaceState.Available
-    val hasUnsavedWork: Boolean get() = gitStatus.hasUncommittedChanges || gitStatus.hasUnpushedChanges
+    val hasUnsavedWork: Boolean get() = gitStatus.hasUncommittedChanges == true || gitStatus.hasUnpushedChanges == true
 
     /** What of the work would be lost with this codespace, in words. */
     val changes: String?
         get() = when {
-            gitStatus.hasUncommittedChanges && gitStatus.hasUnpushedChanges -> "Uncommitted and unpushed changes"
-            gitStatus.hasUncommittedChanges -> "Uncommitted changes"
-            gitStatus.hasUnpushedChanges -> "Unpushed changes"
+            gitStatus.hasUncommittedChanges == true && gitStatus.hasUnpushedChanges == true -> "Uncommitted and unpushed changes"
+            gitStatus.hasUncommittedChanges == true -> "Uncommitted changes"
+            gitStatus.hasUnpushedChanges == true -> "Unpushed changes"
             else -> null
+        }
+
+    /** What deleting it means for the work in it. */
+    val deletionWarning: String
+        get() {
+            val changes = changes
+            return when {
+                changes != null -> "It has ${changes.lowercase()}, which will be lost."
+                repository == null -> "It was never published to a repository, so everything in it will be lost."
+                gitStatus.hasUncommittedChanges == false && gitStatus.hasUnpushedChanges == false ->
+                    "Everything in it is pushed to the repository."
+                else -> "Changes that were not pushed will be lost."
+            }
         }
 }
 

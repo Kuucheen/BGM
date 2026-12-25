@@ -106,14 +106,12 @@ class OrgPeopleModel(private val org: String, private val github: GitHubClient) 
     fun changeFilter(change: (MemberFilter) -> MemberFilter) = _filter.update(change)
 
     fun toggleFollow(person: PersonItem) {
-        if (person.id in running.value) return
         val show = { following: Boolean -> showMember(person) { it.copy(person = it.person.copy(isFollowing = following)) } }
         show(!person.isFollowing)
         action(person.id, onError = { show(person.isFollowing) }) { github.setFollowing(person, !person.isFollowing) }
     }
 
     fun setOwner(person: PersonItem, isOwner: Boolean) {
-        if (person.id in running.value) return
         showMember(person) { it.copy(isOwner = isOwner) }
         action(person.id, onError = { showMember(person) { it.copy(isOwner = !isOwner) } }) {
             github.put<Unit>("/orgs/$org/memberships/${person.login}", jsonBody("role" to if (isOwner) "admin" else "member"))
@@ -122,13 +120,13 @@ class OrgPeopleModel(private val org: String, private val github: GitHubClient) 
 
     fun removeMember(person: PersonItem) = action(person.id) {
         github.delete("/orgs/$org/memberships/${person.login}")
-        members.update { all -> all.filter { it.person.id != person.id } }
+        hideMember(person)
         showMessage("Removed ${person.login}")
     }
 
     fun convertToCollaborator(person: PersonItem) = action(person.id) {
         github.put<Unit>("/orgs/$org/outside_collaborators/${person.login}")
-        members.update { all -> all.filter { it.person.id != person.id } }
+        hideMember(person)
         collaborators.refresh()
         showMessage("${person.login} is an outside collaborator now")
     }
@@ -140,7 +138,7 @@ class OrgPeopleModel(private val org: String, private val github: GitHubClient) 
     }
 
     /** Invites a GitHub user or, if [invitee] is an email address, whoever it belongs to. */
-    fun invite(invitee: String, asOwner: Boolean) = action("invite") {
+    fun invite(invitee: String, asOwner: Boolean, onDone: () -> Unit) = action(INVITE) {
         val role = if (asOwner) "admin" else "direct_member"
         val body = if ('@' in invitee.drop(1)) {
             jsonBody("email" to invitee, "role" to role)
@@ -148,6 +146,7 @@ class OrgPeopleModel(private val org: String, private val github: GitHubClient) 
             jsonBody("invitee_id" to github.get<AccountId>("/users/${invitee.removePrefix("@").encodeSegment()}").id, "role" to role)
         }
         github.post<Unit>("/orgs/$org/invitations", body)
+        onDone()
         invitations.refresh()
         showMessage("Invited $invitee")
     }
@@ -155,6 +154,11 @@ class OrgPeopleModel(private val org: String, private val github: GitHubClient) 
     fun cancelInvitation(invitation: OrgInvitation) = action("invitation:${invitation.id}") {
         github.delete("/orgs/$org/invitations/${invitation.id}")
         invitations.update { it - invitation }
+    }
+
+    private fun hideMember(person: PersonItem) {
+        allMembers.remove { it.person.id == person.id }
+        members.update { all -> all.filter { it.person.id != person.id } }
     }
 
     private fun showMember(person: PersonItem, change: (Member) -> Member) {
@@ -169,5 +173,9 @@ class OrgPeopleModel(private val org: String, private val github: GitHubClient) 
             edge?.node?.personFields?.toItem()?.let { Member(it, edge.role?.let { role -> role == OrganizationMemberRole.ADMIN }, edge.hasTwoFactorEnabled) }
         }
         return Page(members, page.pageInfo.endCursor.takeIf { page.pageInfo.hasNextPage }, page.totalCount)
+    }
+
+    companion object {
+        const val INVITE = "invite"
     }
 }

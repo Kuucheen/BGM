@@ -26,8 +26,8 @@ object GitHubLinks {
         val rest = address.drop(authority.length)
         val fragment = rest.substringAfter('#', "")
         val query = rest.substringBefore('#').substringAfter('?', "").split('&').filter { it.isNotEmpty() }
-            .associate { it.substringBefore('=') to decode(it.substringAfter('=', "")) }
-        val path = rest.substringBefore('#').substringBefore('?').split('/').filter { it.isNotEmpty() }.map(::decode)
+            .associate { it.substringBefore('=') to decode(it.substringAfter('=', ""), plusIsSpace = true) }
+        val path = rest.substringBefore('#').substringBefore('?').split('/').filter { it.isNotEmpty() }.map { decode(it) }
         return when (authority) {
             host.lowercase(), "github.com" -> parsePath(path, query, fragment)
             "gist.github.com", "gist.${host.lowercase()}" -> parseGist(path)
@@ -50,6 +50,7 @@ object GitHubLinks {
     private fun parsePath(path: List<String>, query: Map<String, String>, fragment: String): Route? {
         val first = path.firstOrNull() ?: return Route.Home
         return when {
+            first == "organizations" && path.size < 3 -> null
             first == "orgs" || first == "organizations" -> parseOrg(path)
             first == "users" && path.size >= 4 && path[2] == "projects" ->
                 path[3].toIntOrNull()?.let { Route.Project(path[1], it, isOrg = false, view = path.getOrNull(5)?.toIntOrNull()) }
@@ -229,7 +230,8 @@ object GitHubLinks {
         }
     }
 
-    private fun decode(text: String): String {
+    /** Only behind the question mark stands [plusIsSpace] for one. In `src/c++` it is just a plus. */
+    private fun decode(text: String, plusIsSpace: Boolean = false): String {
         if ('%' !in text && '+' !in text) return text
         val bytes = ArrayList<Byte>(text.length)
         var index = 0
@@ -240,7 +242,7 @@ object GitHubLinks {
                 index += 3
             } else {
                 val end = text.offsetByCodePoint(index)
-                bytes += (if (text[index] == '+') " " else text.substring(index, end)).encodeToByteArray().asIterable()
+                bytes += (if (plusIsSpace && text[index] == '+') " " else text.substring(index, end)).encodeToByteArray().asIterable()
                 index = end
             }
         }

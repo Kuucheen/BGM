@@ -17,7 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -88,9 +91,13 @@ private fun IssueConversation(issue: IssueDetails, model: IssueModel, listState:
     // A stored version of the page is replaced by the current one, so the linked comment has to wait for that.
     val isFresh = (state as? LoadState.Loaded)?.refreshing == false
     LaunchedEffect(isFresh) { if (isFresh) model.showLinkedComment() }
+    // Only once, so that people who come back from another screen find the page where they left it.
+    var scrolledTo by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(linkedEntry) {
         val position = lines.indexOfFirst { it.key == linkedEntry }
-        if (position >= 0) listState.scrollToItem(ITEMS_ABOVE_TIMELINE + position)
+        if (position < 0 || linkedEntry == scrolledTo) return@LaunchedEffect
+        scrolledTo = linkedEntry
+        listState.scrollToItem(ITEMS_ABOVE_TIMELINE + position)
     }
     LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(bottom = 16.dp)) {
         item(key = "header") { IssueHeader(issue) }

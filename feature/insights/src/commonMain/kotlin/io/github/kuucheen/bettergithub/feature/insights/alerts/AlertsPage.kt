@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -13,7 +14,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.kuucheen.bettergithub.feature.insights.advisories.SeverityLabel
 import io.github.kuucheen.bettergithub.core.common.relativeTime
 import io.github.kuucheen.bettergithub.core.designsystem.ActionListItem
 import io.github.kuucheen.bettergithub.core.designsystem.ActionMenu
@@ -31,6 +31,7 @@ import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.ui.PagedList
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
+import io.github.kuucheen.bettergithub.feature.insights.advisories.SeverityLabel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -47,6 +48,8 @@ internal fun AlertsPage(repo: RepoId, kind: AlertKind, onOpen: (Int) -> Unit, mo
     val canAdminister = rememberRepoHeader(repo)?.canAdminister == true
     val unavailable = state.error?.takeIf { state.items.isEmpty() }?.unavailable()
     ShowMessages(model)
+    // The user may come back from the settings, where the alerts can be turned on.
+    LaunchedEffect(Unit) { if (unavailable != null) model.alerts.refresh() }
     if (unavailable != null) return UnavailableAlerts(repo, kind, unavailable, canAdminister)
     Column {
         SegmentedControl(

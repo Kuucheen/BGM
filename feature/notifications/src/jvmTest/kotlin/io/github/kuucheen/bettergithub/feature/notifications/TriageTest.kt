@@ -68,6 +68,17 @@ class TriageTest {
     }
 
     @Test
+    fun switchingAccountsDoesNotChangeWhoseNotificationsAreMeant() = runTest {
+        val gitHub = FakeGitHub(StandardTestDispatcher(testScheduler), listOf(mona, hubot))
+        val triage = Triage(gitHub.accounts, gitHub.client, platform = null, scope = backgroundScope)
+        gitHub.status = HttpStatusCode.NoContent
+        triage.perform(TriageStep(TriageAction.Done, listOf(one)))
+        gitHub.accounts.switchTo(hubot.id)
+        advanceTimeBy(1.hours)
+        assertEquals(listOf<String?>("token:${mona.id}"), gitHub.tokens)
+    }
+
+    @Test
     fun failuresBringNotificationsBack() = triageTest { gitHub, triage ->
         gitHub.status = HttpStatusCode.Forbidden
         triage.perform(TriageStep(TriageAction.Done, listOf(one, two)))

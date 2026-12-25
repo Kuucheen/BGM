@@ -124,6 +124,8 @@ class ReviewRequests(private val repo: RepoId, private val number: Int, private 
         val range = thread.range ?: throw GitHubException.Validation("This suggestion is outdated.")
         val headRepo = head.repo ?: throw GitHubException.NotFound("The repository of this branch no longer exists.")
         val content = github.getText("/repos/$headRepo/contents/${thread.path.encodePath()}", "ref" to head.sha)
+        // Whatever couldn't be read as UTF-8 would be destroyed by writing it back.
+        if ('\uFFFD' in content) throw GitHubException.Validation("This file isn't stored as UTF-8. Commit the suggestion on github.com.")
         val changed = applySuggestion(content, range.startLine..range.endLine, suggestion)
             ?: throw GitHubException.Validation("The lines of this suggestion no longer exist.")
         github.mutate(

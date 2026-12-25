@@ -16,6 +16,9 @@ private class ShellReader(private val scanner: Scanner) {
     private var isCommand = true
     private var previousWord = ""
 
+    /** How many commands contain the current one: `$(foo $(bar))`. */
+    private var nesting = 0
+
     /** Reads until the end, or up to the parenthesis or backtick [closing]. */
     fun readCommands(closing: Char? = null): Unit = with(scanner) {
         var depth = 0
@@ -97,9 +100,12 @@ private class ShellReader(private val scanner: Scanner) {
             '\'' -> readQuotes(char)
             '(' -> {
                 pos++
+                if (nesting >= MAX_NESTING) return
                 val wasCommand = isCommand
                 isCommand = true
+                nesting++
                 readCommands(closing = ')')
+                nesting--
                 isCommand = wasCommand
                 if (!isAtEnd) pos++
             }
@@ -160,6 +166,7 @@ private class ShellReader(private val scanner: Scanner) {
     }
 
     private companion object {
+        const val MAX_NESTING = 24
         val keywords = setOf(
             "if", "then", "else", "elif", "fi", "for", "while", "until", "do", "done", "case", "esac", "select", "function", "time", "!",
             "export", "local", "declare", "typeset", "readonly", "return", "[[", "]]",
@@ -257,7 +264,7 @@ private fun Scanner.readDockerArguments(lineEnd: Int) {
         val char = peek()
         when {
             char == '"' || char == '\'' -> {
-                val close = indexOf(char, pos + 1)
+                val close = indexOf(char, pos + 1, lineEnd)
                 if (close < lineEnd) takeTo(close + 1, TokenType.String) else pos++
             }
             char == '\\' -> pos += 2
@@ -321,7 +328,7 @@ private fun Scanner.readMakeLine(lineEnd: Int) {
                 }
                 return takeTo(lineEnd, null)
             }
-            char == '=' || char in ":+?!" && indexOf('=') - pos in 1..2 -> {
+            char == '=' || char in ":+?!" && (peek(1) == '=' || peek(2) == '=') -> {
                 takeTo(indexOf('=') + 1, Keyword)
                 while (pos < lineEnd) if (charAt(pos) == '#') takeTo(lineEnd, TokenType.Comment) else pos++
             }
@@ -364,7 +371,7 @@ internal val VimGrammar = codeGrammar {
 
 /** A quote starts a comment at the start of a line, or if there is no second one. */
 private fun CodeLexer.readVimComment(): Boolean = with(scanner) {
-    if (peek() != '"' || !isFirstInLine() && indexOf('"', pos + 1) < lineEnd()) return false
+    if (peek() != '"' || !isFirstInLine() && nearLineEnd().let { indexOf('"', pos + 1, it) < it }) return false
     takeTo(lineEnd(), TokenType.Comment)
     true
 }

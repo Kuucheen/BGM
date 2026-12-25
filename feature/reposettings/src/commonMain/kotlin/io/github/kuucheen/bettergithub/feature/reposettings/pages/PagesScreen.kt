@@ -69,7 +69,16 @@ private fun NewSite(repo: RepoId, model: PagesModel) {
         icon = Octicons.Browser24,
     ) { Button("Deploy from a branch", { picking = true }, variant = ButtonVariant.Primary, loading = PagesModel.CREATE in running) }
     SettingsCard { row { ActionListItem("Use GitHub Actions instead", icon = Octicons.Play16, onClick = { model.create(null) }) } }
-    if (picking) BranchPicker(repo, "Branch of the site", null, { model.create(PagesSource(it)) }, { picking = false })
+    var branch by rememberSaveable { mutableStateOf<String?>(null) }
+    if (picking) BranchPicker(repo, "Branch of the site", null, { branch = it }, { picking = false })
+    branch?.let {
+        ConfirmDialog(
+            "Publish $it",
+            "The files in this branch will be published as a website. Usually everyone on the internet can see it, even if the repository is " +
+                "private.",
+            "Publish", { model.create(PagesSource(it)) }, { branch = null },
+        )
+    }
 }
 
 @Composable
@@ -123,6 +132,7 @@ private fun SourceCard(repo: RepoId, site: PagesSite, model: PagesModel) {
 private fun DomainCard(site: PagesSite, model: PagesModel) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
+    var allowingHttp by rememberSaveable { mutableStateOf(false) }
     SettingsCard("Custom domain", "Custom domains allow you to serve your site from a domain other than github.io.") {
         row { ValueRow("Domain", site.cname, { editing = true }, description = site.httpsCertificate?.description?.ifEmpty { null }) }
         if (site.cname != null) row {
@@ -132,7 +142,7 @@ private fun DomainCard(site: PagesSite, model: PagesModel) {
         }
         row {
             SwitchRow(
-                "Enforce HTTPS", site.httpsEnforced, { model.setHttps(site, it) },
+                "Enforce HTTPS", site.httpsEnforced, { if (it) model.setHttps(site, true) else allowingHttp = true },
                 description = when {
                     site.cname == null -> "Required for your site because it uses the default domain."
                     site.httpsCertificate?.state !in readyCertificates -> "Unavailable until the certificate for your domain is issued."
@@ -147,6 +157,12 @@ private fun DomainCard(site: PagesSite, model: PagesModel) {
             "Custom domain", "Domain", "Save", { model.setDomain(site, it) }, { editing = false }, site.cname.orEmpty(),
             placeholder = "www.example.com",
             hint = "Point its DNS records to GitHub Pages first.", isValid = { "." in it && "/" !in it && " " !in it },
+        )
+    }
+    if (allowingHttp) {
+        ConfirmDialog(
+            "Allow HTTP", "Anyone between your site and its visitors could then read or change what is sent.", "Allow HTTP",
+            { model.setHttps(site, false) }, { allowingHttp = false }, danger = true,
         )
     }
     if (removing) {

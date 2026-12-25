@@ -34,6 +34,7 @@ import io.github.kuucheen.bettergithub.core.common.formatShort
 import io.github.kuucheen.bettergithub.core.common.relativeTime
 import io.github.kuucheen.bettergithub.core.designsystem.Banner
 import io.github.kuucheen.bettergithub.core.designsystem.BannerVariant
+import io.github.kuucheen.bettergithub.core.designsystem.Button
 import io.github.kuucheen.bettergithub.core.designsystem.Divider
 import io.github.kuucheen.bettergithub.core.designsystem.Octicon
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerShape
@@ -77,18 +78,23 @@ fun StepList(
         item(key = "header") {
             Column {
                 JobHeader(repo, job, run)
-                log.problem?.let { Banner(it, Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), BannerVariant.Warning) }
+                log.problem?.let { problem ->
+                    Banner(
+                        problem, Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), BannerVariant.Warning,
+                        action = { Button("Try again", { model.loadLog(job) }) },
+                    )
+                }
                 Divider()
             }
         }
-        job.steps.forEach { step ->
+        job.steps.forEachIndexed { position, step ->
             val isOpen = step.number in model.openSteps
-            stickyHeader(key = "step:${step.number}", contentType = "step") { StepRow(step, isOpen) { model.toggle(step) } }
-            if (!isOpen) return@forEach
+            stickyHeader(key = "step:$position", contentType = "step") { StepRow(step, isOpen) { model.toggle(step) } }
+            if (!isOpen) return@forEachIndexed
             val output = log.steps[step.number]
             if (output == null) {
                 val isLoading = "log" in running || "step:${step.number}" in running
-                item(key = "note:${step.number}", contentType = "note") { StepNote(step, log, isLoading) }
+                item(key = "note:$position", contentType = "note") { StepNote(step, log, isLoading) }
             } else {
                 val visible = output.visible
                 items(visible.size, contentType = { "line" }) { index ->

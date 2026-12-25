@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +34,8 @@ import kotlin.math.roundToInt
 @Composable
 internal fun PollCard(poll: PollUi, isVoting: Boolean, onVote: (PollOptionUi) -> Unit, modifier: Modifier = Modifier) {
     var showsResults by remember { mutableStateOf(false) }
-    var chosen by remember { mutableStateOf<PollOptionUi?>(null) }
+    var chosenId by rememberSaveable { mutableStateOf<String?>(null) }
+    val chosen = poll.options.firstOrNull { it.id == chosenId }
     val mayVote = poll.canVote && !poll.hasVoted
     BorderBox(modifier) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
@@ -45,7 +47,7 @@ internal fun PollCard(poll: PollUi, isVoting: Boolean, onVote: (PollOptionUi) ->
                     poll.options.forEach { option ->
                         Row(
                             Modifier.fillMaxWidth()
-                                .selectable(option == chosen, role = Role.RadioButton) { chosen = option }
+                                .selectable(option == chosen, role = Role.RadioButton) { chosenId = option.id }
                                 .heightIn(min = 44.dp),
                             Arrangement.spacedBy(10.dp),
                             Alignment.CenterVertically,

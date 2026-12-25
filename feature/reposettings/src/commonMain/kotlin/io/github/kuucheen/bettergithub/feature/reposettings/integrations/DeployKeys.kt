@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kuucheen.bettergithub.core.common.relativeTime
 import io.github.kuucheen.bettergithub.core.designsystem.ActionListItem
 import io.github.kuucheen.bettergithub.core.designsystem.Blankslate
@@ -47,15 +48,18 @@ data class DeployKey(
     val addedBy: String? = null,
 )
 
+private const val ADD = "add"
+
 class DeployKeysModel(repo: RepoId, private val github: GitHubClient) : SettingsModel() {
     private val path = "/repos/$repo/keys"
 
     val keys: Pager<DeployKey> = pager(DeployKey::id) { github.getPage(path, it) }
 
-    fun add(title: String, key: String, canWrite: Boolean) {
-        action {
+    fun add(title: String, key: String, canWrite: Boolean, onAdded: () -> Unit) {
+        action(ADD) {
             val added = github.post<DeployKey>(path, jsonBody("title" to title, "key" to key, "read_only" to !canWrite))
             keys.update { listOf(added) + it }
+            onAdded()
         }
     }
 
@@ -68,6 +72,7 @@ class DeployKeysModel(repo: RepoId, private val github: GitHubClient) : Settings
 
 @Composable
 fun DeployKeysScreen(repo: RepoId, model: DeployKeysModel = koinViewModel { parametersOf(repo) }) {
+    val running by model.running.collectAsStateWithLifecycle()
     var adding by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<DeployKey?>(null) }
     SettingsPage(
@@ -86,7 +91,7 @@ fun DeployKeysScreen(repo: RepoId, model: DeployKeysModel = koinViewModel { para
             },
         ) { key -> KeyRow(key) { deleting = key } }
     }
-    if (adding) AddKeyDialog(model::add) { adding = false }
+    if (adding) AddKeyDialog(ADD in running, { title, key, canWrite -> model.add(title, key, canWrite) { adding = false } }) { adding = false }
     deleting?.let { key ->
         ConfirmDialog(
             "Delete ${key.title}",
@@ -112,7 +117,7 @@ private fun KeyRow(key: DeployKey, onDelete: () -> Unit) {
 }
 
 @Composable
-private fun AddKeyDialog(onAdd: (title: String, key: String, canWrite: Boolean) -> Unit, onDismiss: () -> Unit) {
+private fun AddKeyDialog(saving: Boolean, onAdd: (title: String, key: String, canWrite: Boolean) -> Unit, onDismiss: () -> Unit) {
     var title by rememberSaveable { mutableStateOf("") }
     var key by rememberSaveable { mutableStateOf("") }
     var canWrite by rememberSaveable { mutableStateOf(false) }
@@ -123,12 +128,10 @@ private fun AddKeyDialog(onAdd: (title: String, key: String, canWrite: Boolean) 
             Button("Cancel", onDismiss)
             Button(
                 "Add key",
-                {
-                    onDismiss()
-                    onAdd(title.trim(), key.trim(), canWrite)
-                },
+                { onAdd(title.trim(), key.trim(), canWrite) },
                 variant = ButtonVariant.Primary,
                 enabled = title.isNotBlank() && isPublicKey(key.trim()),
+                loading = saving,
             )
         },
     ) {

@@ -45,6 +45,7 @@ fun RepoFilterPanel(
         if (search.isNotEmpty()) delay(300.milliseconds)
         try {
             choices = source.choices(filter, search)
+            error = null
         } catch (e: GitHubException) {
             error = e.message
             choices = emptyList()

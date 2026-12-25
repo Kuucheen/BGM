@@ -59,12 +59,31 @@ data class IssueTimeline(val parts: List<TimelinePart>) {
         return IssueTimeline(parts.dropLast(1) + last.copy(entries = last.entries + entry))
     }
 
+    /**
+     * Adds what happened since the event at the cursor [after], the end of this timeline. That doesn't rely on GitHub's
+     * counts, which no longer match after something was deleted.
+     */
+    fun withNew(part: TimelinePart, after: String?): IssueTimeline {
+        val last = parts.lastOrNull() ?: return IssueTimeline(listOf(part))
+        val extended = last.copy(
+            entries = (last.entries + part.entries).distinctBy { it.id },
+            end = maxOf(last.end, part.end),
+            endCursor = if (last.endCursor == after) part.endCursor ?: after else last.endCursor,
+        )
+        return IssueTimeline(parts.dropLast(1) + extended)
+    }
+
     fun changeComment(id: String, change: (CommentUi) -> CommentUi?) =
         IssueTimeline(parts.map { it.copy(entries = it.entries.changeComment(id, change)) })
 
-    fun lines(): List<TimelineLine> = parts.flatMapIndexed { index, part ->
-        val next = parts.getOrNull(index + 1)
-        part.entries.grouped().map(TimelineLine::Entry) + listOfNotNull(next?.let { TimelineLine.Gap(it.start - part.end, part.endCursor) })
+    fun lines(): List<TimelineLine> {
+        // Parts can overlap when something was deleted between loading them.
+        val seen = mutableSetOf<String>()
+        return parts.flatMapIndexed { index, part ->
+            val next = parts.getOrNull(index + 1)
+            val gap = next?.let { TimelineLine.Gap(it.start - part.end, part.endCursor) }
+            part.entries.filter { seen.add(it.id) }.grouped().map(TimelineLine::Entry) + listOfNotNull(gap)
+        }
     }
 
     companion object {

@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -108,9 +109,12 @@ private fun ConversationList(
     }
     val linkedEntry = rememberLinkedEntry(linkedCommentId, models)
     LoadMoreEffect(list, models.pull.timeline)
+    // Only once, so that people who come back from another tab or screen find the page where they left it.
     LaunchedEffect(linkedEntry) {
         val position = entries.indexOfFirst { it.id == linkedEntry }
-        if (position >= 0) list.scrollToItem(ITEMS_ABOVE_TIMELINE + position)
+        if (position < 0 || models.pull.scrolledTo == linkedEntry) return@LaunchedEffect
+        models.pull.scrolledTo = linkedEntry
+        list.scrollToItem(ITEMS_ABOVE_TIMELINE + position)
     }
     val showMergeBox: () -> Unit = {
         scope.launch { list.scrollToEnd() }
@@ -186,7 +190,7 @@ private fun ReviewDetails(
 ) {
     val status by models.merge.status.state.collectAsStateWithLifecycle()
     val merge = status.valueOrNull
-    var dismissing by remember { mutableStateOf(false) }
+    var dismissing by rememberSaveable { mutableStateOf(false) }
     threads.forEach { thread ->
         val openDiff = if (thread.range != null || thread.isOnFile) ({ onOpenThread(thread) }) else null
         ThreadCard(thread, context, Modifier.padding(vertical = 6.dp), showExcerpt = true, onOpenDiff = openDiff)
@@ -200,7 +204,7 @@ private fun ReviewDetails(
 
 @Composable
 private fun DismissReviewDialog(onConfirm: (message: String) -> Unit, onDismiss: () -> Unit) {
-    var reason by remember { mutableStateOf("") }
+    var reason by rememberSaveable { mutableStateOf("") }
     PrimerDialog(
         title = "Dismiss review",
         onDismiss = onDismiss,

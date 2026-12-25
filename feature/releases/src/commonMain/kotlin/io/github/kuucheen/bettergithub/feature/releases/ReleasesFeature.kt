@@ -22,12 +22,13 @@ import org.koin.dsl.module
 /** Releases, tags, packages and deployments. */
 val releasesFeature = Feature(
     module = module {
-        viewModel { parameters -> ReleasesModel(parameters.get(), get()) }
-        viewModel { parameters -> ReleaseModel(parameters[0], parameters[1], get(), get()) }
-        viewModel { parameters -> EditReleaseModel(parameters[0], parameters[1], get()) }
-        viewModel { parameters -> TagsModel(parameters.get(), get(), get()) }
-        viewModel { parameters -> PackagesModel(parameters[0], parameters[1], get()) }
-        viewModel { parameters -> PackageModel(parameters[0], parameters[1], parameters[2], get(), get()) }
+        single { ReleaseChanges() }
+        viewModel { parameters -> ReleasesModel(parameters.get(), get(), get()) }
+        viewModel { parameters -> ReleaseModel(parameters[0], parameters[1], get(), get(), get()) }
+        viewModel { parameters -> EditReleaseModel(parameters[0], parameters[1], get(), get()) }
+        viewModel { parameters -> TagsModel(parameters.get(), get(), get(), get()) }
+        viewModel { parameters -> PackagesModel(parameters[0], parameters[1], get(), get()) }
+        viewModel { parameters -> PackageModel(parameters[0], parameters[1], parameters[2], get(), get(), get()) }
         viewModel { parameters -> DeploymentsModel(parameters.get(), get()) }
     },
     entries = {

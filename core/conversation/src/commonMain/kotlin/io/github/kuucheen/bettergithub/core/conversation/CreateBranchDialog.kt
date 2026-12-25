@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.conversation.graphql.RepoBranchesQuery
@@ -34,7 +35,7 @@ fun CreateBranchDialog(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var name by remember { mutableStateOf(branchName(issueNumber, issueTitle)) }
+    var name by rememberSaveable { mutableStateOf(branchName(issueNumber, issueTitle)) }
     var chosen by remember { mutableStateOf<BranchStart?>(null) }
     var choosing by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -64,7 +65,7 @@ fun CreateBranchDialog(
     }
     PrimerDialog(
         title = "Create a branch for this issue",
-        onDismiss = onDismiss,
+        onDismiss = { if (!saving) onDismiss() },
         buttons = {
             Button("Cancel", onDismiss, enabled = !saving)
             Button("Create branch", create, variant = ButtonVariant.Primary, enabled = start != null && name.isNotBlank(), loading = saving)
@@ -74,7 +75,7 @@ fun CreateBranchDialog(
             FormField("Branch name", error = error ?: branches.error) { TextInput(name, { name = it }, monospace = true) }
             FormField("Branch source") {
                 Button(
-                    text = start?.name ?: "Loading…",
+                    text = start?.name ?: if (branches.loading) "Loading…" else "No branches",
                     onClick = { choosing = true },
                     leadingIcon = Octicons.GitBranch16,
                     trailingIcon = Octicons.TriangleDown16,

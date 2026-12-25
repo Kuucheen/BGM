@@ -9,7 +9,7 @@ import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.feature.code.graphql.BranchDetailsQuery
 import io.github.kuucheen.bettergithub.feature.code.graphql.BranchesQuery
-import io.github.kuucheen.bettergithub.feature.code.graphql.DeleteBranchMutation
+import io.github.kuucheen.bettergithub.feature.code.graphql.DeleteBranchAtMutation
 import io.github.kuucheen.bettergithub.feature.code.shared.BatchLoader
 import io.github.kuucheen.bettergithub.feature.code.shared.Location
 import io.github.kuucheen.bettergithub.feature.code.shared.createBranch
@@ -90,20 +90,25 @@ class BranchesModel(private val repo: RepoId, private val github: GitHubClient) 
 
     fun delete(branch: Branch) {
         change(branch) { it.copy(isDeleted = true) }
-        action("change:${branch.name}", onError = { change(branch) { it.copy(isDeleted = false) } }) {
-            github.mutate(DeleteBranchMutation(branch.id))
+        action("change:${branch.id}", onError = { change(branch) { it.copy(isDeleted = false) } }) {
+            val repositoryId = list.state.value.valueOrNull?.repositoryId ?: return@action
+            // Deleted only as it is on screen, so that commits somebody pushed since then aren't lost.
+            github.mutate(DeleteBranchAtMutation(repositoryId, "refs/heads/${branch.name}", branch.sha))
         }
     }
 
-    fun restore(branch: Branch) = action("change:${branch.name}") {
+    fun restore(branch: Branch) = action("change:${branch.id}") {
         val repositoryId = list.state.value.valueOrNull?.repositoryId ?: return@action
         val id = github.createBranch(repositoryId, branch.name, branch.sha)
         change(branch) { it.copy(id = id, isDeleted = false) }
     }
 
     fun rename(branch: Branch, name: String) {
+        if (list.state.value.valueOrNull?.branches.orEmpty().any { it.name == name && !it.isDeleted }) {
+            return showMessage("There already is a branch named $name")
+        }
         change(branch) { it.copy(name = name) }
-        action("change:${branch.name}", onError = { list.update { it.renamed(name, branch.name) } }) {
+        action("change:${branch.id}", onError = { change(branch) { it.copy(name = branch.name) } }) {
             github.post<Unit>("repos/$repo/branches/${branch.name.encodeSegment()}/rename", buildJsonObject { put("new_name", name) })
             list.reload()
         }
@@ -120,8 +125,5 @@ class BranchesModel(private val repo: RepoId, private val github: GitHubClient) 
     }
 
     private fun change(branch: Branch, change: (Branch) -> Branch) =
-        list.update { list -> list.copy(branches = list.branches.map { if (it.name == branch.name) change(it) else it }) }
-
-    private fun BranchList.renamed(from: String, to: String) =
-        copy(branches = branches.map { if (it.name == from) it.copy(name = to) else it })
+        list.update { list -> list.copy(branches = list.branches.map { if (it.id == branch.id) change(it) else it }) }
 }

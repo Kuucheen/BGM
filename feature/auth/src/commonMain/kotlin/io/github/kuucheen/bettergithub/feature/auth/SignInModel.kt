@@ -46,13 +46,16 @@ internal class SignInModel(
     private val tokens: TokenCheck,
     private val accounts: AccountManager,
 ) : ScreenModel() {
-    private val _state = MutableStateFlow(SignInState(oauth.clientId))
+    // Whoever signs in again because a token expired is on the same server as before.
+    private val _state = MutableStateFlow(accounts.current().host.let { SignInState(clientIdOn(it), it) })
     val state: StateFlow<SignInState> = _state.asStateFlow()
 
     private var job: Job? = null
 
     /** A checked token that waits for the user to accept its limits. */
     private var pendingToken: String? = null
+
+    private fun clientIdOn(host: GitHubHost) = if (host == GitHubHost.GitHubCom) oauth.clientId else ""
 
     fun open(step: SignInStep) {
         job?.cancel()
@@ -62,12 +65,15 @@ internal class SignInModel(
 
     fun back() = open(SignInStep.Start)
 
-    fun useGitHubCom() = _state.update { it.copy(host = GitHubHost.GitHubCom, clientId = oauth.clientId, error = null) }
+    fun useGitHubCom() {
+        job?.cancel()
+        _state.update { it.copy(host = GitHubHost.GitHubCom, clientId = oauth.clientId, busy = false, error = null) }
+    }
 
     fun useServer(address: String, clientId: String) = attempt {
         val host = servers.find(address)
-        if (host == GitHubHost.GitHubCom) useGitHubCom() else _state.update { it.copy(host = host, clientId = clientId.trim()) }
-        _state.update { it.copy(step = SignInStep.Start) }
+        val app = if (host == GitHubHost.GitHubCom) oauth.clientId else clientId.trim()
+        _state.update { it.copy(host = host, clientId = app, step = SignInStep.Start) }
     }
 
     /** Shows a code to enter in the browser, then waits until that is done. */
@@ -80,7 +86,7 @@ internal class SignInModel(
             is DeviceFlowResult.Granted -> {
                 _state.update { it.copy(busy = true) }
                 try {
-                    review(result.token)
+                    review(host, result.token)
                 } catch (e: GitHubException) {
                     _state.update { it.copy(step = SignInStep.Device(code, e.message)) }
                 }
@@ -91,25 +97,25 @@ internal class SignInModel(
     fun signInWithToken(token: String) = attempt {
         val trimmed = token.trim()
         tokenProblem(trimmed)?.let { throw GitHubException.Validation(it) }
-        review(trimmed)
+        review(_state.value.host, trimmed)
     }
 
     /** Signs in although the token can't do everything. */
-    fun acceptLimits() = attempt { pendingToken?.let { signIn(it) } }
+    fun acceptLimits() = attempt { pendingToken?.let { signIn(_state.value.host, it) } }
 
-    private suspend fun review(token: String) {
-        val host = _state.value.host
+    /** [host] is the one the token came from or was meant for. It must not be sent to any other. */
+    private suspend fun review(host: GitHubHost, token: String) {
         val owner = tokens.check(host, token)
         if (owner.scopes != null && host.missingScopes(owner.scopes).isEmpty()) {
-            signIn(token)
+            signIn(host, token)
         } else {
             pendingToken = token
             _state.update { it.copy(step = SignInStep.Review(owner)) }
         }
     }
 
-    private suspend fun signIn(token: String) {
-        accounts.signIn(_state.value.host, token)
+    private suspend fun signIn(host: GitHubHost, token: String) {
+        accounts.signIn(host, token)
         pendingToken = null
         _state.update { it.copy(finished = true) }
     }

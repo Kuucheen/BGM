@@ -30,7 +30,9 @@ data class GistDraft(
     /** Names of files on GitHub that the user removed. */
     val removed: Set<String> = emptySet(),
 ) {
-    val isChanged get() = description != savedDescription || removed.isNotEmpty() || files.any { it.isChanged && (it.name.isNotEmpty() || it.content.isNotEmpty()) }
+    val isChanged
+        get() = description != savedDescription || removed.isNotEmpty() ||
+            files.any { it.isChanged && (it.name.isNotEmpty() || it.content.isNotEmpty()) }
 
     fun withNewFile() = copy(files = files + DraftFile(key = (files.maxOfOrNull { it.key } ?: 0) + 1))
 
@@ -42,10 +44,17 @@ data class GistDraft(
     fun problemWith(file: DraftFile): String? = when {
         file.name.isBlank() -> "Filename can't be empty"
         '/' in file.name -> "Filename can't contain slashes"
-        files.any { it.key != file.key && it.name.trim() == file.name.trim() } -> "Filename has already been taken"
+        isTaken(file.name.trim(), file) -> "Filename has already been taken"
         file.isText && file.content.isBlank() -> "Contents can't be empty"
         else -> null
     }
+
+    /**
+     * GitHub finds files by their old names, so a name is only free again after saving. Otherwise a file could end up in the
+     * place of another one, whose contents would be lost.
+     */
+    private fun isTaken(name: String, file: DraftFile): Boolean =
+        files.any { it.key != file.key && (it.name.trim() == name || it.savedName == name) } || (!file.isNew && name in removed)
 
     val isValid get() = files.isNotEmpty() && files.all { problemWith(it) == null }
 

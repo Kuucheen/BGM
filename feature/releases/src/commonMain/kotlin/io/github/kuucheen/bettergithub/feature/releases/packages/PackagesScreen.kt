@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
 import io.github.kuucheen.bettergithub.core.common.plural
 import io.github.kuucheen.bettergithub.core.common.relativeTime
 import io.github.kuucheen.bettergithub.core.designsystem.ActionListItem
@@ -39,24 +40,49 @@ import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
+import io.github.kuucheen.bettergithub.feature.releases.ReleaseChanges
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 private const val PER_TYPE = 100
+private const val MOST_PER_TYPE = 1_000
 
 /** The packages of an account, or only those that belong to its repository [repo]. */
-class PackagesModel(private val login: String, private val repo: String?, private val github: GitHubClient) : ScreenModel() {
+class PackagesModel(
+    private val login: String,
+    private val repo: String?,
+    private val github: GitHubClient,
+    changes: ReleaseChanges,
+) : ScreenModel() {
     /** GitHub only lists one type at a time. */
     val packages: Loader<List<PackageInfo>> = freshLoader {
         val owner = github.packageOwner(login)
         coroutineScope {
             PackageType.entries.map { type ->
-                async { github.getPage<PackageInfo>("${owner.path}/packages", null, "package_type" to type.key, perPage = PER_TYPE).items }
+                async { github.allPackages(owner, type) }
             }.awaitAll()
-        }.flatten().filter { repo == null || it.repository?.name.equals(repo, ignoreCase = true) }.sortedByDescending { it.updatedAt }
+            // Docker images that moved to the container registry are listed as both.
+        }.flatten().distinctBy { it.id }.filter { repo == null || it.repository?.name.equals(repo, ignoreCase = true) }.sortedByDescending { it.updatedAt }
+    }
+
+    init {
+        changes.of(login).onEach { packages.refresh() }.launchIn(viewModelScope)
+    }
+
+    private suspend fun GitHubClient.allPackages(owner: PackageOwner, type: PackageType): List<PackageInfo> {
+        val found = mutableListOf<PackageInfo>()
+        var cursor: String? = null
+        do {
+            val page = getPage<PackageInfo>("${owner.path}/packages", cursor, "package_type" to type.key, perPage = PER_TYPE)
+            found += page.items
+            cursor = page.nextCursor
+        } while (cursor != null && found.size < MOST_PER_TYPE)
+        return found
     }
 }
 

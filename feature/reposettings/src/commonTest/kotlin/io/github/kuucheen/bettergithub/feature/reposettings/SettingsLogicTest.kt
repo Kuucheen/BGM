@@ -7,6 +7,7 @@ import io.github.kuucheen.bettergithub.feature.reposettings.integrations.Propert
 import io.github.kuucheen.bettergithub.feature.reposettings.integrations.isPublicKey
 import io.github.kuucheen.bettergithub.feature.reposettings.integrations.mergeProperties
 import io.github.kuucheen.bettergithub.feature.reposettings.pages.PagesModel
+import io.github.kuucheen.bettergithub.feature.reposettings.secrets.EntryDraft
 import io.github.kuucheen.bettergithub.feature.reposettings.secrets.SecretStore
 import io.github.kuucheen.bettergithub.feature.reposettings.secrets.SecretsModel
 import io.github.kuucheen.bettergithub.feature.reposettings.secrets.nameProblem
@@ -29,12 +30,25 @@ class SettingsLogicTest : ModelTest() {
         LibsodiumInitializer.initialize()
         val key = Base64.encode(Box.keypair().publicKey.toByteArray())
         val fake = FakeGitHub(scheduler, mapOf("/repos/octo/hello/dependabot/secrets/public-key" to """{"key_id":"9","key":"$key"}"""))
-        SecretsModel(repo, SecretStore.Dependabot, fake.client).saveSecret("TOKEN", "hunter2")
+        SecretsModel(repo, SecretStore.Dependabot, fake.client).save(EntryDraft(null, "TOKEN", "hunter2"))
         advanceUntilIdle()
         val change = fake.changes.single()
         assertEquals("PUT" to "/repos/octo/hello/dependabot/secrets/TOKEN", change.method to change.path)
         assertEquals(setOf("encrypted_value", "key_id"), change.body?.jsonObject?.keys)
         assertFalse("hunter2" in change.toString())
+    }
+
+    @Test
+    fun anExistingSecretIsNotReplacedByANewOne() = runTest(scheduler) {
+        val fake = FakeGitHub(scheduler, mapOf("/repos/octo/hello/dependabot/secrets/TOKEN" to """{"name":"TOKEN"}"""))
+        val model = SecretsModel(repo, SecretStore.Dependabot, fake.client)
+        val draft = EntryDraft(null, "TOKEN", "hunter2")
+        model.edit(draft)
+        model.save(draft)
+        advanceUntilIdle()
+        assertTrue(fake.changes.isEmpty())
+        assertEquals(draft, model.draft.value)
+        assertFalse("hunter2" in draft.toString())
     }
 
     @Test

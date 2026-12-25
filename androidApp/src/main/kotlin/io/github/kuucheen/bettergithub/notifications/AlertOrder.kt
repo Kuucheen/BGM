@@ -86,6 +86,11 @@ internal class AlertActionWorker(context: Context, parameters: WorkerParameters)
 
     override suspend fun doWork(): Result {
         val order = Json.decodeFromString<AlertOrder>(inputData.getString(ORDER) ?: return Result.failure())
+        if (order.action == AlertAction.Reply && runAttemptCount > 0) {
+            // Android stopped the first attempt, and nobody knows whether the comment had already arrived.
+            notifications.showNotSent(order)
+            return Result.failure()
+        }
         return try {
             when (order.action) {
                 AlertAction.Done -> actions.markDone(order.accountId, order.threadId)

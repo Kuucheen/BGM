@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +64,10 @@ internal class TableActions(
 private val TitleWidth = 196.dp
 private val RowHeight = 56.dp
 
+/** A height that has room for the same lines when the user chose a larger font. */
+@Composable
+private fun Dp.forText(): Dp = this * LocalDensity.current.fontScale.coerceAtLeast(1f)
+
 private val ProjectField.columnWidth: Dp
     get() = when (type) {
         FieldType.NUMBER -> 96.dp
@@ -102,7 +107,7 @@ internal fun Table(content: ViewContent, viewId: String, sort: List<SortKey>, ac
 private fun HeaderRow(fields: List<ProjectField>, scroll: ScrollState, sort: List<SortKey>, actions: TableActions) {
     val colors = PrimerTheme.colors
     Column(Modifier.background(colors.background.muted)) {
-        Row(Modifier.height(44.dp)) {
+        Row(Modifier.height(44.dp.forText())) {
             HeaderCell("Title", null, Modifier.width(TitleWidth))
             VerticalLine()
             Row(Modifier.weight(1f).horizontalScroll(scroll)) {
@@ -162,7 +167,7 @@ private fun HeaderCell(title: String, sort: SortKey?, modifier: Modifier) {
 private fun ItemRow(item: ProjectItem, fields: List<ProjectField>, scroll: ScrollState, actions: TableActions) {
     val colors = PrimerTheme.colors
     Column {
-        Row(Modifier.height(RowHeight)) {
+        Row(Modifier.height(RowHeight.forText())) {
             Row(
                 Modifier.width(TitleWidth).fillMaxHeight().clickable { actions.onOpen(item) }.padding(horizontal = 12.dp),
                 Arrangement.spacedBy(8.dp),

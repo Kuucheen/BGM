@@ -15,7 +15,7 @@ import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DangerousChangesTest : ModelTest() {
-    private val fake = FakeGitHub(scheduler)
+    private val fake = FakeGitHub(scheduler, mapOf("/repos/octo/hello" to """{"name":"world-2"}"""))
 
     // Created when the test runs, because the main thread does not exist before.
     private val model by lazy { GeneralModel(repo, fake.client) }
@@ -53,11 +53,12 @@ class DangerousChangesTest : ModelTest() {
         )
     }
 
+    /** GitHub may change the name that was asked for. */
     @Test
     fun followsARenamedRepository() = runTest(scheduler) {
         model.rename("world")
         advanceUntilIdle()
         assertEquals(Change("PATCH", "/repos/octo/hello", body("""{"name":"world"}""")), fake.changes.single())
-        assertEquals(RepoGone.Renamed(RepoId("octo", "world")), model.gone.value)
+        assertEquals(RepoGone.Renamed(RepoId("octo", "world-2")), model.gone.value)
     }
 }

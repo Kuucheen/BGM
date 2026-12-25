@@ -123,6 +123,14 @@ class WorkflowFileTest {
         assertNotNull(yaml["items"])
     }
 
+    /** Anybody can put such a file into a repository. */
+    @Test
+    fun survivesEndlessNesting() {
+        parseYaml("a: " + "[".repeat(50_000))
+        parseYaml((0 until 3_000).joinToString("\n") { " ".repeat(it) + "a:" })
+        parseYaml("a: " + "&x ".repeat(50_000))
+    }
+
     @Test
     fun checksAndCollectsValues() {
         val (version, level, _, count) = file.inputs!!

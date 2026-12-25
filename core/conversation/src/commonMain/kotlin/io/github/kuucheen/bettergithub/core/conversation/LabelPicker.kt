@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +45,7 @@ import org.koin.compose.koinInject
 @Composable
 fun LabelPicker(repo: RepoId, selected: List<LabelUi>, onApply: (List<LabelUi>) -> Unit, onDismiss: () -> Unit) {
     var repositoryId by remember(repo) { mutableStateOf<String?>(null) }
-    var newLabel by remember { mutableStateOf<String?>(null) }
+    var newLabel by rememberSaveable { mutableStateOf<String?>(null) }
     val search = rememberRemoteSearch(repo) { query ->
         val repository = query(RepoLabelsQuery(repo.owner, repo.name, query)).repository ?: throw GitHubException.NotFound()
         repositoryId = repository.id.takeIf { repository.viewerPermission.canWrite }
@@ -100,9 +101,9 @@ private val LABEL_COLORS = listOf(
 private fun CreateLabelDialog(repositoryId: String, initialName: String, onCreate: (LabelUi) -> Unit, onDismiss: () -> Unit) {
     val github = koinInject<GitHubClient>()
     val scope = rememberCoroutineScope()
-    var name by remember { mutableStateOf(initialName) }
-    var description by remember { mutableStateOf("") }
-    var color by remember { mutableStateOf(LABEL_COLORS.random()) }
+    var name by rememberSaveable { mutableStateOf(initialName) }
+    var description by rememberSaveable { mutableStateOf("") }
+    var color by rememberSaveable { mutableStateOf(LABEL_COLORS.random()) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val create: () -> Unit = {
@@ -119,7 +120,7 @@ private fun CreateLabelDialog(repositoryId: String, initialName: String, onCreat
     }
     PrimerDialog(
         title = "New label",
-        onDismiss = onDismiss,
+        onDismiss = { if (!saving) onDismiss() },
         buttons = {
             Button("Cancel", onDismiss, enabled = !saving)
             Button(

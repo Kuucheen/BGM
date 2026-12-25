@@ -42,16 +42,16 @@ private class MarkdownReader(private val scanner: Scanner) {
 
     private fun Scanner.readLine() {
         pos = skipBlanks()
+        while (peek() == '>') {
+            take(1, Tag)
+            pos = skipBlanks()
+        }
         val lineEnd = lineEnd()
         val headingLevel = countOf('#')
         when {
             startsWith("```") || startsWith("~~~") -> return readFence()
             headingLevel in 1..6 && (charAt(pos + headingLevel).isWhitespace() || pos + headingLevel == end) ->
                 return takeTo(lineEnd, TokenType.Heading)
-            peek() == '>' -> {
-                take(1, Tag)
-                return readLine()
-            }
             peek() in "-*_" && isRule(lineEnd) -> return takeTo(lineEnd, TokenType.Heading)
             peek() in "-*+" && peek(1) == ' ' -> take(1, TokenType.ListMarker)
             peek().isDigit() -> {
@@ -96,27 +96,27 @@ private class MarkdownReader(private val scanner: Scanner) {
         while (pos < lineEnd) {
             when (peek()) {
                 '\\' -> pos = (pos + 2).coerceAtMost(lineEnd)
-                '`' -> readCode(lineEnd)
-                '*', '_' -> readEmphasis(lineEnd)
-                '[' -> readLink(lineEnd)
-                '<' -> readHtml(lineEnd)
+                '`' -> readCode(nearLineEnd())
+                '*', '_' -> readEmphasis(nearLineEnd())
+                '[' -> readLink(nearLineEnd(), lineEnd)
+                '<' -> readHtml(nearLineEnd())
                 else -> pos++
             }
         }
     }
 
-    private fun Scanner.readCode(lineEnd: Int) {
+    private fun Scanner.readCode(limit: Int) {
         val mark = "`".repeat(countOf('`'))
-        val close = indexOf(mark, pos + mark.length)
-        if (close < lineEnd) takeTo(close + mark.length, Constant) else pos += mark.length
+        val close = indexOf(mark, pos + mark.length, limit)
+        if (close < limit) takeTo(close + mark.length, Constant) else pos += mark.length
     }
 
-    private fun Scanner.readEmphasis(lineEnd: Int) {
+    private fun Scanner.readEmphasis(limit: Int) {
         val count = countOf(peek()).coerceAtMost(3)
         val mark = peek().toString().repeat(count)
-        val close = indexOf(mark, pos + count)
+        val close = indexOf(mark, pos + count, limit)
         val isInWord = peek() == '_' && charAt(pos - 1).isLetterOrDigit()
-        if (close >= lineEnd || isInWord || peek(count).isWhitespace() || charAt(close - 1).isWhitespace()) {
+        if (close >= limit || isInWord || peek(count).isWhitespace() || charAt(close - 1).isWhitespace()) {
             pos += count
         } else {
             takeTo(close + count, if (count == 1) TokenType.Italic else TokenType.Bold)
@@ -124,14 +124,14 @@ private class MarkdownReader(private val scanner: Scanner) {
     }
 
     /** `[text](address)` and `[text]: address` */
-    private fun Scanner.readLink(lineEnd: Int) {
-        val close = indexOf(']')
+    private fun Scanner.readLink(limit: Int, lineEnd: Int) {
+        val close = indexOf(']', limit = limit)
         pos++
-        if (close >= lineEnd || charAt(close + 1) !in "(:[") return
+        if (close >= limit || charAt(close + 1) !in "(:[") return
         takeTo(close, TokenType.String)
         pos += 2
         when (text[close + 1]) {
-            '(' -> takeTo(indexOf(')').coerceAtMost(lineEnd), TokenType.Link)
+            '(' -> takeTo(indexOf(')', limit = lineEnd), TokenType.Link)
             ':' -> {
                 pos = skipBlanks()
                 takeTo(lineEnd, TokenType.Link)
@@ -139,21 +139,24 @@ private class MarkdownReader(private val scanner: Scanner) {
         }
     }
 
-    private fun Scanner.readHtml(lineEnd: Int) {
-        val close = if (startsWith("<!--")) indexOf("-->") + 3 else indexOf('>') + 1
+    private fun Scanner.readHtml(limit: Int) {
+        if (startsWith("<!--")) return embed(HtmlTagGrammar, indexOf("-->") + 3)
+        // Tags may go on in the next lines, but not for long.
+        val close = indexOf('>', limit = (pos + MAX_TAG_LENGTH).coerceAtMost(end)) + 1
         val isTag = peek(1).isLetter() || peek(1) == '/' || peek(1) == '!'
         val isAddress = startsWith("<http")
         when {
-            !isTag || close > end -> pos++
+            !isTag || charAt(close - 1) != '>' -> pos++
             isAddress -> {
                 pos++
-                takeTo((close - 1).coerceAtMost(lineEnd), TokenType.Link)
+                takeTo((close - 1).coerceAtMost(limit), TokenType.Link)
             }
             else -> embed(HtmlTagGrammar, close)
         }
     }
 
     private companion object {
+        const val MAX_TAG_LENGTH = 1_000
         val HtmlTagGrammar: Grammar = MarkupGrammar(attributes = Constant, coloredQuotes = false, embedsLanguages = false)
     }
 }
@@ -195,12 +198,12 @@ private fun Scanner.readLatexCommand() {
     }
     if (peek() == '[') {
         pos++
-        takeTo(indexOf(']').coerceAtMost(lineEnd()), Variable)
+        takeTo(indexOf(']', limit = lineEnd()), Variable)
         if (peek() == ']') pos++
     }
     if (peek() != '{') return
     pos++
-    takeTo(indexOf('}').coerceAtMost(lineEnd()), argumentType)
+    takeTo(indexOf('}', limit = lineEnd()), argumentType)
 }
 
 private val latexKeywords = setOf(

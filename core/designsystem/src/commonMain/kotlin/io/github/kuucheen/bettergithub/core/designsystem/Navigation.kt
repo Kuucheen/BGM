@@ -35,14 +35,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 
@@ -110,6 +113,7 @@ fun UnderlineNav(
 ) {
     val colors = PrimerTheme.colors
     val scroll = rememberScrollState()
+    val isRightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
     var selectedPlace by remember { mutableStateOf<IntRange?>(null) }
     LaunchedEffect(selectedPlace, scroll.viewportSize) {
         // Not `bringIntoView`, which would also scroll the page these tabs are part of.
@@ -123,7 +127,7 @@ fun UnderlineNav(
                 val selected = index == selectedIndex
                 Column(
                     modifier = Modifier
-                        .onPlaced { if (selected) selectedPlace = it.positionInParent().x.toInt().let { start -> start..start + it.size.width } }
+                        .onPlaced { if (selected) selectedPlace = it.placeFromStart(isRightToLeft) }
                         .width(IntrinsicSize.Max)
                         .clickable(role = Role.Tab) { onSelect(index) }
                         .semantics { this.selected = selected },
@@ -152,6 +156,13 @@ fun UnderlineNav(
         }
         Divider(color = colors.border.default)
     }
+}
+
+/** Scrolling is measured from the start of the row, which is on the right in languages written from right to left. */
+private fun LayoutCoordinates.placeFromStart(isRightToLeft: Boolean): IntRange {
+    val left = positionInParent().x.toInt()
+    val start = if (isRightToLeft) (parentLayoutCoordinates?.size?.width ?: 0) - left - size.width else left
+    return start..start + size.width
 }
 
 /** Primer's `SegmentedControl`, for switching between a few views of the same data. */

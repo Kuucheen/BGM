@@ -16,13 +16,15 @@ private const val HOOK = """{"id":1,"active":true,"events":["push"],
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WebhookTest : ModelTest() {
-    private val fake = FakeGitHub(scheduler, mapOf("/repos/octo/hello/hooks/1" to HOOK))
+    private val config = """{"url":"https://example.com/new","secret":"********"}"""
+    private var fake = FakeGitHub(scheduler, mapOf("/repos/octo/hello/hooks/1" to HOOK, "/repos/octo/hello/hooks/1/config" to config))
 
-    private suspend fun save(change: WebhookDraft.() -> WebhookDraft) {
+    private suspend fun save(change: WebhookDraft.() -> WebhookDraft): WebhookModel {
         val model = WebhookModel(repo, 1, fake.client)
         model.form.loaded()
         model.edit(change)
         model.save(model.form.loaded())
+        return model
     }
 
     /** GitHub removes the secret if it is missing from a configuration that is sent along with the events. */
@@ -37,11 +39,21 @@ class WebhookTest : ModelTest() {
 
     @Test
     fun changingTheAddressDoesNotTouchTheSecret() = runTest(scheduler) {
-        save { copy(url = "https://example.com/new") }
+        val model = save { copy(url = "https://example.com/new") }
         advanceUntilIdle()
+        assertTrue(model.done.value)
         val change = fake.changes.single()
         assertEquals("/repos/octo/hello/hooks/1/config", change.path)
         assertEquals(json("""{"url":"https://example.com/new"}"""), change.body)
+    }
+
+    @Test
+    fun staysOpenWhenGitHubDropsTheSecret() = runTest(scheduler) {
+        val unsigned = """{"url":"https://example.com/new"}"""
+        fake = FakeGitHub(scheduler, mapOf("/repos/octo/hello/hooks/1" to HOOK, "/repos/octo/hello/hooks/1/config" to unsigned))
+        val model = save { copy(url = "https://example.com/new") }
+        advanceUntilIdle()
+        assertFalse(model.done.value)
     }
 
     @Test

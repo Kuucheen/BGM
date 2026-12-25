@@ -51,7 +51,7 @@ import kotlinx.coroutines.launch
 /** Everything that can be done on a board. Null where the user may not change the project. */
 internal class BoardActions(
     val onOpen: (ProjectItem) -> Unit,
-    val onDrop: ((ProjectItem, BoardColumn, ItemGroup, beforeId: String?) -> Unit)?,
+    val onDrop: ((ProjectItem, BoardColumn, ItemGroup?, beforeId: String?) -> Unit)?,
     val onMenu: ((ProjectItem) -> Unit)?,
     val onAdd: ((BoardColumn) -> Unit)?,
 )
@@ -134,8 +134,7 @@ private fun Modifier.cardDragging(drag: BoardDrag, content: ViewContent, actions
                 if (item != null && !moved) {
                     callbacks.onMenu?.invoke(item)
                 } else if (item != null && column != null && target != null) {
-                    val lane = column.lanes.firstOrNull { it.key == target.lane } ?: column.lanes.firstOrNull() ?: column.group
-                    callbacks.onDrop?.invoke(item, column, lane, target.beforeId)
+                    callbacks.onDrop?.invoke(item, column, column.lanes.firstOrNull { it.key == target.lane }, target.beforeId)
                 }
             },
             onCancel = drag::stop,

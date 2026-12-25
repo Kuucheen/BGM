@@ -1,6 +1,7 @@
 package io.github.kuucheen.bettergithub.feature.discussions.detail
 
 import androidx.compose.runtime.Immutable
+import androidx.lifecycle.viewModelScope
 import io.github.kuucheen.bettergithub.core.conversation.CommentController
 import io.github.kuucheen.bettergithub.core.conversation.CommentUi
 import io.github.kuucheen.bettergithub.core.conversation.ComposerState
@@ -25,13 +26,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 
 /** A comment shown above the others because it isn't among those that are loaded yet. [title] says why it is there. */
 @Immutable
 data class SingledOut(val thread: ThreadUi, val title: String)
 
 /** Where the list should scroll to. Not a data class, so that going to the same comment again works too. */
-class CommentTarget(val databaseId: Long)
+class CommentTarget(val databaseId: Long) {
+    /** Lists compose their items again and again, but scrolling to one of them must happen only once. */
+    var isThreadReached = false
+    var isReplyReached = false
+}
 
 class DiscussionModel(
     private val start: Route.Discussion,
@@ -117,7 +123,8 @@ class DiscussionModel(
         action("show-$databaseId") {
             val loaded = threads.state.first { !it.loading }.items
             if (loaded.none { it.contains(databaseId) } && _singledOut.value?.thread?.contains(databaseId) != true) {
-                val thread = source.find(current.id, databaseId) ?: throw GitHubException.Validation("This comment doesn't exist anymore.")
+                val thread = source.find(current.id, databaseId)
+                    ?: throw GitHubException.Validation("This comment couldn't be found. Maybe it was deleted.")
                 if (loaded.any { it.id == thread.id }) {
                     threads.update { list -> list.map { if (it.id == thread.id) thread else it } }
                 } else {
@@ -131,7 +138,7 @@ class DiscussionModel(
     fun loadEarlierReplies(thread: ThreadUi) {
         action("replies-${thread.id}") {
             val loaded = source.earlierReplies(thread)
-            changeThreads { if (it.id == thread.id) loaded else it }
+            changeThreads { if (it.id == thread.id) it.withEarlier(loaded) else it }
         }
     }
 
@@ -201,15 +208,22 @@ class DiscussionModel(
     }
 
     suspend fun close(text: String, reason: DiscussionCloseReason) {
-        if (text.isNotBlank()) comment(text)
+        commentFirst(text)
         api.close(current.id, reason)
         showState(isClosed = true, reason)
     }
 
     suspend fun reopen(text: String) {
-        if (text.isNotBlank()) comment(text)
+        commentFirst(text)
         api.reopen(current.id)
         showState(isClosed = false, reason = null)
+    }
+
+    /** Empties the comment box right away, so that trying again after an error doesn't post the comment twice. */
+    private suspend fun commentFirst(text: String) {
+        if (text.isBlank()) return
+        comment(text)
+        composer.discard()
     }
 
     private fun showState(isClosed: Boolean, reason: DiscussionCloseReason?) = discussion.update {
@@ -245,7 +259,7 @@ class DiscussionModel(
     fun delete(onDone: () -> Unit) {
         action("delete") {
             api.delete(current.id)
-            onDone()
+            if (viewModelScope.isActive) onDone()
         }
     }
 

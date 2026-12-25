@@ -12,25 +12,32 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
 
-/** Calls [refresh] again and again, but only while [enabled] and as long as somebody is looking at the screen. */
+/**
+ * Calls [refresh] again and again, but only while [enabled] and as long as somebody is looking at the screen. It returns whether
+ * GitHub answered. As long as it doesn't, for example because there were too many requests, the pauses get longer.
+ */
 @Composable
-fun PollWhileVisible(enabled: Boolean, interval: Duration, refresh: suspend () -> Unit) {
+fun PollWhileVisible(enabled: Boolean, interval: Duration, refresh: suspend () -> Boolean) {
     val lifecycle = LocalLifecycleOwner.current
     val currentRefresh by rememberUpdatedState(refresh)
     LaunchedEffect(lifecycle, enabled, interval) {
         if (!enabled) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var pause = interval
             while (true) {
-                delay(interval)
-                currentRefresh()
+                delay(pause)
+                pause = if (currentRefresh()) interval else minOf(pause * 2, LONGEST_PAUSE)
             }
         }
     }
 }
+
+private val LONGEST_PAUSE = 5.minutes
 
 /** The current time. It moves on every second while [ticking], for showing how long something has been running. */
 @Composable

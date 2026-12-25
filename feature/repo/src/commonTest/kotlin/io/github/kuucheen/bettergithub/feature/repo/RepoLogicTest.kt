@@ -20,11 +20,13 @@ class RepoLogicTest {
 
     @Test
     fun submodulesOfAnyKindLeadToTheWeb() {
-        assertEquals("https://github.com/other/lib", submoduleAddress(repo, "git@github.com:other/lib.git"))
-        assertEquals("https://github.com/other/lib", submoduleAddress(repo, "ssh://git@github.com/other/lib.git"))
-        assertEquals("https://github.com/octo/lib", submoduleAddress(repo, "../lib.git"))
-        assertEquals("https://github.com/other/lib", submoduleAddress(repo, "../../other/lib"))
-        assertEquals("https://gitlab.com/a/b", submoduleAddress(repo, "git://gitlab.com/a/b.git"))
+        val web = "https://github.com"
+        assertEquals("https://github.com/other/lib", submoduleAddress(repo, "git@github.com:other/lib.git", web))
+        assertEquals("https://github.com/other/lib", submoduleAddress(repo, "ssh://git@github.com/other/lib.git", web))
+        assertEquals("https://github.com/octo/lib", submoduleAddress(repo, "../lib.git", web))
+        assertEquals("https://github.com/other/lib", submoduleAddress(repo, "../../other/lib", web))
+        assertEquals("https://gitlab.com/a/b", submoduleAddress(repo, "git://gitlab.com/a/b.git", web))
+        assertEquals("https://git.example.com/octo/lib", submoduleAddress(repo, "../lib.git", "https://git.example.com"))
     }
 
     @Test

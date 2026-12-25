@@ -14,9 +14,10 @@ internal class AgentTaskModel(private val repo: RepoId?, private val taskId: Str
 
     val task: Loader<AgentTask> = freshLoader(::load)
 
-    suspend fun poll() {
-        val fresh = quietly(::load) ?: return
+    suspend fun poll(): Boolean {
+        val fresh = quietly(::load) ?: return false
         task.update { fresh }
+        return true
     }
 
     private suspend fun load(): AgentTask = github.needing(Requirement.ReadTask) {

@@ -1,6 +1,8 @@
 package io.github.kuucheen.bettergithub.core.navigation
 
 import androidx.navigation3.runtime.NavKey
+import io.github.kuucheen.bettergithub.core.common.encodePath
+import io.github.kuucheen.bettergithub.core.common.encodeSegment
 import kotlinx.serialization.Serializable
 
 /** `owner/name` of a repository. */
@@ -114,18 +116,18 @@ sealed interface Route : NavKey {
     @Serializable data class Repo(override val repo: RepoId) : InRepo { override val webPath get() = "$repo" }
 
     /** The files of a folder. A null [ref] means the default branch, an empty [path] the root. */
-    @Serializable data class Tree(override val repo: RepoId, val ref: String? = null, val path: String = "") : InRepo { override val webPath get() = "$repo/tree/${ref ?: "HEAD"}/$path".trimEnd('/') }
+    @Serializable data class Tree(override val repo: RepoId, val ref: String? = null, val path: String = "") : InRepo { override val webPath get() = "$repo/tree/${ref.inPath()}/${path.encodePath()}".trimEnd('/') }
     @Serializable data class File(override val repo: RepoId, val ref: String? = null, val path: String, val firstLine: Int? = null, val lastLine: Int? = null) : InRepo {
-        override val webPath get() = "$repo/blob/${ref ?: "HEAD"}/$path" + (firstLine?.let { "#L$it" }.orEmpty()) + (lastLine?.let { "-L$it" }.orEmpty())
+        override val webPath get() = "$repo/blob/${ref.inPath()}/${path.encodePath()}" + (firstLine?.let { "#L$it" }.orEmpty()) + (lastLine?.let { "-L$it" }.orEmpty())
     }
-    @Serializable data class Blame(override val repo: RepoId, val ref: String?, val path: String) : InRepo { override val webPath get() = "$repo/blame/${ref ?: "HEAD"}/$path" }
+    @Serializable data class Blame(override val repo: RepoId, val ref: String?, val path: String) : InRepo { override val webPath get() = "$repo/blame/${ref.inPath()}/${path.encodePath()}" }
 
     /** Edits the file at [path], or creates a new one in that folder when [isNew]. */
-    @Serializable data class EditFile(override val repo: RepoId, val ref: String?, val path: String, val isNew: Boolean = false) : InRepo { override val webPath get() = "$repo/${if (isNew) "new" else "edit"}/${ref ?: "HEAD"}/$path" }
-    @Serializable data class FindFile(override val repo: RepoId, val ref: String? = null) : InRepo { override val webPath get() = "$repo/find/${ref ?: "HEAD"}" }
-    @Serializable data class Commits(override val repo: RepoId, val ref: String? = null, val path: String? = null, val author: String? = null) : InRepo { override val webPath get() = "$repo/commits/${ref ?: "HEAD"}/${path.orEmpty()}".trimEnd('/') }
+    @Serializable data class EditFile(override val repo: RepoId, val ref: String?, val path: String, val isNew: Boolean = false) : InRepo { override val webPath get() = "$repo/${if (isNew) "new" else "edit"}/${ref.inPath()}/${path.encodePath()}" }
+    @Serializable data class FindFile(override val repo: RepoId, val ref: String? = null) : InRepo { override val webPath get() = "$repo/find/${ref.inPath()}" }
+    @Serializable data class Commits(override val repo: RepoId, val ref: String? = null, val path: String? = null, val author: String? = null) : InRepo { override val webPath get() = "$repo/commits/${ref.inPath()}/${path.orEmpty().encodePath()}".trimEnd('/') }
     @Serializable data class Commit(override val repo: RepoId, val sha: String) : InRepo { override val webPath get() = "$repo/commit/$sha" }
-    @Serializable data class Compare(override val repo: RepoId, val base: String? = null, val head: String? = null) : InRepo { override val webPath get() = if (base != null && head != null) "$repo/compare/$base...$head" else "$repo/compare" }
+    @Serializable data class Compare(override val repo: RepoId, val base: String? = null, val head: String? = null) : InRepo { override val webPath get() = if (base != null && head != null) "$repo/compare/${base.encodePath()}...${head.encodePath()}" else "$repo/compare" }
     @Serializable data class Branches(override val repo: RepoId) : InRepo { override val webPath get() = "$repo/branches" }
     @Serializable data class Tags(override val repo: RepoId) : InRepo { override val webPath get() = "$repo/tags" }
 
@@ -143,8 +145,8 @@ sealed interface Route : NavKey {
     @Serializable data class Releases(override val repo: RepoId) : InRepo { override val webPath get() = "$repo/releases" }
 
     /** One release. A null [tag] means the latest. */
-    @Serializable data class Release(override val repo: RepoId, val tag: String? = null) : InRepo { override val webPath get() = if (tag != null) "$repo/releases/tag/$tag" else "$repo/releases/latest" }
-    @Serializable data class EditRelease(override val repo: RepoId, val tag: String? = null) : InRepo { override val webPath get() = if (tag != null) "$repo/releases/edit/$tag" else "$repo/releases/new" }
+    @Serializable data class Release(override val repo: RepoId, val tag: String? = null) : InRepo { override val webPath get() = if (tag != null) "$repo/releases/tag/${tag.encodePath()}" else "$repo/releases/latest" }
+    @Serializable data class EditRelease(override val repo: RepoId, val tag: String? = null) : InRepo { override val webPath get() = if (tag != null) "$repo/releases/edit/${tag.encodePath()}" else "$repo/releases/new" }
     @Serializable data class Deployments(override val repo: RepoId) : InRepo { override val webPath get() = "$repo/deployments" }
     @Serializable data class Wiki(override val repo: RepoId, val page: String? = null) : InRepo { override val webPath get() = if (page != null) "$repo/wiki/$page" else "$repo/wiki" }
     /** Statistics. [topic] is the address of one of them, such as `graphs/traffic`. */
@@ -182,7 +184,7 @@ sealed interface Route : NavKey {
             PullTab.Files -> "/files"
         }
     }
-    @Serializable data class NewPull(override val repo: RepoId, val base: String? = null, val head: String? = null) : InRepo { override val webPath get() = if (base != null && head != null) "$repo/compare/$base...$head?expand=1" else "$repo/compare" }
+    @Serializable data class NewPull(override val repo: RepoId, val base: String? = null, val head: String? = null) : InRepo { override val webPath get() = if (base != null && head != null) "$repo/compare/${base.encodePath()}...${head.encodePath()}?expand=1" else "$repo/compare" }
 
     // endregion
 
@@ -231,11 +233,7 @@ sealed interface Route : NavKey {
     // endregion
 }
 
-private fun String.encodeQuery(): String = encodeToByteArray().joinToString("") { byte ->
-    val char = byte.toInt().toChar()
-    when {
-        char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9' || char in "-_.~" -> char.toString()
-        char == ' ' -> "+"
-        else -> "%" + (byte.toInt() and 0xFF).toString(16).uppercase().padStart(2, '0')
-    }
-}
+/** The branch, tag or commit in an address. `HEAD` stands for the default branch. */
+private fun String?.inPath(): String = this?.encodePath() ?: "HEAD"
+
+private fun String.encodeQuery(): String = encodeSegment().replace("%20", "+")

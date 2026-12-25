@@ -83,6 +83,9 @@ class RecentStore(private val settings: Settings, private val accounts: AccountM
     private fun list(name: String) = lists.getOrPut(key(name)) {
         val stored = settings.getStringOrNull(key(name))
         MutableStateFlow(stored?.let { runCatching { Json.decodeFromString(serializer, it) }.getOrNull() }.orEmpty())
+    }.also {
+        // Signing out removes the stored list.
+        if (it.value.isNotEmpty() && key(name) !in settings.keys) it.value = emptyList()
     }
 
     private fun key(name: String) = "recent:${accounts.state.value.activeId}:$name"

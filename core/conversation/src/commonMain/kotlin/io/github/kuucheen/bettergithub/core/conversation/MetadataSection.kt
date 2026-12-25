@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,7 +56,7 @@ fun MetadataSection(
     initiallyExpanded: Boolean = false,
 ) {
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
-    var picker by remember { mutableStateOf<Picker?>(null) }
+    var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
     BorderBox(modifier) {
         SummaryRow(metadata, expanded, onClick = { expanded = !expanded })
         if (expanded) MetadataRows(metadata, controller, open = { picker = it })

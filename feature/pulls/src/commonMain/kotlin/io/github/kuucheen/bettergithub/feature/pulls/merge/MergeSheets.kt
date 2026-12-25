@@ -31,20 +31,26 @@ import io.github.kuucheen.bettergithub.core.network.graphql.type.PullRequestMerg
 import io.github.kuucheen.bettergithub.feature.pulls.detail.PullDetail
 import io.github.kuucheen.bettergithub.feature.pulls.list.selected
 
-/** Asks for the method, the commit message and the email address of a merge. */
+/**
+ * Asks for the method, the commit message and the email address of a merge. [previous] is what the user entered for an
+ * attempt that failed.
+ */
 @Composable
 internal fun MergeSheet(
     status: MergeStatus,
     title: String,
     onDismiss: () -> Unit,
+    previous: MergeChoice?,
     isDangerous: Boolean = false,
     confirmText: String? = null,
     onConfirm: (MergeChoice) -> Unit,
 ) {
-    var method by rememberSaveable { mutableStateOf(status.methods.firstOrNull() ?: PullRequestMergeMethod.MERGE) }
+    val firstMethod = previous?.method?.takeIf { it in status.methods } ?: status.methods.firstOrNull() ?: PullRequestMergeMethod.MERGE
+    var method by rememberSaveable { mutableStateOf(firstMethod) }
     val suggested = status.messages[method]
-    var commitTitle by rememberSaveable(method) { mutableStateOf(suggested?.title.orEmpty()) }
-    var commitBody by rememberSaveable(method) { mutableStateOf(suggested?.body.orEmpty()) }
+    val text = previous?.takeIf { it.method == method }?.text ?: suggested
+    var commitTitle by rememberSaveable(method) { mutableStateOf(text?.title.orEmpty()) }
+    var commitBody by rememberSaveable(method) { mutableStateOf(text?.body.orEmpty()) }
     var email by rememberSaveable { mutableStateOf(status.commitEmails.firstOrNull()) }
     BottomSheet(onDismiss, title) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
@@ -61,7 +67,9 @@ internal fun MergeSheet(
                     )
                 }
             }
-            if (status.commitEmails.size > 1) {
+            // Rebasing keeps the authors of all commits, so there is nothing to choose.
+            val hasEmail = method != PullRequestMergeMethod.REBASE
+            if (status.commitEmails.size > 1 && hasEmail) {
                 FormField("Commit email") {
                     ActionMenu(status.commitEmails.map { MenuItem(it, selected = it == email) { email = it } }) { open ->
                         Button(email.orEmpty(), open, trailingIcon = Octicons.TriangleDown16)
@@ -71,7 +79,8 @@ internal fun MergeSheet(
             Button(
                 text = confirmText ?: method.confirmText,
                 onClick = {
-                    onConfirm(MergeChoice(method, suggested?.let { CommitText(commitTitle.trim(), commitBody.trim()) }, email))
+                    val message = suggested?.let { CommitText(commitTitle.trim(), commitBody.trim()) }
+                    onConfirm(MergeChoice(method, message, email.takeIf { hasEmail }))
                     onDismiss()
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -113,8 +122,8 @@ private val PullRequestMergeMethod.confirmText: String
 /** Prepares a pull request that undoes this one. */
 @Composable
 internal fun RevertSheet(pull: PullDetail, status: MergeStatus, model: MergeModel, onDismiss: () -> Unit) {
-    var title by rememberSaveable { mutableStateOf("Revert \"${pull.title}\"") }
-    var body by rememberSaveable { mutableStateOf("Reverts ${pull.repo}#${pull.number}") }
+    var title by rememberSaveable { mutableStateOf(model.failedRevert?.title ?: "Revert \"${pull.title}\"") }
+    var body by rememberSaveable { mutableStateOf(model.failedRevert?.body ?: "Reverts ${pull.repo}#${pull.number}") }
     var isDraft by rememberSaveable { mutableStateOf(false) }
     BottomSheet(onDismiss, "Revert pull request") {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {

@@ -358,7 +358,7 @@ private fun CodeLexer.readJuliaSymbol(): Boolean = with(scanner) {
 
 private fun CodeLexer.readCharacterLiteral(): Boolean = with(scanner) {
     if (peek() != '\'') return false
-    val length = if (peek(1) == '\\') indexOf('\'', pos + 2) + 1 - pos else if (peek(2) == '\'') 3 else 0
+    val length = if (peek(1) == '\\') indexOf('\'', pos + 2, nearLineEnd()) + 1 - pos else if (peek(2) == '\'') 3 else 0
     if (length !in 1..12) return false
     take(length, TokenType.String)
     true
@@ -370,8 +370,7 @@ private fun CodeLexer.readShortFunction(): Boolean = with(scanner) {
     val index = nameEnd()
     if (charAt(index) != '(') return false
     val lineEnd = lineEnd()
-    val close = text.indexOf(") = ", index)
-    if (close !in index until lineEnd) return false
+    if (indexOf(") = ", index, lineEnd) == lineEnd) return false
     takeTo(index, Entity)
     true
 }

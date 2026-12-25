@@ -24,11 +24,15 @@ internal fun CommentEditor(comment: CommentUi, conversation: Conversation, contr
     val drafts = koinInject<DraftStore>()
     // Saving continues in the scope of the view model when the card is scrolled away.
     val state = remember(comment.id) { ComposerState("edit:${comment.id}", drafts, controller.scope, initialText = comment.body) }
+    val base = remember(comment.id) { EditBase(comment, drafts) }
     val mayBeEmpty = comment.kind == CommentKind.Issue || comment.kind == CommentKind.PullRequest
     Column(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(12.dp)) {
         MarkdownEditor(
             state.text,
-            state::changeText,
+            { text ->
+                base.keep()
+                state.changeText(text)
+            },
             repo = conversation.repo,
             mentions = conversation.mentions,
             enabled = !state.isSending,
@@ -37,6 +41,7 @@ internal fun CommentEditor(comment: CommentUi, conversation: Conversation, contr
         Row(Modifier.align(Alignment.End), Arrangement.spacedBy(8.dp)) {
             Button("Cancel", enabled = !state.isSending, onClick = {
                 state.discard()
+                base.forget()
                 onClose()
             })
             Button(
@@ -46,11 +51,34 @@ internal fun CommentEditor(comment: CommentUi, conversation: Conversation, contr
                 loading = state.isSending,
                 onClick = {
                     state.send { text ->
-                        controller.edit(comment, text)
+                        controller.edit(comment, text, base.text, onConflict = base::replace)
+                        base.forget()
                         onClose()
                     }
                 },
             )
         }
     }
+}
+
+/**
+ * The text a comment had when the user began to change it. It is stored next to the draft, which may be sent much later,
+ * to notice when somebody else has changed the comment in between.
+ */
+private class EditBase(comment: CommentUi, private val drafts: DraftStore) {
+    private val key = "edit-base:${comment.id}"
+
+    var text = if (drafts.get("edit:${comment.id}").isEmpty()) comment.body else drafts.get(key).ifEmpty { comment.body }
+        private set
+
+    fun keep() {
+        if (drafts.get(key) != text) drafts.set(key, text)
+    }
+
+    fun replace(current: String) {
+        text = current
+        drafts.set(key, current)
+    }
+
+    fun forget() = drafts.clear(key)
 }

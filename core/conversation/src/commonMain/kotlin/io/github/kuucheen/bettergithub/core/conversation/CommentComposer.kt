@@ -161,7 +161,10 @@ private fun OpenComposer(
                 enabled = !state.isSending,
             )
         }
-        state.error?.let { Banner(it, Modifier.padding(top = 8.dp), BannerVariant.Critical, title = "Your comment wasn't sent") }
+        state.error?.let { error ->
+            val title = if (state.isBlank) null else "Your comment wasn't sent"
+            Banner(error, Modifier.padding(top = 8.dp), BannerVariant.Critical, title)
+        }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) {
             extraButtons(state)
             Button(

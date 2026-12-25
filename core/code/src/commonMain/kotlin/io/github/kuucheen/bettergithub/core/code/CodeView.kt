@@ -159,6 +159,8 @@ private fun ScrollToMatch(document: CodeDocument, match: CodeMatch?, style: Code
         state.scrollIntoView(row)
         if (style.wrapLines) return@LaunchedEffect
         val start = document.startOf(document.rowOf(match.line)) + match.start
+        // The match may still belong to the text before.
+        if (start > document.text.length) return@LaunchedEffect
         val column = columnsOf(document.text, document.startOf(row), start)
         val position = with(density) { (style.columnWidth * column).roundToPx() }
         val width = with(density) { (style.columnWidth * (match.end - match.start)).roundToPx() }
@@ -191,7 +193,8 @@ fun CodeBlock(code: String, language: String?, modifier: Modifier = Modifier) {
 
 private fun CodeStyle.format(document: CodeDocument, tokens: LineTokens?): AnnotatedString = buildAnnotatedString {
     repeat(document.rowCount) { row ->
-        if (row > 0 && document.isLineStart(row)) append('\n')
+        // Without wrapping, lines of any length would get wider than what can be laid out.
+        if (row > 0 && (document.isLineStart(row) || !wrapLines)) append('\n')
         append(format(document.text, document.startOf(row), document.endOf(row), tokens))
     }
 }

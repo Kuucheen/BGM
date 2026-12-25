@@ -85,8 +85,11 @@ class AppNavigator(
         if (switchedTab) tab = AppTab.Home else stack.removeAt(stack.lastIndex)
     }
 
-    override fun openUrl(url: String) {
-        val route = if (settings.openLinksInApp.value) GitHubLinks.parse(url, sessions.current().host.name) else null
+    override fun openUrl(url: String) = if (settings.openLinksInApp.value) openInApp(url) else openInBrowser(url)
+
+    /** Opens a link that was passed to this app on purpose, for example by a notification, whatever the settings say about links. */
+    fun openInApp(url: String) {
+        val route = GitHubLinks.parse(url, sessions.current().host.name)
         if (route != null) navigate(route) else openInBrowser(url)
     }
 

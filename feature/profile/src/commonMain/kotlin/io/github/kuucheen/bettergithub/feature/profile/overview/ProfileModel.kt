@@ -96,7 +96,6 @@ class ProfileModel(private val login: String?, private val github: GitHubClient)
     }
 
     fun toggleFollow() {
-        if (FOLLOW in running.value) return
         val current = profile.state.value.valueOrNull ?: return
         val follow = !current.isFollowing
         profile.update { it.withFollowing(follow) }
@@ -120,7 +119,7 @@ class ProfileModel(private val login: String?, private val github: GitHubClient)
                 emoji = draft.emoji.trim().ifEmpty { null },
                 message = draft.message.trim().ifEmpty { null },
                 busy = draft.isBusy,
-                expiresAt = draft.expiry.at(Clock.System.now(), TimeZone.currentSystemDefault()),
+                expiresAt = draft.expiresAt ?: draft.expiry.at(Clock.System.now(), TimeZone.currentSystemDefault()),
                 organizationId = draft.organizationId,
             ),
         )
@@ -129,7 +128,6 @@ class ProfileModel(private val login: String?, private val github: GitHubClient)
     }
 
     fun setMembershipPublic(public: Boolean) {
-        if (MEMBERSHIP in running.value) return
         membership.update { it.copy(isPublic = public) }
         action(MEMBERSHIP, onError = { membership.update { it.copy(isPublic = !public) } }) {
             val profile = currentProfile()

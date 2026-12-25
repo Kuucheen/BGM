@@ -147,7 +147,7 @@ class ProjectFilter(filter: String, private val fields: List<ProjectField>, priv
         if (!text.startsWith("@today", ignoreCase = true)) return LocalDate.Formats.ISO.parseOrNull(text.take(10))
         val offset = text.drop("@today".length)
         if (offset.isEmpty()) return today
-        val amount = offset.dropLast(1).toIntOrNull() ?: return null
+        val amount = offset.dropLast(1).toIntOrNull()?.takeIf { it in -MAX_OFFSET..MAX_OFFSET } ?: return null
         val unit = when (offset.last().lowercaseChar()) {
             'd' -> DateTimeUnit.DAY
             'w' -> DateTimeUnit.WEEK
@@ -189,6 +189,9 @@ class ProjectFilter(filter: String, private val fields: List<ProjectField>, priv
     }
 
     private companion object {
+        /** Dates much further away don't exist, and calculating them fails. */
+        const val MAX_OFFSET = 100_000
+
         val presenceNames = setOf("no", "has")
         val specialNames = setOf("is", "state", "reason", "last-updated", "updated", "created", "closed")
         val openStates = setOf(

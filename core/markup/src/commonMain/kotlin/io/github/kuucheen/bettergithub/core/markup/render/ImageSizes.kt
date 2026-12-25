@@ -4,6 +4,9 @@ import androidx.compose.ui.geometry.Size
 import io.github.kuucheen.bettergithub.core.markup.html.ImageLength
 import io.github.kuucheen.bettergithub.core.markup.html.InlineImage
 
+/** Compose refuses to lay out anything that is much taller. */
+private const val TALLEST_IMAGE = 20_000f
+
 /** The address for the current theme, or null if the image only belongs to the other one. */
 internal fun InlineImage.urlFor(isDark: Boolean): String? = if (isDark) darkUrl else lightUrl
 
@@ -26,5 +29,6 @@ internal fun InlineImage.displaySize(natural: Size?, maxWidth: Float): Size? {
         givenHeight != null -> Size(givenHeight * ratio, givenHeight)
         else -> natural
     }
-    return if (size.width <= maxWidth) size else Size(maxWidth, size.height * maxWidth / size.width)
+    val shown = if (size.width <= maxWidth) size else Size(maxWidth, size.height * maxWidth / size.width)
+    return shown.copy(height = shown.height.coerceAtMost(TALLEST_IMAGE))
 }

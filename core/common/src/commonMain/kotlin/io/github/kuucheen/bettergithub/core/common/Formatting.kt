@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
@@ -53,8 +54,9 @@ fun formatBytes(bytes: Long): String {
 /** Long relative time as on github.com: `now`, `5 minutes ago`, `yesterday`, `3 weeks ago`, `on Jan 4, 2025`. */
 fun Instant.relativeTime(now: Instant = Clock.System.now()): String {
     val elapsed = now - this
-    if (elapsed.isNegative()) return "in ${(-elapsed).longUnit()}"
     return when {
+        // Clocks are never exactly the same, so what was just sent can seem to come from the future.
+        elapsed <= (-1).minutes -> "in ${(-elapsed).longUnit()}"
         elapsed < 10.seconds -> "now"
         elapsed.inWholeDays == 1L -> "yesterday"
         elapsed.inWholeDays < 30 -> "${elapsed.longUnit()} ago"

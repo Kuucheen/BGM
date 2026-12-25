@@ -19,6 +19,8 @@ data class StatusDraft(
     val expiry: StatusExpiry = StatusExpiry.Never,
     /** Only members of this organization see the status. */
     val organizationId: String? = null,
+    /** When the status that is being changed ends anyway. It stays like that until the user picks an [expiry]. */
+    val expiresAt: Instant? = null,
 ) {
     val isEmpty: Boolean get() = emoji.isBlank() && message.isBlank() && !isBusy
 }

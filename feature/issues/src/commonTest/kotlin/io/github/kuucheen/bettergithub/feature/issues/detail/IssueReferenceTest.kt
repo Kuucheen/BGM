@@ -14,6 +14,7 @@ class IssueReferenceTest {
         assertEquals(repo to 12, parseIssueReference(" 12 ", repo))
         assertEquals(RepoId("cli", "cli") to 7, parseIssueReference("cli/cli#7", repo))
         assertEquals(RepoId("cli", "cli") to 7, parseIssueReference("https://github.com/cli/cli/issues/7", repo))
+        assertEquals(RepoId("a", "b") to 7, parseIssueReference("https://git.example.com/a/b/issues/7", repo, "git.example.com"))
     }
 
     @Test

@@ -19,9 +19,11 @@ internal class BlockRule(open: String, private val close: String, private val ne
         val from = pos
         var depth = 1
         pos += open.length
+        var closing = indexOf(close)
+        var opening = if (nested) indexOf(open) else end
         while (depth > 0 && !isAtEnd) {
-            val closing = indexOf(close)
-            val opening = if (nested) indexOf(open) else end
+            if (closing < pos) closing = indexOf(close)
+            if (opening < pos) opening = indexOf(open)
             if (opening < closing) {
                 depth++
                 pos = opening + open.length
@@ -99,7 +101,7 @@ internal class HeredocRule(open: String, private val interpolation: Interpolatio
         if (quote != null) index++
         val nameStart = index
         while (charAt(index).isLetterOrDigit() || charAt(index) == '_') index++
-        if (index == nameStart) return false
+        if (index == nameStart || !lexer.canNest) return false
         val name = text.substring(nameStart, index)
         if (quote != null && charAt(index) == quote) index++
         takeTo(index, TokenType.Keyword)

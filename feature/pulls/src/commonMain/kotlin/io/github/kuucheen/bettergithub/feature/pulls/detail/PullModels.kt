@@ -43,6 +43,17 @@ class PullModels(
         merge.status.refresh()
         checks.checks.refresh()
     }
+
+    /** Loads everything that belongs to the last commit again when [headSha] tells that there are new ones. */
+    fun follow(headSha: String) {
+        val before = pull.followedHead
+        pull.followedHead = headSha
+        if (before == null || before == headSha) return
+        commits.commits.refresh()
+        files.refreshLoaded()
+        checks.checks.refresh()
+        review.threads.refresh()
+    }
 }
 
 @Composable
@@ -63,6 +74,7 @@ fun KeepInSync(repo: RepoId, models: PullModels) {
     val navigator = LocalNavigator.current
     val status by models.merge.status.state.collectAsStateWithLifecycle()
     val checks by models.checks.checks.state.collectAsStateWithLifecycle()
+    val pull by models.pull.pull.state.collectAsStateWithLifecycle()
     ShowMessages(models.pull)
     ShowMessages(models.review)
     ShowMessages(models.merge)
@@ -78,6 +90,12 @@ fun KeepInSync(repo: RepoId, models: PullModels) {
         }
         launch { models.merge.changes.collect { models.pull.refreshAfterChange() } }
         launch { models.merge.reverted.collect { navigator.navigate(Route.Pull(repo, it)) } }
+    }
+    val shownHead = pull.valueOrNull?.head?.sha
+    val currentHead = status.valueOrNull?.headSha
+    LaunchedEffect(shownHead) { if (shownHead != null) models.follow(shownHead) }
+    LaunchedEffect(currentHead) {
+        if (currentHead != null && shownHead != null && currentHead != shownHead) models.pull.refreshAfterChange()
     }
     RepeatWhile(status.valueOrNull?.isUnsettled == true, every = 3.seconds, times = 10) { models.merge.status.refresh() }
     RepeatWhile(checks.valueOrNull.orEmpty().any { it.isRunning }, every = 30.seconds) {

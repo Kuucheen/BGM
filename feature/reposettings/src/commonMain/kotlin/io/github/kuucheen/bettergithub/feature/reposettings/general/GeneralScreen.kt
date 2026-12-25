@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -42,6 +43,8 @@ import io.github.kuucheen.bettergithub.feature.reposettings.CardsPlaceholder
 import io.github.kuucheen.bettergithub.feature.reposettings.Choice
 import io.github.kuucheen.bettergithub.feature.reposettings.ChoiceRow
 import io.github.kuucheen.bettergithub.feature.reposettings.PromptDialog
+import io.github.kuucheen.bettergithub.feature.reposettings.RiskyChange
+import io.github.kuucheen.bettergithub.feature.reposettings.RiskyChangeDialog
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsCard
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsColumn
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsPage
@@ -86,7 +89,11 @@ private enum class AboutDialog { Name, Description, Website, Topics }
 @Composable
 private fun AboutCard(repo: RepoId, settings: GeneralSettings, model: GeneralModel) {
     var dialog by rememberSaveable { mutableStateOf<AboutDialog?>(null) }
+    // What was typed last, so that it isn't lost when GitHub can't be reached.
+    var lastDescription by rememberSaveable { mutableStateOf<String?>(null) }
+    var risky by remember { mutableStateOf<RiskyChange?>(null) }
     val editable = !settings.isArchived
+    RiskyChangeDialog(risky) { risky = null }
     SettingsCard("General") {
         row { ValueRow("Repository name", settings.name, { dialog = AboutDialog.Name }, enabled = editable) }
         row { ValueRow("Description", settings.description.ifEmpty { null }, { dialog = AboutDialog.Description }, enabled = editable) }
@@ -105,7 +112,21 @@ private fun AboutCard(repo: RepoId, settings: GeneralSettings, model: GeneralMod
             )
         }
         if (settings.isInOrganization && settings.visibility != RepositoryVisibility.PUBLIC) {
-            row { SwitchRow("Allow forking", settings.allowsForking, model::setForking, enabled = editable) }
+            row {
+                SwitchRow(
+                    "Allow forking", settings.allowsForking,
+                    { on ->
+                        if (on) {
+                            risky = RiskyChange(
+                                "Allow forking", "Everybody with access will be able to copy this repository to their own account.", "Allow forking",
+                            ) { model.setForking(true) }
+                        } else {
+                            model.setForking(false)
+                        }
+                    },
+                    enabled = editable,
+                )
+            }
         }
     }
     val close = { dialog = null }
@@ -113,11 +134,17 @@ private fun AboutCard(repo: RepoId, settings: GeneralSettings, model: GeneralMod
         AboutDialog.Name -> PromptDialog(
             "Rename repository", "Repository name", "Rename", model::rename, close, settings.name,
             hint = "Links to $repo will be redirected to the new name.",
-            isValid = { name -> name.all { it.isLetterOrDigit() || it in "-_." } },
+            isValid = { name -> name.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it in "-_." } },
         )
         AboutDialog.Description -> PromptDialog(
-            "Edit description", "Description", "Save changes", { model.setDescription(settings.description, it) }, close, settings.description,
-            minLines = 3, allowEmpty = true, isValid = { it.length <= 350 }, hint = "At most 350 characters.",
+            "Edit description", "Description", "Save changes",
+            {
+                lastDescription = it
+                model.setDescription(settings.description, it)
+            },
+            close, settings.description,
+            minLines = 3, allowEmpty = true, start = lastDescription ?: settings.description, isValid = { it.length <= 350 },
+            hint = "At most 350 characters.",
         )
         AboutDialog.Website -> PromptDialog(
             "Edit website", "Website", "Save changes", { model.setWebsite(settings.website, it) }, close, settings.website,
@@ -294,10 +321,23 @@ private fun PullRequestsCard(settings: GeneralSettings, model: GeneralModel) {
 private fun ReleasesCard(model: GeneralModel) {
     val state by model.immutableReleases.state.collectAsStateWithLifecycle()
     val releases = state.valueOrNull ?: return
+    var risky by remember { mutableStateOf<RiskyChange?>(null) }
+    RiskyChangeDialog(risky) { risky = null }
     SettingsCard("Releases") {
         row {
             SwitchRow(
-                "Enable release immutability", releases.enabled, model::setImmutableReleases, enabled = !releases.enforcedByOwner,
+                "Enable release immutability", releases.enabled,
+                { on ->
+                    if (on) {
+                        model.setImmutableReleases(true)
+                    } else {
+                        risky = RiskyChange(
+                            "Disable release immutability", "Assets and tags of releases published from now on can be replaced by anyone who may write.",
+                            "Disable",
+                        ) { model.setImmutableReleases(false) }
+                    }
+                },
+                enabled = !releases.enforcedByOwner,
                 description = if (releases.enforcedByOwner) {
                     "The owner of this repository requires immutable releases."
                 } else {

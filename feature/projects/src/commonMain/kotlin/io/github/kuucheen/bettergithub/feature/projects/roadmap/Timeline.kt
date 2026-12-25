@@ -42,6 +42,12 @@ internal class Timeline(val start: LocalDate, end: LocalDate, private val zoom: 
 
     fun offsetOf(date: LocalDate): Int = start.daysUntil(date)
 
+    /** The part of [span] that is on this timeline. Bars that go on for centuries can't be laid out. */
+    fun limit(span: Span): Span {
+        val last = start.plus(days - 1, DateTimeUnit.DAY)
+        return Span(span.start.coerceIn(start, last), span.end.coerceIn(start, last))
+    }
+
     private val months = generateSequence(start) { it.plus(1, DateTimeUnit.MONTH) }.takeWhile { it < end }.toList()
 
     val upperTicks: List<Tick> = when (zoom) {

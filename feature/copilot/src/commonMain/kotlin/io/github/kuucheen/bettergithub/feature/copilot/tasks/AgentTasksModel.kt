@@ -55,7 +55,10 @@ internal class AgentTasksModel(
         tasks.refresh(clear = true)
     }
 
-    suspend fun poll() = tasks.poll(AgentTask::id) { load(null) }
+    suspend fun poll(): Boolean {
+        val filter = _filter.value
+        return tasks.poll(AgentTask::id, wanted = { _filter.value == filter }) { load(null) }
+    }
 
     private suspend fun load(cursor: String?): Page<AgentTask> = github.needing(Requirement.ReadTasks) {
         val filter = _filter.value

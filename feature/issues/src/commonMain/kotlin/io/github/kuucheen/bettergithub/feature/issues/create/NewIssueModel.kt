@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class NewIssueModel(private val start: Route.NewIssue, private val github: GitHubClient, private val drafts: DraftStore) : ScreenModel() {
@@ -66,7 +67,8 @@ class NewIssueModel(private val start: Route.NewIssue, private val github: GitHu
         }
         val draft = IssueDraft(
             template = template,
-            key = "new-issue:$repo:${template?.filename.orEmpty()}",
+            // Texts from a link must not replace what the user wrote before.
+            key = "new-issue${if (hasText) "-from-link" else ""}:$repo:${template?.filename.orEmpty()}",
             drafts = drafts,
             initialTitle = start.title ?: title,
             initialBody = start.body ?: body,
@@ -83,10 +85,17 @@ class NewIssueModel(private val start: Route.NewIssue, private val github: GitHu
 
     /** Forms only contain names, so the labels and people behind them have to be looked up. */
     private fun prepareForm(form: IssueForm, draft: IssueDraft, options: NewIssueOptions) {
+        launchOptional { _rendered.value = api.render(form.elements.explanations()) }
+        if (options.canTriage) launchOptional {
+            val extras = api.findExtras(form)
+            if (draft.extras == IssueExtras()) draft.extras = extras
+        }
+    }
+
+    private fun launchOptional(block: suspend () -> Unit) {
         viewModelScope.launch {
             try {
-                _rendered.value = api.render(form.elements.explanations())
-                if (options.canTriage) draft.extras = api.findExtras(form)
+                block()
             } catch (_: GitHubException) {
                 // The form also works with plain explanations, and labels can still be chosen by hand.
             }
@@ -115,7 +124,7 @@ class NewIssueModel(private val start: Route.NewIssue, private val github: GitHu
         action(CREATE) {
             val issue = api.create(options, NewIssue(draft.title, draft.text(), draft.template, draft.extras))
             draft.forget()
-            onCreated(issue)
+            if (viewModelScope.isActive) onCreated(issue)
         }
     }
 

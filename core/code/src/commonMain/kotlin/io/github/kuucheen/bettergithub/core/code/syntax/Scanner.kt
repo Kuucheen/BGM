@@ -18,11 +18,21 @@ internal class Scanner(val text: String, var pos: Int, val end: Int, val tokens:
     fun startsWith(prefix: String, at: Int = pos, ignoreCase: Boolean = false): Boolean =
         at + prefix.length <= end && text.startsWith(prefix, at, ignoreCase)
 
-    /** The position of [string], or the end of the text. */
-    fun indexOf(string: String, from: Int = pos): Int =
-        text.indexOf(string, from).let { if (it < 0 || it + string.length > end) end else it }
+    /** The position of [string], or [limit]. It isn't searched any further, which would take long for every line of a file. */
+    fun indexOf(string: String, from: Int = pos, limit: Int = end): Int {
+        var index = indexOf(string[0], from, limit)
+        while (index < limit && !startsWith(string, index)) index = indexOf(string[0], index + 1, limit)
+        return index
+    }
 
-    fun indexOf(char: Char, from: Int = pos): Int = text.indexOf(char, from).let { if (it !in 0 until end) end else it }
+    fun indexOf(char: Char, from: Int = pos, limit: Int = end): Int {
+        var index = from
+        while (index < limit && text[index] != char) index++
+        return index.coerceAtMost(limit)
+    }
+
+    /** The end of the line, or a place before that which is far enough away to look for the other end of something short. */
+    fun nearLineEnd(): Int = indexOf('\n', pos, (pos + MAX_DISTANCE).coerceAtMost(end))
 
     fun lineEnd(from: Int = pos): Int = indexOf('\n', from)
 
@@ -58,5 +68,10 @@ internal class Scanner(val text: String, var pos: Int, val end: Int, val tokens:
     fun embed(grammar: Grammar, target: Int) {
         grammar.tokenize(Scanner(text, pos, target.coerceAtMost(end), tokens))
         pos = target.coerceAtMost(end)
+    }
+
+    private companion object {
+        /** Minified files have lines of any length, which can't be searched completely again for every character. */
+        const val MAX_DISTANCE = 1_000
     }
 }

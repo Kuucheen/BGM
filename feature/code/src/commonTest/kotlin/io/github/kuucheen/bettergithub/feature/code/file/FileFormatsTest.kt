@@ -59,4 +59,11 @@ class FileFormatsTest {
         assertEquals(listOf("0T A:1", "1F run:2", "0F go:4"), outline("a.ts", "export class A {\n  async run(x: number): Promise<void> {\n    if (x) {\nconst go = (a: string) => a"))
         assertEquals(listOf("0H Title:1", "1H Part:5"), outline("a.md", "# Title\n```\n# no\n```\n## Part ##"))
     }
+
+    @Test
+    fun strangeLinesAreSearchedQuickly() {
+        val code = listOf("*".repeat(390) + "/", "a*&".repeat(130), "# " + "a #".repeat(100_000), "(".repeat(390)).joinToString("\n")
+        listOf("a.c", "a.kt", "a.java", "a.ts", "a.py", "a.go", "a.rs", "a.rb", "a.php", "a.swift", "a.sh", "a.md").forEach { findSymbols(code, it) }
+        assertEquals(listOf("main"), findSymbols("static char **main(int a) {\n/****/", "a.c").map { it.name })
+    }
 }

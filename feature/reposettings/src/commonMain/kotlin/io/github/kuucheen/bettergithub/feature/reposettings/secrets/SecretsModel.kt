@@ -9,6 +9,9 @@ import io.github.kuucheen.bettergithub.feature.reposettings.SettingsModel
 import io.github.kuucheen.bettergithub.feature.reposettings.inPath
 import io.github.kuucheen.bettergithub.feature.reposettings.optional
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 
 /**
@@ -35,6 +38,12 @@ data class SecretStore(val path: String, val holdsVariables: Boolean, val purpos
 @Serializable
 data class SecretEntry(val name: String, val updatedAt: Instant, val value: String? = null)
 
+/** What is being typed for [entry], or for a new one if that is null. */
+data class EntryDraft(val entry: SecretEntry?, val name: String = entry?.name.orEmpty(), val value: String = entry?.value.orEmpty()) {
+    /** Without the value, which can be a secret. */
+    override fun toString() = "EntryDraft($name)"
+}
+
 class SecretsModel(repo: RepoId, private val store: SecretStore, private val github: GitHubClient) : SettingsModel() {
     private val base = "/repos/$repo"
     private val path = "$base/${store.path}"
@@ -43,31 +52,44 @@ class SecretsModel(repo: RepoId, private val store: SecretStore, private val git
 
     val inherited: Loader<List<SecretEntry>> = freshLoader {
         val shared = store.inheritedPath ?: return@freshLoader emptyList()
-        optional { github.getPage<SecretEntry>("$base/$shared", null, itemsKey = store.itemsKey).items }.orEmpty()
+        optional { github.getPage<SecretEntry>("$base/$shared", null, itemsKey = store.itemsKey, perPage = 100).items }.orEmpty()
     }
 
-    /** Stores a secret under [name], replacing the one that may be there. The value leaves the device encrypted only. */
-    fun saveSecret(name: String, value: String) {
+    private val _draft = MutableStateFlow<EntryDraft?>(null)
+
+    /**
+     * What the user is typing. It is kept here to survive a rotation and failed requests, but not in the saved state, which
+     * Android writes to disk.
+     */
+    val draft: StateFlow<EntryDraft?> = _draft.asStateFlow()
+
+    fun edit(draft: EntryDraft?) {
+        _draft.value = draft
+    }
+
+    /** Sends [draft] and closes it once GitHub has it. */
+    fun save(draft: EntryDraft) {
         action(SAVE) {
-            val key = github.get<PublicKey>("$path/public-key")
-            github.put<Unit>("$path/${name.inPath}", jsonBody("encrypted_value" to encryptSecret(value, key), "key_id" to key.keyId))
+            when {
+                // GitHub would replace it without a word, and nobody can get the old value back.
+                draft.entry == null && github.check("$path/${draft.name.inPath}") -> {
+                    showMessage("There is a ${if (store.holdsVariables) "variable" else "secret"} called ${draft.name} already.")
+                    return@action
+                }
+                !store.holdsVariables -> saveSecret(draft.name, draft.value)
+                draft.entry == null -> github.post<Unit>(path, jsonBody("name" to draft.name, "value" to draft.value))
+                else -> github.patch<Unit>("$path/${draft.entry.name.inPath}", jsonBody("name" to draft.name, "value" to draft.value))
+            }
+            _draft.compareAndSet(draft, null)
             entries.refresh()
-            showMessage("Secret $name saved.")
         }
     }
 
-    fun createVariable(name: String, value: String) {
-        action(SAVE) {
-            github.post<Unit>(path, jsonBody("name" to name, "value" to value))
-            entries.refresh()
-        }
-    }
-
-    fun changeVariable(old: SecretEntry, name: String, value: String) {
-        action(SAVE) {
-            github.patch<Unit>("$path/${old.name.inPath}", jsonBody("name" to name, "value" to value))
-            entries.refresh()
-        }
+    /** The value leaves the device encrypted only. */
+    private suspend fun saveSecret(name: String, value: String) {
+        val key = github.get<PublicKey>("$path/public-key")
+        github.put<Unit>("$path/${name.inPath}", jsonBody("encrypted_value" to encryptSecret(value, key), "key_id" to key.keyId))
+        showMessage("Secret $name saved.")
     }
 
     fun delete(entry: SecretEntry) {

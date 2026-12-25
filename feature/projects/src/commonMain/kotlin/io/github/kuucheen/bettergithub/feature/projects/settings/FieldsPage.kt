@@ -121,10 +121,24 @@ private fun FieldForm(initial: ProjectField, saving: Boolean, onClose: () -> Uni
     val isNew = initial.id.isEmpty()
     val names = listOf(field.name) + field.options.map { it.name } + field.iterations.map { it.title }
     val isComplete = names.all { it.isNotBlank() } && (!field.hasOptions || field.options.isNotEmpty())
+    val removed = initial.options.filter { old -> field.options.none { it.id == old.id } }.map { it.name } +
+        initial.iterations.filter { old -> field.iterations.none { it.id == old.id } }.map { it.title }
+    var confirming by remember { mutableStateOf(false) }
+    val save = { onSave(field.copy(name = field.name.trim())) }
+    if (confirming) {
+        ConfirmDialog(
+            "Remove ${removed.joinToString(", ") { "\"$it\"" }}?",
+            "Items that have ${if (removed.size == 1) "this value" else "one of these values"} will lose it. This can't be undone.",
+            "Save and remove",
+            save,
+            { confirming = false },
+            danger = true,
+        )
+    }
     FormPage(
         if (isNew) "New field" else "Edit field",
         "Save",
-        { onSave(field.copy(name = field.name.trim())) },
+        { if (!isNew && removed.isNotEmpty()) confirming = true else save() },
         onClose,
         canSubmit = isComplete && (isNew || field != initial),
         submitting = saving,
@@ -229,15 +243,23 @@ private fun <T> List<T>.swapped(a: Int, b: Int): List<T> = toMutableList().also 
     it[b] = this[a]
 }
 
+private const val MAX_ITERATION_DAYS = 365
+
 @Composable
 private fun IterationsEditor(field: ProjectField, onChange: (ProjectField) -> Unit) {
     fun change(index: Int, iteration: Iteration) =
         onChange(field.copy(iterations = field.iterations.mapIndexed { i, old -> if (i == index) iteration else old }))
+    var days by remember { mutableStateOf("${field.iterationDuration}") }
+    fun valid(text: String) = text.toIntOrNull()?.takeIf { it in 1..MAX_ITERATION_DAYS }
     FormField("Days of new iterations") {
         TextInput(
-            "${field.iterationDuration}",
-            { text -> text.toIntOrNull()?.takeIf { it > 0 }?.let { onChange(field.copy(iterationDuration = it)) } },
+            days,
+            { text ->
+                days = text
+                valid(text)?.let { onChange(field.copy(iterationDuration = it)) }
+            },
             Modifier.fillMaxWidth(),
+            isError = valid(days) == null,
             keyboardType = KeyboardType.Number,
         )
     }

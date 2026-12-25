@@ -104,7 +104,7 @@ private fun ReactionPicker(reactions: List<ReactionCount>, onToggle: (Reaction) 
                 .padding(horizontal = 8.dp, vertical = 5.dp),
         ) { Octicon(Octicons.Smiley16, null, tint = colors.foreground.muted) }
         DropdownMenu(expanded, { expanded = false }, containerColor = colors.component.overlayBg) {
-            Row(Modifier.padding(horizontal = 8.dp)) {
+            FlowRow(Modifier.padding(horizontal = 8.dp)) {
                 Reaction.entries.forEach { reaction ->
                     val selected = reactions.any { it.reaction == reaction && it.viewerHasReacted }
                     Box(

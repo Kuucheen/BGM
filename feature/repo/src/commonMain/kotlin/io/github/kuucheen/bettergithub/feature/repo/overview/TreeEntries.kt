@@ -27,8 +27,9 @@ internal fun Navigator.open(repo: RepoId, ref: RepoRef?, entry: RootFolderQuery.
     when (entry.kind) {
         EntryKind.Folder -> navigate(Route.Tree(repo, ref?.name, path))
         EntryKind.Submodule -> {
-            val address = submoduleAddress(repo, entry.submodule?.gitUrl ?: return)
-            val target = GitHubLinks.parse(address)
+            val web = webUrl(Route.Repo(repo)).orEmpty().removeSuffix("/$repo")
+            val address = submoduleAddress(repo, entry.submodule?.gitUrl ?: return, web)
+            val target = GitHubLinks.parse(address, web.substringAfter("://"))
             val commit = entry.submodule.subprojectCommitOid
             if (target is Route.Repo && commit != null) navigate(Route.Tree(target.repo, commit)) else openUrl(address)
         }
@@ -36,12 +37,12 @@ internal fun Navigator.open(repo: RepoId, ref: RepoRef?, entry: RootFolderQuery.
     }
 }
 
-/** Turns what is written in `.gitmodules` into a web address: SSH addresses, and paths relative to [repo]. */
-internal fun submoduleAddress(repo: RepoId, gitUrl: String): String {
+/** Turns what is written in `.gitmodules` into a web address: SSH addresses, and paths relative to [repo], which is on [web]. */
+internal fun submoduleAddress(repo: RepoId, gitUrl: String, web: String): String {
     val url = gitUrl.removeSuffix(".git")
     return when {
-        url.startsWith("../../") -> "https://github.com/${url.removePrefix("../../")}"
-        url.startsWith("../") -> "https://github.com/${repo.owner}/${url.removePrefix("../")}"
+        url.startsWith("../../") -> "$web/${url.removePrefix("../../")}"
+        url.startsWith("../") -> "$web/${repo.owner}/${url.removePrefix("../")}"
         url.startsWith("ssh://") -> "https://" + url.removePrefix("ssh://").substringAfter('@')
         "://" in url -> url.replaceBefore("://", "https")
         '@' in url -> "https://" + url.substringAfter('@').replaceFirst(':', '/')

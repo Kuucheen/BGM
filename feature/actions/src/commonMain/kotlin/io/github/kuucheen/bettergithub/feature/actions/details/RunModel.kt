@@ -57,15 +57,17 @@ class RunModel(
     private suspend fun loadedRun(): WorkflowRun = run.state.mapNotNull { it.valueOrNull }.first()
 
     fun refresh() {
-        listOf(run, jobs, artifacts, annotations).forEach { it.refresh() }
+        listOf(run, jobs, artifacts, annotations, pending, reviews).forEach { it.refresh() }
     }
 
-    /** Looks for progress. Problems are ignored, there will be a next time. */
-    suspend fun poll() {
-        try {
+    /** Looks for progress. Problems are not shown, because there will be a next time. */
+    suspend fun poll(): Boolean {
+        return try {
             val latest = api.run(runId, attempt).last().value
             val latestJobs = api.jobs(runId, attempt).last().value
             val before = run.state.value.valueOrNull
+            // For some seconds after a run was started again GitHub still reports the attempt before.
+            if (before != null && latest.runAttempt < before.runAttempt) return true
             run.update { latest }
             jobs.update { latestJobs }
             if (before?.state != latest.state) {
@@ -73,7 +75,9 @@ class RunModel(
                 annotations.refresh()
                 if (latest.state == RunState.Waiting) pending.refresh()
             }
+            true
         } catch (_: GitHubException) {
+            false
         }
     }
 
@@ -95,11 +99,12 @@ class RunModel(
         if (attempt != null) onDone() else pollSoon()
     }
 
-    fun review(environments: List<Long>, approve: Boolean, comment: String) {
+    fun review(environments: List<Long>, approve: Boolean, comment: String, onDone: () -> Unit) {
         val before = pending.state.value.valueOrNull.orEmpty()
         pending.update { all -> all.filter { it.environment.id !in environments } }
         action("review", onError = { pending.update { before } }) {
             api.reviewDeployments(runId, environments, approve, comment)
+            onDone()
             showMessage(if (approve) "Deployment approved" else "Deployment rejected")
             reviews.refresh()
             pollSoon()

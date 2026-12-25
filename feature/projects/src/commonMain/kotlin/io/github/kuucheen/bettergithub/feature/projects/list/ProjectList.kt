@@ -93,6 +93,7 @@ fun OwnerProjectsScreen(login: String, model: ProjectListModel = koinViewModel {
 private fun ProjectList(model: ProjectListModel, canUnlink: Boolean, emptyText: String) {
     val navigator = LocalNavigator.current
     val filter by model.filter.collectAsStateWithLifecycle()
+    LaunchedEffect(model) { model.onOpen() }
     Column {
         Filters(filter, model)
         Divider()

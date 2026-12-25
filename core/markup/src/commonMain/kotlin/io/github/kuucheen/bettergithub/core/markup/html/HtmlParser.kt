@@ -28,7 +28,8 @@ internal class HtmlParser(private val links: LinkResolver) {
     private val pendingAnchors = mutableListOf<String>()
     private val inline = InlineParser(links) { pendingAnchors += it }
 
-    fun parse(html: String): List<Block> = blocks(Ksoup.parseBodyFragment(html).body().childNodes(), Context())
+    fun parse(html: String): List<Block> = 
+        blocks(Ksoup.parseBodyFragment(html).body().apply { flattenDeepParts() }.childNodes(), Context())
 
     private fun blocks(nodes: List<Node>, context: Context, isTight: Boolean = true): List<Block> {
         val result = mutableListOf<Block>()

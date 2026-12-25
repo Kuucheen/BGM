@@ -1,6 +1,7 @@
 package io.github.kuucheen.bettergithub.feature.releases.edit
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,6 +36,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.IconButton
 import io.github.kuucheen.bettergithub.core.designsystem.Octicon
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.SelectPanel
+import io.github.kuucheen.bettergithub.core.designsystem.Spinner
 import io.github.kuucheen.bettergithub.core.designsystem.TextInput
 import io.github.kuucheen.bettergithub.core.designsystem.TopBar
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
@@ -41,7 +44,8 @@ import io.github.kuucheen.bettergithub.core.markup.MarkdownEditor
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
-import io.github.kuucheen.bettergithub.core.ui.LoadContent
+import io.github.kuucheen.bettergithub.core.ui.ErrorState
+import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.feature.releases.RefPanel
 import io.github.kuucheen.bettergithub.feature.releases.releases.Asset
@@ -61,10 +65,19 @@ fun EditReleaseScreen(repo: RepoId, tag: String?) {
     val saved by model.saved.collectAsStateWithLifecycle()
     val options by model.options.state.collectAsStateWithLifecycle()
     ShowMessages(model)
-    LaunchedEffect(saved) { saved?.let { navigator.replace(Route.Release(repo, it)) } }
+    LaunchedEffect(saved) {
+        val savedTag = saved ?: return@LaunchedEffect
+        // Releases are edited from their own screen, which is still open and loads the new version.
+        if (savedTag == tag) navigator.back() else navigator.replace(Route.Release(repo, savedTag))
+    }
     Column(Modifier.fillMaxSize().imePadding()) {
         TopBar(if (options.valueOrNull?.existing != null) "Edit release" else "New release", subtitle = "$repo", onBack = navigator::back)
-        LoadContent(model.options) { Form(repo, it, model) }
+        // Without pull to refresh, which would load the form again and lose what was typed.
+        when (val current = options) {
+            LoadState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { Spinner() }
+            is LoadState.Failed -> ErrorState(current.error, model.options::refresh)
+            is LoadState.Loaded -> Form(repo, current.value, model)
+        }
     }
 }
 
@@ -151,7 +164,7 @@ private fun Attachments(model: EditReleaseModel) {
     val attachments by model.attachments.collectAsStateWithLifecycle()
     var deleting by remember { mutableStateOf<Asset?>(null) }
     val picker = rememberFilePickerLauncher(mode = FileKitMode.Multiple()) { files -> files?.let(model::attach) }
-    FormField("Attached files", hint = "Each file may be up to 2 GB in size.") {
+    FormField("Attached files", hint = "Each file may be up to ${formatBytes(EditReleaseModel.LARGEST_FILE)} in size.") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (attachments.uploaded.isNotEmpty() || attachments.waiting.isNotEmpty()) {
                 BorderBox {

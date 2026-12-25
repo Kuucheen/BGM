@@ -11,12 +11,14 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.common.relativeTime
+import io.github.kuucheen.bettergithub.core.data.DraftStore
 import io.github.kuucheen.bettergithub.core.designsystem.ActionMenu
 import io.github.kuucheen.bettergithub.core.designsystem.BorderBox
 import io.github.kuucheen.bettergithub.core.designsystem.BottomSheet
@@ -44,6 +46,7 @@ import io.github.kuucheen.bettergithub.feature.code.graphql.RemoveCommitReaction
 import kotlin.time.Instant
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.koin.compose.koinInject
 
 @Immutable
 data class CommitComment(
@@ -66,7 +69,14 @@ data class CommitComment(
 
 /** What a new comment is about: the whole commit, or a position in the patch of one file. */
 @Immutable
-data class CommentTarget(val path: String? = null, val position: Int? = null, val line: Int? = null)
+data class CommentTarget(val path: String? = null, val position: Int? = null, val line: Int? = null) {
+    companion object {
+        val Saver = listSaver<CommentTarget?, Any?>(
+            save = { target -> if (target == null) emptyList() else listOf(target.path, target.position, target.line) },
+            restore = { (path, position, line) -> CommentTarget(path as String?, position as Int?, line as Int?) },
+        )
+    }
+}
 
 class CommitCommentStore(private val repo: RepoId, private val github: GitHubClient) {
     suspend fun load(commit: String): List<CommitComment> {
@@ -167,10 +177,12 @@ fun CommentSheet(
     target: CommentTarget,
     editing: CommitComment?,
     sending: Boolean,
+    draftKey: String,
     onSend: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var text by rememberSaveable(editing?.id, target.path, target.position) { mutableStateOf(editing?.body.orEmpty()) }
+    val drafts = koinInject<DraftStore>()
+    var text by rememberSaveable(draftKey) { mutableStateOf(drafts.get(draftKey).ifEmpty { editing?.body.orEmpty() }) }
     val title = when {
         editing != null -> "Edit comment"
         target.line != null -> "Comment on line ${target.line}"
@@ -178,7 +190,16 @@ fun CommentSheet(
     }
     BottomSheet(onDismiss, title) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
-            MarkdownEditor(text, { text = it }, Modifier.fillMaxWidth(), repo = repo, enabled = !sending)
+            MarkdownEditor(
+                text,
+                {
+                    text = it
+                    drafts.set(draftKey, it)
+                },
+                Modifier.fillMaxWidth(),
+                repo = repo,
+                enabled = !sending,
+            )
             Row(Modifier.align(Alignment.End), Arrangement.spacedBy(8.dp)) {
                 Button("Cancel", onDismiss)
                 Button(

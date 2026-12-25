@@ -50,6 +50,13 @@ class TeamsModel(private val org: String, private val github: GitHubClient) : Sc
         _query.value = text
     }
 
+    /** Closes all teams, because what is below them may have changed too. */
+    fun refresh() {
+        _open.value = emptySet()
+        _children.value = emptyMap()
+        teams.refresh()
+    }
+
     fun toggle(team: TeamItem) {
         if (team.id in _open.value) {
             _open.update { it - team.id }
@@ -63,12 +70,22 @@ class TeamsModel(private val org: String, private val github: GitHubClient) : Sc
         }
     }
 
-    fun create(input: TeamInput) = action("create") {
+    fun create(input: TeamInput, onDone: () -> Unit) = action(SAVE_TEAM) {
         github.post<Unit>("/orgs/$org/teams", input.body())
+        onDone()
         showMessage("Created ${input.name.trim()}")
         teams.refresh()
     }
 }
 
-internal suspend fun GitHubClient.childTeams(org: String, slug: String): List<TeamItem> =
-    query(ChildTeamsQuery(org, slug)).organization?.team?.childTeams?.nodes.orEmpty().mapNotNull { it?.teamFields?.toItem() }
+/** The key of creating or changing a team. */
+internal const val SAVE_TEAM = "save team"
+
+internal suspend fun GitHubClient.childTeams(org: String, slug: String): List<TeamItem> = buildList {
+    var cursor: String? = null
+    do {
+        val page = query(ChildTeamsQuery(org, slug, cursor)).organization?.team?.childTeams ?: break
+        addAll(page.nodes.orEmpty().mapNotNull { it?.teamFields?.toItem() })
+        cursor = page.pageInfo.endCursor.takeIf { page.pageInfo.hasNextPage }
+    } while (cursor != null)
+}

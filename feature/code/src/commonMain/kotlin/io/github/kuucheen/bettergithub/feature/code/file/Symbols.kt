@@ -1,6 +1,11 @@
 package io.github.kuucheen.bettergithub.feature.code.file
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 enum class SymbolKind { Type, Function, Value, Heading }
 
@@ -62,7 +67,7 @@ private val rust = listOf(
 )
 private val c = listOf(
     type("^(\\s*)(?:typedef +)?(?:class|struct|enum(?: +class)?|union|namespace) +(\\w+)[^;]*$"),
-    function("^()(?!return\\b|else\\b|typedef\\b|#)(?:[\\w:<>,*&~]+[ *&]+)+([\\w:~]+) *\\([^;]*$"),
+    function("^()(?!return\\b|else\\b|typedef\\b|#)(?:[\\w:<>,~]+[ *&]+)+([\\w:~]+) *\\([^;]*$"),
     value("^()# *define +(\\w+)"),
 )
 private val ruby = listOf(
@@ -95,7 +100,19 @@ private val rules: Map<String, List<SymbolRule>> = buildMap {
     register("sh bash zsh", shell)
 }
 
+/** Searching longer lines takes long, and nobody writes definitions like that. */
+private const val LONGEST_LINE = 400
+
 private val heading = Regex("^(#{1,6}) +(.+?)[ #]*$")
+
+/** Like [findSymbols], but in the background. Empty until then. */
+@Composable
+fun rememberSymbols(code: String?, fileName: String): List<CodeSymbol> {
+    val symbols by produceState(emptyList<CodeSymbol>(), code, fileName) {
+        value = withContext(Dispatchers.Default) { findSymbols(code.orEmpty(), fileName) }
+    }
+    return symbols
+}
 
 /** What a file defines, in order. Empty for languages the app doesn't know. */
 fun findSymbols(code: String, fileName: String): List<CodeSymbol> {
@@ -104,7 +121,7 @@ fun findSymbols(code: String, fileName: String): List<CodeSymbol> {
     val rules = rules[extension] ?: return emptyList()
     val outer = ArrayDeque<Int>()
     return code.lineSequence().mapIndexedNotNull { index, line ->
-        if (line.length > 400) return@mapIndexedNotNull null
+        if (line.length > LONGEST_LINE) return@mapIndexedNotNull null
         val (rule, match) = rules.firstNotNullOfOrNull { rule -> rule.regex.find(line)?.let { rule to it } }
             ?: return@mapIndexedNotNull null
         val indentation = line.takeWhile { it.isWhitespace() }.sumOf { if (it == '\t') 4 else 1 }
@@ -119,7 +136,7 @@ private fun findHeadings(text: String): List<CodeSymbol> {
     var inCode = false
     return text.lineSequence().mapIndexedNotNull { index, line ->
         if (line.startsWith("```") || line.startsWith("~~~")) inCode = !inCode
-        val match = if (inCode) null else heading.find(line)
+        val match = if (inCode || line.length > LONGEST_LINE) null else heading.find(line)
         match?.let { CodeSymbol(it.groupValues[2], SymbolKind.Heading, index + 1, it.groupValues[1].length - 1) }
     }.toList()
 }

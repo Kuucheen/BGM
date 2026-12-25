@@ -39,6 +39,7 @@ internal class TokenCheck(private val http: HttpClient, private val cache: Respo
 internal fun tokenProblem(token: String): String? = when {
     token.startsWith("ssh-") || token.startsWith("-----BEGIN") -> "This is a key, not a token. Create a personal access token instead."
     token.any { it.isWhitespace() } -> "A token has no spaces or line breaks. Copy it again and paste nothing else."
+    token.any { it !in '!'..'~' } -> "A token has only letters, digits and underscores. Copy it again and paste nothing else."
     token.length < MIN_TOKEN_LENGTH -> "This is too short for a token. Tokens usually start with ghp_ or github_pat_."
     else -> null
 }

@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,7 +87,7 @@ fun SubjectHeader(
 /** Changes the title of an issue, pull request or discussion. [onSave] throws a `GitHubException` to keep the dialog open. */
 @Composable
 fun EditTitleDialog(title: String, onSave: suspend (String) -> Unit, onDismiss: () -> Unit) {
-    var text by remember { mutableStateOf(title) }
+    var text by rememberSaveable { mutableStateOf(title) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -105,7 +106,7 @@ fun EditTitleDialog(title: String, onSave: suspend (String) -> Unit, onDismiss: 
     }
     PrimerDialog(
         title = "Edit title",
-        onDismiss = onDismiss,
+        onDismiss = { if (!saving) onDismiss() },
         buttons = {
             Button("Cancel", onDismiss, enabled = !saving)
             Button("Save", save, variant = ButtonVariant.Primary, enabled = text.isNotBlank() && text.trim() != title, loading = saving)

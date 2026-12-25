@@ -51,6 +51,10 @@ data class TeamRepo(val repo: RepoItem, val permission: RepositoryPermission) {
 @Serializable
 private data class TeamResponse(val slug: String)
 
+/** Somebody who isn't in the organization yet gets an invitation, and is `pending` until they accept it. */
+@Serializable
+private data class TeamMembershipResponse(val state: String = "")
+
 class TeamModel(private val org: String, private val slug: String, private val github: GitHubClient) : ScreenModel() {
     private val path = "/orgs/$org/teams/$slug"
 
@@ -74,14 +78,16 @@ class TeamModel(private val org: String, private val slug: String, private val g
         Page(repos, page.pageInfo.endCursor.takeIf { page.pageInfo.hasNextPage }, page.totalCount)
     }
 
-    fun addMember(login: String) = action("member") {
-        github.put<Unit>("$path/memberships/${login.trim().removePrefix("@").encodeSegment()}", jsonBody("role" to "member"))
+    fun addMember(login: String, onDone: () -> Unit) = action(ADD) {
+        val name = login.trim().removePrefix("@")
+        val membership = github.put<TeamMembershipResponse>("$path/memberships/${name.encodeSegment()}", jsonBody("role" to "member"))
+        onDone()
         members.refresh()
-        showMessage("Added $login")
+        details.refresh()
+        showMessage(if (membership.state == "pending") "Invited $name" else "Added $name")
     }
 
     fun setMaintainer(member: TeamMember, isMaintainer: Boolean) {
-        if (member.person.id in running.value) return
         val show = { value: Boolean -> members.update { all -> all.map { if (it.person.id == member.person.id) it.copy(isMaintainer = value) else it } } }
         show(isMaintainer)
         action(member.person.id, onError = { show(!isMaintainer) }) {
@@ -89,20 +95,22 @@ class TeamModel(private val org: String, private val slug: String, private val g
         }
     }
 
-    fun removeMember(login: String) = action("member") {
+    fun removeMember(login: String) = action("remove:$login") {
         github.delete("$path/memberships/$login")
         members.update { all -> all.filter { it.person.login != login } }
+        details.refresh()
     }
 
-    fun addRepository(name: String, role: RepoRole) = action("repository") {
+    fun addRepository(name: String, role: RepoRole, onDone: () -> Unit) = action(ADD) {
         val repo = RepoId.parse(name) ?: RepoId(org, name.trim())
         github.put<Unit>("$path/repos/$repo", jsonBody("permission" to role.value))
+        onDone()
         repositories.refresh()
+        details.refresh()
         showMessage("Added $repo")
     }
 
     fun setRole(entry: TeamRepo, role: RepoRole) {
-        if (entry.repo.id in running.value) return
         val show = { value: RepositoryPermission -> repositories.update { all -> all.map { if (it.repo.id == entry.repo.id) it.copy(permission = value) else it } } }
         show(role.permission)
         action(entry.repo.id, onError = { show(entry.permission) }) {
@@ -113,23 +121,31 @@ class TeamModel(private val org: String, private val slug: String, private val g
     fun removeRepository(entry: TeamRepo) = action(entry.repo.id) {
         github.delete("$path/repos/${entry.repo.summary.repo}")
         repositories.update { all -> all.filter { it.repo.id != entry.repo.id } }
+        details.refresh()
     }
 
-    fun createChild(input: TeamInput) = action("child") {
+    fun createChild(input: TeamInput, onDone: () -> Unit) = action(SAVE_TEAM) {
         github.post<Unit>("/orgs/$org/teams", input.body(details.state.value.valueOrNull?.team?.databaseId))
+        onDone()
         children.refresh()
         details.refresh()
     }
 
-    /** Changes the team. A new name also changes its address, which [onMoved] gets. */
-    fun change(input: TeamInput, onMoved: (slug: String) -> Unit) = action("change") {
+    /** Changes the team. A new name also changes its address, which [onDone] gets. */
+    fun change(input: TeamInput, onDone: (slug: String) -> Unit) = action(SAVE_TEAM) {
         val response = github.patch<TeamResponse>(path, input.body())
-        if (response.slug == slug) details.reload() else onMoved(response.slug)
+        onDone(response.slug)
+        if (response.slug == slug) details.reload()
     }
 
     fun delete(onDeleted: () -> Unit) = action("delete") {
         github.delete(path)
         onDeleted()
+    }
+
+    companion object {
+        /** The key of adding a member or a repository. */
+        const val ADD = "add"
     }
 }
 

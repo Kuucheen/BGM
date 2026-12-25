@@ -10,19 +10,24 @@ import io.github.kuucheen.bettergithub.app.PlatformActions
 
 internal class AndroidPlatformActions(private val context: Context) : PlatformActions {
     override fun openInBrowser(url: String) {
-        val uri = Uri.parse(url)
+        val uri = Uri.parse(url).normalizeScheme()
         try {
-            if (uri.scheme == "https" || uri.scheme == "http") {
-                val tab = CustomTabsIntent.Builder().setShowTitle(true).build()
-                tab.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                // This app can be the default for github.com links, and must not open itself again.
-                browserPackage()?.let(tab.intent::setPackage)
-                tab.launchUrl(context, uri)
-            } else {
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            when (uri.scheme) {
+                "https", "http" -> {
+                    val tab = CustomTabsIntent.Builder().setShowTitle(true).build()
+                    tab.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    // This app can be the default for github.com links, and must not open itself again.
+                    tab.intent.setPackage(browserPackage() ?: return)
+                    tab.launchUrl(context, uri)
+                }
+                // Android ends apps that pass on files, and links written by others have no business on this device.
+                "file", "content", null -> Unit
+                else -> context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         } catch (_: ActivityNotFoundException) {
-            // Without a browser there is nothing that could open the link.
+            // There is no app that could open the link.
+        } catch (_: SecurityException) {
+            // The app that could open the link doesn't want to be opened by others.
         }
     }
 

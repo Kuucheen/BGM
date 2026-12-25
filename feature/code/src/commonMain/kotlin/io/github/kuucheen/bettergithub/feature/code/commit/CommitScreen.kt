@@ -11,7 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -20,6 +20,7 @@ import io.github.kuucheen.bettergithub.core.code.DiffFile
 import io.github.kuucheen.bettergithub.core.code.DiffFileOptions
 import io.github.kuucheen.bettergithub.core.code.DiffSide
 import io.github.kuucheen.bettergithub.core.code.FileChange
+import io.github.kuucheen.bettergithub.core.data.DraftStore
 import io.github.kuucheen.bettergithub.core.designsystem.ActionMenu
 import io.github.kuucheen.bettergithub.core.designsystem.Button
 import io.github.kuucheen.bettergithub.core.designsystem.KebabButton
@@ -37,12 +38,14 @@ import io.github.kuucheen.bettergithub.core.ui.LoadMoreEffect
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.pagedItems
 import io.github.kuucheen.bettergithub.core.ui.rememberCopy
+import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.feature.code.diff.CountingScope
 import io.github.kuucheen.bettergithub.feature.code.diff.DiffHeader
 import io.github.kuucheen.bettergithub.feature.code.diff.lineAt
 import io.github.kuucheen.bettergithub.feature.code.diff.positionOf
 import io.github.kuucheen.bettergithub.feature.code.diff.rememberDiffFilesState
 import io.github.kuucheen.bettergithub.feature.code.shared.shortRef
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -51,8 +54,9 @@ fun CommitScreen(repo: RepoId, sha: String, model: CommitModel = koinViewModel {
     val navigator = LocalNavigator.current
     val state by model.commit.state.collectAsStateWithLifecycle()
     val running by model.running.collectAsStateWithLifecycle()
-    var target by remember { mutableStateOf<CommentTarget?>(null) }
-    var editing by remember { mutableStateOf<CommitComment?>(null) }
+    val comments by model.comments.state.collectAsStateWithLifecycle()
+    var target by rememberSaveable(stateSaver = CommentTarget.Saver) { mutableStateOf(null) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val closeEditor = {
         target = null
         editing = null
@@ -65,20 +69,27 @@ fun CommitScreen(repo: RepoId, sha: String, model: CommitModel = koinViewModel {
             onBack = navigator::back,
             actions = { state.valueOrNull?.let { commit -> ActionMenu(commitMenu(repo, commit)) { open -> KebabButton(open) } } },
         )
-        LoadContent(model.commit) { commit -> CommitContent(repo, commit, model, onComment = { target = it }, onEdit = { editing = it }) }
+        LoadContent(model.commit) { commit -> CommitContent(repo, commit, model, onComment = { target = it }, onEdit = { editing = it.id }) }
     }
-    val edited = editing
+    val edited = comments.valueOrNull?.find { it.id == editing }
     if (target != null || edited != null) {
+        val drafts = koinInject<DraftStore>()
+        val draftKey = "commit:$repo@$sha:" + (edited?.id ?: "${target?.path}:${target?.position}")
+        val finish = {
+            drafts.clear(draftKey)
+            closeEditor()
+        }
         CommentSheet(
             repo = repo,
             target = target ?: CommentTarget(),
             editing = edited,
             sending = CommitModel.COMMENT in running,
+            draftKey = draftKey,
             onSend = { text ->
                 if (edited != null) {
-                    model.editComment(edited, text, closeEditor)
+                    model.editComment(edited, text, finish)
                 } else {
-                    model.addComment(target ?: CommentTarget(), text, closeEditor)
+                    model.addComment(target ?: CommentTarget(), text, finish)
                 }
             },
             onDismiss = closeEditor,
@@ -99,6 +110,7 @@ private fun CommitContent(
     val commentState by model.comments.state.collectAsStateWithLifecycle()
     val comments = commentState.valueOrNull.orEmpty()
     val diff = rememberDiffFilesState()
+    val canComment = rememberRepoHeader(repo)?.isArchived == false
     val total = commit.changedFiles ?: files.items.size
     val options = { file: DiffFile ->
         val lines = annotatedLines(file, comments)
@@ -109,7 +121,7 @@ private fun CommitContent(
                 val deleted = file.change == FileChange.Deleted
                 navigator.navigate(Route.File(repo, if (deleted) commit.parents.firstOrNull() else commit.summary.sha, file.path))
             },
-            onComment = file.patch?.let { patch ->
+            onComment = file.patch?.takeIf { canComment }?.let { patch ->
                 { side, _, line -> positionOf(patch, side, line)?.let { onComment(CommentTarget(file.path, it, line)) } }
             },
             annotatedLines = lines.keys,
@@ -130,7 +142,7 @@ private fun CommitContent(
         scope.pagedItems(files.copy(items = emptyList()), model.files::retry, { it.path }, empty = {}) {}
         if (files.endReached) {
             val shown = files.items.flatMapTo(mutableSetOf()) { file -> annotatedLines(file, comments).values.flatten() }
-            commentSection(repo, model, comments.filter { it !in shown }, onEdit) { onComment(CommentTarget()) }
+            commentSection(repo, model, comments.filter { it !in shown }, onEdit, { onComment(CommentTarget()) }.takeIf { canComment })
         }
     }
 }
@@ -148,7 +160,7 @@ private fun LazyListScope.commentSection(
     model: CommitModel,
     comments: List<CommitComment>,
     onEdit: (CommitComment) -> Unit,
-    onAdd: () -> Unit,
+    onAdd: (() -> Unit)?,
 ) {
     item(key = "comments") { SectionHeader("Comments", Modifier.padding(top = 16.dp), count = comments.size) }
     items(comments, key = { it.id }) { comment ->
@@ -161,7 +173,7 @@ private fun LazyListScope.commentSection(
             CommitCommentCard(repo, comment, model, onEdit = { onEdit(comment) })
         }
     }
-    item(key = "add") { Button("Add a comment", onAdd, Modifier.padding(16.dp), leadingIcon = Octicons.Comment16) }
+    if (onAdd != null) item(key = "add") { Button("Add a comment", onAdd, Modifier.padding(16.dp), leadingIcon = Octicons.Comment16) }
 }
 
 @Composable

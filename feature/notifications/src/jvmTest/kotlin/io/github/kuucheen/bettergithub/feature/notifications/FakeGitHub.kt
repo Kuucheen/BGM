@@ -23,13 +23,17 @@ import kotlinx.serialization.json.Json
 import okio.FileSystem
 
 internal val mona = Account(GitHubHost.GitHubCom, 1, "mona", null, "")
+internal val hubot = Account(GitHubHost.GitHubCom, 2, "hubot", null, "")
 
 /** Answers like GitHub with [inbox] as the unread notifications, and records everything that would change something. */
-internal class FakeGitHub(dispatcher: CoroutineDispatcher) {
+internal class FakeGitHub(dispatcher: CoroutineDispatcher, signedIn: List<Account> = listOf(mona)) {
     var inbox: List<NotificationThread> = emptyList()
     var status = HttpStatusCode.OK
     val changes = mutableListOf<String>()
-    val settings = PropertiesSettings(Properties()).apply { putString("accounts", Json.encodeToString(AccountsState(listOf(mona), mona.id))) }
+
+    /** What the requests in [changes] were authorized with. */
+    val tokens = mutableListOf<String?>()
+    val settings = PropertiesSettings(Properties()).apply { putString("accounts", Json.encodeToString(AccountsState(signedIn, mona.id))) }
 
     private val http = HttpClient(
         MockEngine(
@@ -42,6 +46,7 @@ internal class FakeGitHub(dispatcher: CoroutineDispatcher) {
                         request.method == HttpMethod.Get -> respond(GitHubClient.json.encodeToString(inbox))
                         else -> {
                             changes += listOfNotNull(request.method.value, path, (request.body as? TextContent)?.text).joinToString(" ")
+                            tokens += request.headers["Authorization"]?.removePrefix("Bearer ")
                             respond("", status)
                         }
                     }
@@ -50,7 +55,7 @@ internal class FakeGitHub(dispatcher: CoroutineDispatcher) {
         ),
     )
     private val secrets = object : SecureStore {
-        override fun get(key: String) = "token"
+        override fun get(key: String) = key
         override fun put(key: String, value: String) = Unit
         override fun remove(key: String) = Unit
     }

@@ -1,5 +1,6 @@
 package io.github.kuucheen.bettergithub.core.conversation
 
+import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import kotlin.time.Duration.Companion.hours
 
 /** Changes by the same person belong together when they are not further apart than this. */
@@ -18,9 +19,16 @@ fun List<TimelineEntry>.grouped(): List<TimelineEntry> = fold(mutableListOf()) {
 private fun TimelineEntry.mergedWith(next: TimelineEntry): TimelineEntry? = when {
     this is TimelineEntry.Commits && next is TimelineEntry.Commits -> copy(commits = commits + next.commits)
     this is TimelineEntry.Event && next is TimelineEntry.Event && belongsTo(next) ->
-        change.mergedWith(next.change)?.let { copy(change = it) }
+        if (isMerge && next.isClosing) this else change.mergedWith(next.change)?.let { copy(change = it) }
     else -> null
 }
+
+private val TimelineEntry.Event.isMerge
+    get() = change is TimelineChange.Other && change.icon == Octicons.GitMerge16 && change.tone == EventTone.Done
+
+/** Merging also closes the pull request, which isn't worth a second line. */
+private val TimelineEntry.Event.isClosing
+    get() = change is TimelineChange.Other && change.icon == Octicons.GitPullRequestClosed16
 
 private fun TimelineEntry.Event.belongsTo(next: TimelineEntry.Event) =
     actor?.login == next.actor?.login && next.createdAt - createdAt <= GROUP_WINDOW

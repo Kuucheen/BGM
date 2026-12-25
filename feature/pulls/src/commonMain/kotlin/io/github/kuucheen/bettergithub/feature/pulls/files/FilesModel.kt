@@ -11,6 +11,7 @@ import io.github.kuucheen.bettergithub.core.data.Preference
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.Cached
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
+import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.network.graphql.type.FileViewedState
 import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
@@ -57,13 +58,16 @@ class FilesModel(
     /** Files whose content was looked at. Those that changed afterwards count as not viewed. */
     val viewed: Loader<Set<String>> = freshLoader { loadViewed() }
 
+    private val _isLoadingMore = MutableStateFlow(false)
+
+    /** True while files of [DiffVersion.All] or of a commit are still missing at the end of the list. */
+    val isLoadingMore: StateFlow<Boolean> = _isLoadingMore.asStateFlow()
+
     fun files(version: DiffVersion): Loader<List<DiffFile>> = loaders.getOrPut(version) {
         when (version) {
-            DiffVersion.All -> loader { allFiles() }
-            is DiffVersion.SinceReview -> freshLoader {
-                changes("/repos/$repo/compare/${version.lastSeen}...${version.head}")
-            }
-            is DiffVersion.SingleCommit -> freshLoader { changes("/repos/$repo/commits/${version.sha}") }
+            DiffVersion.All -> loader { allPages("/repos/$repo/pulls/$number/files", itemsKey = null) }
+            is DiffVersion.SinceReview -> freshLoader { compare(version) }
+            is DiffVersion.SingleCommit -> loader { allPages("/repos/$repo/commits/${version.sha}", itemsKey = "files") }
         }
     }
 
@@ -72,19 +76,29 @@ class FilesModel(
     }
 
     /** Loads page after page, so that the first files appear before the last ones have arrived. */
-    private fun allFiles(): Flow<Cached<List<DiffFile>>> = flow {
-        val files = mutableListOf<DiffFile>()
-        var cursor: String? = "1"
-        while (cursor != null) {
-            val page = github.getPage<DiffFileResponse>("/repos/$repo/pulls/$number/files", cursor, perPage = 100)
-            files += page.items.map { it.toDiffFile() }.prepared()
-            emit(Cached(files.toList(), isFresh = true))
-            cursor = page.nextCursor
+    private fun allPages(path: String, itemsKey: String?): Flow<Cached<List<DiffFile>>> = flow {
+        _isLoadingMore.value = true
+        try {
+            var files = emptyList<DiffFile>()
+            var cursor: String? = "1"
+            while (cursor != null) {
+                val page = github.getPage<DiffFileResponse>(path, cursor, itemsKey = itemsKey, perPage = 100)
+                // Pages overlap when somebody pushes while they are loading.
+                files = (files + page.items.map { it.toDiffFile() }.prepared()).distinctBy { it.path }
+                emit(Cached(files, isFresh = true))
+                cursor = page.nextCursor
+            }
+            _isLoadingMore.value = false
+        } catch (e: GitHubException) {
+            _isLoadingMore.value = false
+            throw e
         }
     }
 
-    private suspend fun changes(path: String): List<DiffFile> =
-        github.get<ChangesResponse>(path, "per_page" to 100).files.map { it.toDiffFile() }.prepared()
+    /** GitHub lists all files of a comparison, at most 300, on its first page. */
+    private suspend fun compare(version: DiffVersion.SinceReview): List<DiffFile> =
+        github.get<ChangesResponse>("/repos/$repo/compare/${version.lastSeen}...${version.head}", "per_page" to 100)
+            .files.map { it.toDiffFile() }.prepared()
 
     /** Files parse their patch on first use. Doing that here keeps the list from stuttering. */
     private suspend fun List<DiffFile>.prepared(): List<DiffFile> = withContext(Dispatchers.Default) {
@@ -108,6 +122,13 @@ class FilesModel(
         action("viewed:$path", onError = { set(!isViewed) }) {
             github.mutate(if (isViewed) MarkFileViewedMutation(pullId, path) else UnmarkFileViewedMutation(pullId, path))
         }
+    }
+
+    /** Loads the files of the whole pull request again if anybody has looked at them yet. */
+    fun refreshLoaded() {
+        val all = loaders[DiffVersion.All] ?: return
+        all.refresh()
+        viewed.refresh()
     }
 
     fun refresh() {

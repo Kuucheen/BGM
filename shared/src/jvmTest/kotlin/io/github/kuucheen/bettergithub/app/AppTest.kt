@@ -3,6 +3,7 @@
 package io.github.kuucheen.bettergithub.app
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.DesktopComposeUiTest
@@ -104,9 +105,28 @@ class AppTest {
         }
     }
 
-    private fun signInThroughProxy() {
+    /** Settings show the account they were opened with, which must not be the one from before the switch. */
+    @Test
+    fun switchingAccountsLeavesNothingOfTheOldOneBehind() {
+        if (!isApiProxyRunning()) return
+        signInThroughProxy("https://git.example.com")
+        signInThroughProxy()
+        val accounts = koin.get<AccountManager>()
+        val url = mutableStateOf<String?>("https://github.com/settings")
+        SingletonImageLoader.reset()
+        runDesktopComposeUiTest(822, 1782) {
+            setContent { CompositionLocalProvider(LocalDensity provides Density(2f)) { App(url.value) { url.value = null } } }
+            waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("· github.com", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            accounts.switchTo(accounts.state.value.accounts.first { it.host.name == "git.example.com" }.id)
+            url.value = "https://git.example.com/settings"
+            waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("· git.example.com", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            onNode(hasText("· github.com", substring = true)).assertDoesNotExist()
+        }
+    }
+
+    private fun signInThroughProxy(webUrl: String = "https://github.com") {
         val url = "http://127.0.0.1:8787"
-        runBlocking { koin.get<AccountManager>().signIn(GitHubHost("https://github.com", url, "$url/graphql", url), "test") }
+        runBlocking { koin.get<AccountManager>().signIn(GitHubHost(webUrl, url, "$url/graphql", url), "test") }
     }
 
     private fun show(width: Int, height: Int, url: String? = null, test: DesktopComposeUiTest.() -> Unit) {

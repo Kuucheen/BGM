@@ -90,7 +90,7 @@ private fun Contributors(repo: RepoId, stats: List<ContributorStats>) {
             }
             Divider()
         }
-        itemsIndexed(shown.contributors, key = { _, person -> person.author.login }) { index, person ->
+        itemsIndexed(shown.contributors, key = { _, person -> "person:${person.author.login}" }) { index, person ->
             ContributorCard(index + 1, person, shown.max, metric) { navigator.navigate(Route.Commits(repo, author = person.author.login)) }
             Divider()
         }

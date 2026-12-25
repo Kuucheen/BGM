@@ -90,8 +90,11 @@ class SearchScreensLiveTest {
     }
 
     @Test
-    fun collection() = screen(Route.Explore, "explore-collection", heightDp = 2600) {
-        compose.onAllNodes(hasClickAction() and hasText("projects", substring = true)).onFirst().performClick()
+    fun collection() = screen(Route.Explore, "explore-collection", heightDp = 3000) {
+        // The section only appears once it is loaded.
+        val card = hasClickAction() and hasText("projects", substring = true)
+        compose.waitUntil(timeoutMillis = 20_000) { compose.onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(card).onFirst().performClick()
         waitForContent()
     }
 

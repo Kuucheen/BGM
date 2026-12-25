@@ -7,6 +7,7 @@ import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.network.graphql.type.PullRequestBranchUpdateMethod
+import io.github.kuucheen.bettergithub.core.network.graphql.type.PullRequestMergeMethod
 import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.feature.pulls.graphql.PullMergeStatusQuery
@@ -22,6 +23,14 @@ class MergeModel(private val repo: RepoId, private val number: Int, private val 
     private val merging = MergeRequests(repo, number, github)
 
     val status: Loader<MergeStatus> = freshLoader { load() }
+
+    /** What was entered for a merge that failed, so that nobody has to write the commit message again. */
+    internal var failedMerge: MergeChoice? = null
+        private set
+
+    /** Title and text for a revert that failed. */
+    internal var failedRevert: CommitText? = null
+        private set
 
     private val _changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -50,12 +59,16 @@ class MergeModel(private val repo: RepoId, private val number: Int, private val 
     }
 
     fun merge(status: MergeStatus, choice: MergeChoice, bypassRules: Boolean) = change("merge") {
+        failedMerge = choice
         merging.merge(status, choice, bypassRules)
+        failedMerge = null
         update { it.copy(state = SubjectState.PullMerged) }
     }
 
     fun enableAutoMerge(status: MergeStatus, choice: MergeChoice) = change("merge") {
+        failedMerge = choice
         merging.enableAutoMerge(status, choice)
+        failedMerge = null
         update { it.copy(autoMerge = AutoMerge(choice.method, enabledBy = null)) }
     }
 
@@ -67,7 +80,7 @@ class MergeModel(private val repo: RepoId, private val number: Int, private val 
     /** Enters the queue now, or as soon as the requirements are met. */
     fun mergeWhenReady(status: MergeStatus, jump: Boolean = false) = change("merge") {
         if (status.permissions.canEnableAutoMerge && !jump) {
-            val method = status.queue?.method ?: status.methods.first()
+            val method = status.queue?.method ?: status.methods.firstOrNull() ?: PullRequestMergeMethod.MERGE
             merging.enableAutoMerge(status, MergeChoice(method, text = null, email = null))
         } else {
             merging.enqueue(status, jump)
@@ -105,7 +118,9 @@ class MergeModel(private val repo: RepoId, private val number: Int, private val 
     fun restoreBranch(status: MergeStatus) = change("branch") { merging.restoreBranch(status) }
 
     fun revert(status: MergeStatus, title: String, body: String, draft: Boolean) = action("revert") {
+        failedRevert = CommitText(title, body)
         _reverted.emit(merging.revert(status.pullId, title, body, draft))
+        failedRevert = null
     }
 
     private fun update(change: (MergeStatus) -> MergeStatus) = status.update(change)

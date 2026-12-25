@@ -49,9 +49,11 @@ class CommitModel(private val repo: RepoId, private val sha: String, private val
     }
 
     fun deleteComment(comment: CommitComment) {
-        val before = comments.state.value.valueOrNull.orEmpty()
-        comments.update { it - comment }
-        action("delete:${comment.id}", onError = { comments.update { before } }) { store.delete(comment) }
+        val index = comments.state.value.valueOrNull.orEmpty().indexOfFirst { it.id == comment.id }
+        if (index < 0) return
+        comments.update { all -> all.filter { it.id != comment.id } }
+        val restore = { all: List<CommitComment> -> all.toMutableList().apply { add(index.coerceAtMost(size), comment) } }
+        action("delete:${comment.id}", onError = { comments.update(restore) }) { store.delete(comment) }
     }
 
     fun toggleReaction(comment: CommitComment, reaction: Reaction) {

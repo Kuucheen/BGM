@@ -50,7 +50,7 @@ data class ThreadUi(val top: ReplyUi, val replies: List<ReplyUi> = emptyList(), 
 
     /** Puts replies from before the ones that are already here in front of them. */
     fun withEarlier(earlier: ThreadUi): ThreadUi =
-        copy(replies = (earlier.replies + replies).distinctBy { it.id }, hidden = earlier.hidden, cursor = earlier.cursor)
+        copy(replies = earlier.replies.filter { !containsId(it.id) } + replies, hidden = earlier.hidden, cursor = earlier.cursor)
 }
 
 internal fun ReplyFields.toUi() = ReplyUi(
@@ -67,6 +67,6 @@ internal fun ThreadFields.toUi(): ThreadUi = replies.replyPage.toThread(replyFie
 /** [shown] is how many of the later replies are on the screen already. */
 internal fun ReplyPage.toThread(top: ReplyUi, shown: Int = 0): ThreadUi {
     val replies = nodes.orEmpty().mapNotNull { it?.replyFields?.toUi() }
-    val hidden = if (pageInfo.hasPreviousPage) totalCount - replies.size - shown else 0
-    return ThreadUi(top, replies, hidden.coerceAtLeast(0), pageInfo.startCursor)
+    val hidden = if (pageInfo.hasPreviousPage) (totalCount - replies.size - shown).coerceAtLeast(1) else 0
+    return ThreadUi(top, replies, hidden, pageInfo.startCursor)
 }

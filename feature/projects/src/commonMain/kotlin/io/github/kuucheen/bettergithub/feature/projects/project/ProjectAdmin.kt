@@ -37,8 +37,8 @@ import io.github.kuucheen.bettergithub.feature.projects.model.ProjectSummary
 import io.github.kuucheen.bettergithub.feature.projects.model.today
 import kotlinx.coroutines.flow.update
 
-/** Runs a change with a key that tells which button has to show a spinner. */
-internal typealias RunChange = (key: String, undo: () -> Unit, block: suspend () -> Unit) -> Unit
+/** Runs a change with a key that tells which button has to show a spinner. Without `undo` nothing is on screen before it is done. */
+internal typealias RunChange = (key: String, undo: (() -> Unit)?, block: suspend () -> Unit) -> Unit
 
 /** What people can do to a project as a whole and to its fields. */
 class ProjectAdmin internal constructor(
@@ -137,7 +137,7 @@ class ProjectAdmin internal constructor(
         showMessage("Deleted \"${field.name}\"")
     }
 
-    private fun change(undo: () -> Unit = {}, block: suspend (projectId: String) -> Unit) = run(KEY, undo) {
+    private fun change(undo: (() -> Unit)? = null, block: suspend (projectId: String) -> Unit) = run(KEY, undo) {
         try {
             block(project.state.value.valueOrNull?.id ?: throw GitHubException.NotFound())
         } catch (e: GitHubException.Forbidden) {

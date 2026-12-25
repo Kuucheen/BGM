@@ -60,7 +60,7 @@ private fun readingItems(file: FileContent, view: FileViewState): List<MenuItem>
     val wrap = koinInject<AppSettings>().codeWrapLines
     val wrapLines by wrap.flow.collectAsStateWithLifecycle()
     val text = (file.body as? FileBody.Text)?.text
-    val hasSymbols = remember(text) { text != null && findSymbols(text, file.name).isNotEmpty() }
+    val hasSymbols = rememberSymbols(text, file.name).isNotEmpty()
     return listOfNotNull(
         if (hasSymbols) MenuItem("Symbols", Octicons.CodeSquare16) { view.dialog = FileDialog.Symbols } else null,
         if (text != null && !view.preview) MenuItem(
@@ -105,17 +105,14 @@ fun FileDialogs(model: FileModel, file: FileContent, view: FileViewState) {
     val location = file.location
     val close = { view.dialog = null }
     when (view.dialog) {
-        FileDialog.Symbols -> {
-            val text = (file.body as? FileBody.Text)?.text.orEmpty()
-            SymbolsSheet(
-                symbols = remember(text) { findSymbols(text, file.name) },
-                onSelect = { symbol ->
-                    view.preview = false
-                    view.selectedLines = symbol.line..symbol.line
-                },
-                onDismiss = close,
-            )
-        }
+        FileDialog.Symbols -> SymbolsSheet(
+            symbols = rememberSymbols((file.body as? FileBody.Text)?.text, file.name),
+            onSelect = { symbol ->
+                view.preview = false
+                view.selectedLines = symbol.line..symbol.line
+            },
+            onDismiss = close,
+        )
         FileDialog.Contributors -> ContributorsSheet(model, close)
         FileDialog.Delete -> PushSheet(
             repo = location.repo,

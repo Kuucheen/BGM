@@ -6,6 +6,9 @@ import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.withType
@@ -25,6 +28,18 @@ internal fun VersionCatalog.int(alias: String) = findVersion(alias).get().requir
 /** `:core:network` becomes `io.github.kuucheen.bettergithub.core.network`. */
 internal val Project.modulePackage: String
     get() = BASE_PACKAGE + path.replace(':', '.').replace("-", "")
+
+/** Limits how many modules run tests at the same time. */
+abstract class TestSlots : BuildService<BuildServiceParameters.None>
+
+/** Tests that draw screens need much memory, so running those of every module at once would exhaust the machine. */
+internal fun Project.limitTests() {
+    val slots = gradle.sharedServices.registerIfAbsent("testSlots", TestSlots::class.java) { maxParallelUsages.set(4) }
+    tasks.withType<Test>().configureEach {
+        usesService(slots)
+        maxHeapSize = "1g"
+    }
+}
 
 /** Shared Kotlin module that targets Android, the JVM (tests and previews) and, on request, iOS. */
 class KmpLibraryPlugin : Plugin<Project> {
@@ -67,6 +82,7 @@ class KmpLibraryPlugin : Plugin<Project> {
         tasks.withType<KotlinCompilationTask<*>>().configureEach {
             compilerOptions.progressiveMode.set(true)
         }
+        limitTests()
     }
 }
 
@@ -76,6 +92,7 @@ class AndroidApplicationPlugin : Plugin<Project> {
         pluginManager.apply("com.android.application")
         pluginManager.apply("org.jetbrains.kotlin.plugin.serialization")
         pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
+        limitTests()
     }
 }
 

@@ -13,7 +13,6 @@ import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.network.graphql.type.CreateIssueInput
 import io.github.kuucheen.bettergithub.core.network.graphql.type.IssueClosedStateReason
-import io.github.kuucheen.bettergithub.core.network.graphql.type.RepositoryPermission
 import io.github.kuucheen.bettergithub.feature.issues.graphql.AddBlockedByMutation
 import io.github.kuucheen.bettergithub.feature.issues.graphql.AddSubIssueMutation
 import io.github.kuucheen.bettergithub.feature.issues.graphql.CloseIssueMutation
@@ -117,7 +116,7 @@ internal class IssueApi(private val github: GitHubClient) {
 
     /** Issues that match [text], which can also be a link, `#12` or `owner/name#12`. */
     suspend fun find(repo: RepoId, text: String): List<RelatedIssueUi> {
-        val exact = parseIssueReference(text, repo)?.let { (where, number) ->
+        val exact = parseIssueReference(text, repo, github.host.name)?.let { (where, number) ->
             github.query(FindIssueQuery(where.owner, where.name, number)).repository?.issue?.relatedIssue?.toUi()
         }
         if (exact != null) return listOf(exact)
@@ -131,7 +130,7 @@ internal class IssueApi(private val github: GitHubClient) {
     suspend fun repositoriesOf(owner: String, text: String): List<TransferTarget> =
         github.query(FindRepositoriesQuery("user:$owner archived:false fork:true sort:updated-desc $text".trim())).search.nodes.orEmpty()
             .mapNotNull { it?.onRepository }
-            .filter { it.hasIssuesEnabled && it.viewerPermission != null && it.viewerPermission != RepositoryPermission.READ }
+            .filter { it.hasIssuesEnabled && it.viewerPermission in WRITERS }
             .map { TransferTarget(it.id, RepoId(it.owner.login, it.name), it.isPrivate) }
 
     private companion object {
@@ -145,10 +144,10 @@ internal class IssueApi(private val github: GitHubClient) {
 data class TransferTarget(val id: String, val repo: RepoId, val isPrivate: Boolean)
 
 /** Understands `#12`, `12`, `owner/name#12` and links to issues. */
-internal fun parseIssueReference(text: String, repo: RepoId): Pair<RepoId, Int>? {
+internal fun parseIssueReference(text: String, repo: RepoId, host: String = "github.com"): Pair<RepoId, Int>? {
     val reference = text.trim()
-    if (reference.startsWith("http")) return (GitHubLinks.parse(reference) as? Route.Issue)?.let { it.repo to it.number }
-    val number = reference.substringAfter('#').toIntOrNull() ?: return null
+    if (reference.startsWith("http")) return (GitHubLinks.parse(reference, host) as? Route.Issue)?.let { it.repo to it.number }
+    val number = reference.substringAfter('#').toIntOrNull()?.takeIf { it > 0 } ?: return null
     val place = reference.substringBefore('#', missingDelimiterValue = "")
     return if (place.isEmpty()) repo to number else RepoId.parse(place)?.let { it to number }
 }

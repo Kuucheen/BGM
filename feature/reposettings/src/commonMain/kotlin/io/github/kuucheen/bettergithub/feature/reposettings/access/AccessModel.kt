@@ -8,6 +8,7 @@ import io.github.kuucheen.bettergithub.core.ui.Pager
 import io.github.kuucheen.bettergithub.feature.reposettings.Actor
 import io.github.kuucheen.bettergithub.feature.reposettings.ActorKind
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsModel
+import io.github.kuucheen.bettergithub.feature.reposettings.allPages
 import io.github.kuucheen.bettergithub.feature.reposettings.inPath
 import io.github.kuucheen.bettergithub.feature.reposettings.optional
 import kotlin.time.Instant
@@ -83,11 +84,11 @@ class AccessModel(private val repo: RepoId, private val github: GitHubClient) : 
     val repository: Loader<RepositoryAccess> = loader { github.cachedGet(path) }
 
     val invitations: Loader<List<Invitation>> = freshLoader {
-        optional { github.getPage<Invitation>("$path/invitations", null, perPage = 100).items }.orEmpty()
+        optional { allPages { github.getPage<Invitation>("$path/invitations", it, perPage = 100) } }.orEmpty()
     }
 
     val teams: Loader<List<TeamAccess>> = freshLoader {
-        optional { github.getPage<TeamAccess>("$path/teams", null, perPage = 100).items }.orEmpty()
+        optional { allPages { github.getPage<TeamAccess>("$path/teams", it, perPage = 100) } }.orEmpty()
     }
 
     val collaborators: Pager<Collaborator> = pager(Collaborator::login) { cursor ->
@@ -131,7 +132,7 @@ class AccessModel(private val repo: RepoId, private val github: GitHubClient) : 
     fun remove(collaborator: Collaborator) {
         val before = collaborators.state.value.items
         collaborators.update { it - collaborator }
-        action("remove:${collaborator.login}", onError = { collaborators.update { before } }) {
+        action("remove:${collaborator.login}", onError = { collaborators.update { before + (it - before.toSet()) } }) {
             github.delete("$path/collaborators/${collaborator.login.inPath}")
         }
     }

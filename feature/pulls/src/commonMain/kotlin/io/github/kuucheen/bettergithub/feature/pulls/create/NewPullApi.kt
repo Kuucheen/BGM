@@ -105,11 +105,23 @@ class NewPullApi(private val github: GitHubClient) {
 
     /** Labels, people and so on can only be set after the pull request exists. */
     suspend fun saveExtras(pull: SubjectRef, extras: PullExtras) {
-        if (extras.reviewers.isNotEmpty()) metadata.setReviewRequests(pull.id, extras.reviewers)
-        metadata.changeAssignees(pull.id, emptyList(), extras.assignees)
-        metadata.changeLabels(pull.id, emptyList(), extras.labels)
-        if (extras.milestone != null) metadata.setMilestone(pull, extras.milestone)
-        extras.projects.forEach { metadata.addToProject(it.id, pull.id) }
+        val changes = buildList<suspend () -> Unit> {
+            add { metadata.changeReviewRequests(pull, emptyList(), extras.reviewers) }
+            add { metadata.changeAssignees(pull.id, emptyList(), extras.assignees) }
+            add { metadata.changeLabels(pull.id, emptyList(), extras.labels) }
+            if (extras.milestone != null) add { metadata.setMilestone(pull, extras.milestone) }
+            extras.projects.forEach { add { metadata.addToProject(it.id, pull.id) } }
+        }
+        // One that isn't possible, such as a missing permission for projects, must not prevent the others.
+        val errors = changes.mapNotNull { change ->
+            try {
+                change()
+                null
+            } catch (e: GitHubException) {
+                e
+            }
+        }
+        errors.firstOrNull()?.let { throw it }
     }
 }
 

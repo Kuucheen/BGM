@@ -28,6 +28,7 @@ class GitHubLinksTest {
         assertRoute(Route.File(repo, "trunk", "a b.md"), "https://github.com/cli/cli/blob/trunk/a%20b.md")
         assertRoute(Route.File(repo, "trunk", "go.mod"), "https://raw.githubusercontent.com/cli/cli/trunk/go.mod")
         assertRoute(Route.File(repo, "trunk", "go.mod"), "https://raw.githubusercontent.com/cli/cli/refs/heads/trunk/go.mod")
+        assertRoute(Route.Tree(repo, "trunk", "src/c++"), "https://github.com/cli/cli/tree/trunk/src/c++")
         assertRoute(Route.Commit(repo, "abc123"), "https://github.com/cli/cli/commit/abc123")
         assertRoute(Route.Compare(repo, "v1", "feature/x"), "https://github.com/cli/cli/compare/v1...feature/x")
         assertRoute(Route.NewPull(repo, "trunk", "feature/x"), "https://github.com/cli/cli/compare/trunk...feature/x?expand=1")
@@ -80,6 +81,7 @@ class GitHubLinksTest {
         assertRoute(null, "https://example.com/cli/cli")
         assertRoute(null, "https://github.com/marketplace/actions/checkout")
         assertRoute(null, "https://github.com/pricing")
+        assertRoute(null, "https://github.com/organizations/new")
         assertNull(GitHubLinks.parse("https://git.example.com/cli/cli"))
         assertEquals(Route.Repo(repo), GitHubLinks.parse("https://git.example.com/cli/cli", "git.example.com"))
     }
@@ -89,7 +91,8 @@ class GitHubLinksTest {
         listOf(
             Route.Tree(repo, "trunk", "pkg"), Route.File(repo, "trunk", "go.mod", 3, 9), Route.Issue(repo, 1, 2),
             Route.Pull(repo, 3, PullTab.Checks), Route.Job(repo, 1, 2), Route.Release(repo, "v1"), Route.Team("github", "docs"),
-            Route.Compare(repo, "a", "b"), Route.Milestone(repo, 3), Route.Search("a b&c", null), Route.Topic("kotlin"),
+            Route.File(repo, "v1#2", "docs/100% C++?.md", 1), Route.Release(repo, "v1.0+build 2"), Route.Commits(repo, "fix#1", "a b/c"),
+            Route.Compare(repo, "a", "b"), Route.Compare(repo, "a#1", "octocat:b"), Route.Milestone(repo, 3), Route.Search("a b&c", null), Route.Topic("kotlin"),
             Route.Insights(repo, "network/dependencies"), Route.Security(repo, "policy"),
         ).forEach { assertRoute(it, "https://github.com/${it.webPath}") }
     }

@@ -8,20 +8,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.kuucheen.bettergithub.feature.insights.advisories.AdvisoriesPage
-import io.github.kuucheen.bettergithub.feature.insights.advisories.ReportPage
-import io.github.kuucheen.bettergithub.feature.insights.alerts.AlertKind
-import io.github.kuucheen.bettergithub.feature.insights.alerts.AlertPage
-import io.github.kuucheen.bettergithub.feature.insights.alerts.AlertsPage
-import io.github.kuucheen.bettergithub.feature.insights.alerts.Unavailable
-import io.github.kuucheen.bettergithub.feature.insights.alerts.purpose
-import io.github.kuucheen.bettergithub.feature.insights.shared.PageHost
-import io.github.kuucheen.bettergithub.feature.insights.shared.RepoPage
-import io.github.kuucheen.bettergithub.feature.insights.shared.rememberPageStack
 import io.github.kuucheen.bettergithub.core.designsystem.Button
 import io.github.kuucheen.bettergithub.core.designsystem.ButtonVariant
 import io.github.kuucheen.bettergithub.core.designsystem.Divider
@@ -36,6 +27,16 @@ import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.ui.RepoScaffold
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
+import io.github.kuucheen.bettergithub.feature.insights.advisories.AdvisoriesPage
+import io.github.kuucheen.bettergithub.feature.insights.advisories.ReportPage
+import io.github.kuucheen.bettergithub.feature.insights.alerts.AlertKind
+import io.github.kuucheen.bettergithub.feature.insights.alerts.AlertPage
+import io.github.kuucheen.bettergithub.feature.insights.alerts.AlertsPage
+import io.github.kuucheen.bettergithub.feature.insights.alerts.Unavailable
+import io.github.kuucheen.bettergithub.feature.insights.alerts.purpose
+import io.github.kuucheen.bettergithub.feature.insights.shared.PageHost
+import io.github.kuucheen.bettergithub.feature.insights.shared.RepoPage
+import io.github.kuucheen.bettergithub.feature.insights.shared.rememberPageStack
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -124,6 +125,8 @@ private fun SecurityOverviewPage(repo: RepoId, model: SecurityModel, onOpen: (Se
 private fun AlertOverview(repo: RepoId, model: SecurityModel, onOpen: (SecurityPage) -> Unit) {
     val state by model.alerts.state.collectAsStateWithLifecycle()
     val statuses = state.valueOrNull ?: AlertKind.entries.map { AlertStatus(it) }
+    // Alerts may have been closed on the pages that are opened from here.
+    LaunchedEffect(Unit) { if (state is LoadState.Loaded) model.alerts.refresh() }
     SectionHeader("Vulnerability alerts")
     if (statuses.all { it.unavailable == Unavailable.NoAccess }) {
         return Text(

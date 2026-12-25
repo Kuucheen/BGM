@@ -43,6 +43,6 @@ internal fun formatDollars(amount: Double): String {
     val decimals = if (amount != 0.0 && abs(amount) < 0.01) 4 else 2
     var factor = 1L
     repeat(decimals) { factor *= 10 }
-    val scaled = (amount * factor).roundToLong()
-    return "$" + formatNumber(scaled / factor) + "." + (scaled % factor).toString().padStart(decimals, '0')
+    val scaled = (abs(amount) * factor).roundToLong()
+    return (if (amount < 0) "-$" else "$") + formatNumber(scaled / factor) + "." + (scaled % factor).toString().padStart(decimals, '0')
 }

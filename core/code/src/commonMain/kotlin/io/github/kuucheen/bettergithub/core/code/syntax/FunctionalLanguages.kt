@@ -93,7 +93,7 @@ internal val ElixirGrammar = codeGrammar {
 private fun CodeLexer.readElixirAtom(): Boolean = with(scanner) {
     if (peek() != ':' || charAt(pos - 1) == ':') return false
     if (peek(1) == '"') {
-        takeTo(indexOf('"', pos + 2).coerceAtMost(lineEnd()) + 1, Constant)
+        takeTo(indexOf('"', pos + 2, limit = lineEnd()) + 1, Constant)
         return true
     }
     if (!peek(1).let { it.isLetter() || it == '_' }) return false
@@ -160,7 +160,7 @@ private fun CodeLexer.readErlangAttribute(): Boolean = with(scanner) {
 /** `'a'`, but not the type variable `'a` or the name `a'`. */
 private fun CodeLexer.readCharacter(): Boolean = with(scanner) {
     if (peek() != '\'') return false
-    val close = if (peek(1) == '\\') indexOf('\'', pos + 3) else pos + 2
+    val close = if (peek(1) == '\\') indexOf('\'', pos + 3, nearLineEnd()) else pos + 2
     if (charAt(close) != '\'' || close > pos + 10) return false
     takeTo(close + 1, TokenType.String)
     true
@@ -233,8 +233,9 @@ internal val FSharpGrammar = codeGrammar {
 /** `[<Literal>]` */
 private fun CodeLexer.readFSharpAttribute(): Boolean = with(scanner) {
     if (!startsWith("[<")) return false
-    val close = indexOf(">]")
-    if (close >= lineEnd()) return false
+    val limit = nearLineEnd()
+    val close = indexOf(">]", limit = limit)
+    if (close >= limit) return false
     pos += 2
     takeTo(close, Entity)
     pos += 2
@@ -268,8 +269,9 @@ private fun CodeLexer.readNixAttribute(): Boolean = with(scanner) {
 /** `./foo.nix`, `../foo` and `<nixpkgs>` */
 private fun CodeLexer.readNixPath(): Boolean = with(scanner) {
     if (peek() == '<' && peek(1).isLetter()) {
-        val close = indexOf('>')
-        if (close >= lineEnd()) return false
+        val limit = nearLineEnd()
+        val close = indexOf('>', limit = limit)
+        if (close >= limit) return false
         takeTo(close + 1, TokenType.String)
         return true
     }

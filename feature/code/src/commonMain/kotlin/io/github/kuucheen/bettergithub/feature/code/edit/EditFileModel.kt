@@ -12,6 +12,7 @@ import io.github.kuucheen.bettergithub.feature.code.file.FileContent
 import io.github.kuucheen.bettergithub.feature.code.file.toFileContent
 import io.github.kuucheen.bettergithub.feature.code.file.withLongText
 import io.github.kuucheen.bettergithub.feature.code.graphql.FileContentQuery
+import io.github.kuucheen.bettergithub.feature.code.push.Pusher
 import io.github.kuucheen.bettergithub.feature.code.shared.Location
 import io.github.kuucheen.bettergithub.feature.code.shared.RefResolver
 import kotlinx.coroutines.flow.first
@@ -22,6 +23,7 @@ class EditFileModel(
     private val github: GitHubClient,
     private val resolver: RefResolver,
     private val drafts: DraftStore,
+    private val pusher: Pusher,
 ) : ScreenModel() {
     private val repo = route.repo
     private val draftKey = "${if (route.isNew) "new" else "edit"}:$repo:${route.ref}:${route.path}"
@@ -36,12 +38,12 @@ class EditFileModel(
 
     private var isCommitted = false
 
-    /** Keeps the changes on this device until they are committed, below the hash of the version they belong to. */
+    /** Keeps the changes on this device until they are committed, below the hash of the version they belong to, or the name of a new file. */
     fun save(draft: FileDraft) {
         if (isCommitted || draft.currentText == draft.originalText) {
             drafts.clear(draftKey)
         } else {
-            drafts.set(draftKey, "${draft.file?.blob.orEmpty()}\n${draft.currentText}")
+            drafts.set(draftKey, "${if (draft.isNew) draft.path else draft.basedOn.orEmpty()}\n${draft.currentText}")
         }
     }
 
@@ -51,18 +53,16 @@ class EditFileModel(
         drafts.clear(draftKey)
     }
 
-    /** The hash and the text that [save] stored. */
-    private fun saved(): Pair<String, String>? =
-        drafts.get(draftKey).ifEmpty { null }?.let { it.substringBefore('\n') to it.substringAfter('\n') }
+    private fun saved(): SavedText? = drafts.get(draftKey).ifEmpty { null }?.let { stored ->
+        val note = stored.substringBefore('\n').ifEmpty { null }
+        SavedText(stored.substringAfter('\n'), basedOn = note.takeIf { !route.isNew }, path = note.takeIf { route.isNew })
+    }
 
-    private fun newFile() = FileDraft(
-        file = null,
-        branch = route.ref,
-        originalPath = if (route.path.isEmpty()) "" else "${route.path}/",
-        originalText = "",
-        usesCrLf = false,
-        restoredText = saved()?.second,
-    )
+    private suspend fun newFile(): FileDraft {
+        // Nobody should find out after typing everything that it can't be committed.
+        pusher.findTarget(repo, route.ref)
+        return FileDraft(file = null, branch = route.ref, originalPath = suggestedPath(route.path), TextFormat(""), saved())
+    }
 
     private suspend fun existingFile(): FileDraft {
         val file = resolver.locate(Location(
@@ -71,17 +71,12 @@ class EditFileModel(
             route.path,
         )) { location -> flow { emit(Cached(load(location), isFresh = true)) } }.first().value
         val text = (file.body as? FileBody.Text)?.text ?: throw GitHubException.Validation("Only text files up to 4 MB can be edited here.")
-        val saved = saved()
-        val normalized = text.replace("\r\n", "\n")
-        return FileDraft(
-            file = file,
-            branch = file.ref,
-            originalPath = file.location.path,
-            originalText = normalized,
-            usesCrLf = "\r\n" in text,
-            restoredText = saved?.second.takeIf { it != normalized },
-            isOutdated = saved != null && saved.first != file.blob,
-        )
+        if (!file.isUtf8) {
+            throw GitHubException.Validation("This file isn't encoded as UTF-8. Editing it here would damage it, so use Git instead.")
+        }
+        pusher.findTarget(repo, file.location.ref)
+        val format = TextFormat(text)
+        return FileDraft(file, branch = file.ref, originalPath = file.location.path, format, saved()?.takeIf { it.text != format.text })
     }
 
     private suspend fun load(location: Location): FileContent {
@@ -93,4 +88,11 @@ class EditFileModel(
         )).toFileContent(location)
         return content.withLongText(github)
     }
+}
+
+/** Routes name either the folder for a new file, or the file itself. Those have an extension, or are known without one. */
+internal fun suggestedPath(path: String): String {
+    val name = path.substringAfterLast('/')
+    val isFile = '.' in name && !name.startsWith('.') || name in setOf("LICENSE", "CODEOWNERS", "Dockerfile", "Makefile")
+    return if (isFile || name.isEmpty()) path else "$path/"
 }

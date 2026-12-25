@@ -5,7 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.edit
-import java.security.GeneralSecurityException
+import io.github.kuucheen.bettergithub.core.network.GitHubException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -24,17 +24,33 @@ internal class KeystoreSecureStore(context: Context) : SecureStore {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, bytes, 0, IV_LENGTH))
             cipher.doFinal(bytes, IV_LENGTH, bytes.size - IV_LENGTH).decodeToString()
-        } catch (_: GeneralSecurityException) {
-            // The key is gone, for example after a restore. The user has to sign in again.
+        } catch (_: Exception) {
+            // The key is gone, for example after a restore, or the Keystore is broken, which it reports with exceptions of
+            // all kinds. The user has to sign in again, but the app must still start.
             null
         }
     }
 
     override fun put(key: String, value: String) {
+        val encrypted = try {
+            encrypt(value)
+        } catch (_: Exception) {
+            // Keys can become unusable, for example through system updates. Nothing is lost with it that could still be read.
+            try {
+                KeyStore.getInstance(PROVIDER).apply { load(null) }.deleteEntry(ALIAS)
+                encrypt(value)
+            } catch (_: Exception) {
+                throw GitHubException.Unexpected("This device couldn't store the token safely. Restart it and try again.")
+            }
+        }
+        preferences.edit { putString(key, encrypted) }
+    }
+
+    private fun encrypt(value: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
         val bytes = cipher.iv + cipher.doFinal(value.encodeToByteArray())
-        preferences.edit { putString(key, Base64.encodeToString(bytes, Base64.NO_WRAP)) }
+        return Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 
     override fun remove(key: String) = preferences.edit { remove(key) }

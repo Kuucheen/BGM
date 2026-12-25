@@ -51,8 +51,8 @@ class CachesModel(repo: RepoId, github: GitHubClient) : ScreenModel() {
     private var typing: Job? = null
 
     fun show(filter: CacheFilter) {
-        typing?.cancel()
         if (filter == _filter.value) return
+        typing?.cancel()
         _filter.value = filter
         caches.refresh(clear = true)
     }

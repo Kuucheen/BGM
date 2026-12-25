@@ -101,10 +101,11 @@ internal fun ActorPicker(
     model: ActorSearchModel = koinViewModel(key = "actors:$scope") { parametersOf(repo, scope) },
 ) {
     val results by model.results.collectAsStateWithLifecycle()
-    val excluded = exclude.map { it.nodeId }.toSet()
+    // The two APIs of GitHub can have different ids for the same person.
+    val excluded = exclude.map { it.kind to it.handle }.toSet()
     SelectPanel(
         title = title,
-        items = results.orEmpty().filter { it.nodeId !in excluded },
+        items = results.orEmpty().filter { (it.kind to it.handle) !in excluded },
         selected = emptySet(),
         onApply = { onPick(it.first()) },
         onDismiss = {

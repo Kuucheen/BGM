@@ -59,8 +59,7 @@ class BlockedUsersModel(org: String, private val github: GitHubClient) : ScreenM
     }
 
     fun setBlocked(person: PersonItem, isBlocked: Boolean) {
-        if (person.id in running.value) return
-        val show = { isShown: Boolean -> blocked.update { if (isShown) listOf(person) + it else it - person } }
+        val show = { isShown: Boolean -> blocked.update { all -> (if (isShown) listOf(person) else emptyList()) + all.filter { it.id != person.id } } }
         show(isBlocked)
         action(person.id, onError = { show(!isBlocked) }) {
             if (isBlocked) github.put<Unit>("$path/${person.login}") else github.delete("$path/${person.login}")

@@ -2,6 +2,7 @@ package io.github.kuucheen.bettergithub.feature.code.tree
 
 import androidx.lifecycle.viewModelScope
 import io.github.kuucheen.bettergithub.core.common.encodePath
+import io.github.kuucheen.bettergithub.core.common.formatBytes
 import io.github.kuucheen.bettergithub.core.network.Cached
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.GitHubException
@@ -10,18 +11,33 @@ import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.feature.code.branches.of
 import io.github.kuucheen.bettergithub.feature.code.graphql.FolderQuery
 import io.github.kuucheen.bettergithub.feature.code.graphql.LastChangesQuery
+import io.github.kuucheen.bettergithub.feature.code.push.FileEdit
 import io.github.kuucheen.bettergithub.feature.code.shared.BatchLoader
 import io.github.kuucheen.bettergithub.feature.code.shared.Location
 import io.github.kuucheen.bettergithub.feature.code.shared.RefResolver
 import io.github.kuucheen.bettergithub.feature.code.shared.RepoChanges
+import io.github.kuucheen.bettergithub.feature.code.shared.joinPath
+import io.github.kuucheen.bettergithub.feature.code.shared.settled
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.name
+import io.github.vinceglb.filekit.readBytes
+import io.github.vinceglb.filekit.size
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
+import kotlinx.io.IOException
 
 private const val PATHS_PER_QUERY = 10
+
+/** The limit of github.com for files added in the browser. */
+private const val LARGEST_UPLOAD = 25_000_000L
 
 class TreeModel(
     start: Location,
@@ -33,7 +49,12 @@ class TreeModel(
 
     val folder: Loader<Folder> = loader { resolver.locate(start, ::load) }
 
-    val readme: Loader<Readme?> = freshLoader { loadReadme(folder.state.mapNotNull { it.valueOrNull }.first()) }
+    val readme: Loader<Readme?> = freshLoader { loadReadme(folder.settled().first()) }
+
+    private val _uploads = MutableStateFlow<List<FileEdit>>(emptyList())
+
+    /** Chosen files that wait for a commit message. The screen would lose them when the phone is turned. */
+    val uploads: StateFlow<List<FileEdit>> = _uploads.asStateFlow()
 
     /** The last commit of every entry, by path. */
     val lastChanges = BatchLoader(viewModelScope, PATHS_PER_QUERY, ::loadLastChanges)
@@ -41,12 +62,24 @@ class TreeModel(
     private var commit = ""
 
     init {
-        changes.of(repo).onEach { refresh() }.launchIn(viewModelScope)
+        changes.of(repo).onEach { folder.refresh() }.launchIn(viewModelScope)
+        folder.settled().distinctUntilChangedBy { it.commit }.drop(1).onEach { readme.refresh() }.launchIn(viewModelScope)
     }
 
-    fun refresh() {
-        folder.refresh()
-        readme.refresh()
+    /** Reads [files] of the device to add them to the folder at [path]. */
+    fun prepareUploads(files: List<PlatformFile>, path: String) = action("read") {
+        _uploads.value = try {
+            if (files.sumOf { it.size() } > LARGEST_UPLOAD) {
+                throw GitHubException.Validation("Files can have up to ${formatBytes(LARGEST_UPLOAD)} altogether. Use Git for bigger ones.")
+            }
+            files.map { FileEdit(joinPath(path, it.name), it.readBytes()) }
+        } catch (e: IOException) {
+            throw GitHubException.Unexpected("The files can't be read any more. Choose them again.", e)
+        }
+    }
+
+    fun forgetUploads() {
+        _uploads.value = emptyList()
     }
 
     private fun load(location: Location): Flow<Cached<Folder>> {
@@ -84,7 +117,7 @@ class TreeModel(
                 "ref" to folder.commit,
                 accept = GitHubClient.ACCEPT_HTML,
             )
-            Readme(Regex("data-path=\"([^\"]*)\"").find(html)?.groupValues?.get(1) ?: "README", html)
+            Readme(Regex("data-path=\"([^\"]*)\"").find(html)?.groupValues?.get(1)?.replace("&amp;", "&")?.replace("&#39;", "'") ?: "README", html)
         } catch (_: GitHubException.NotFound) {
             null
         }

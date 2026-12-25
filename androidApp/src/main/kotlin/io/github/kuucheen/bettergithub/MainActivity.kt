@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) incomingUrl = intent.gitHubUrl()
+        incomingUrl = if (savedInstanceState == null) intent.gitHubUrl() else savedInstanceState.getString(INCOMING_URL)
         setContent {
             val isDark = appColors().isDark
             LaunchedEffect(isDark) {
@@ -39,9 +39,22 @@ class MainActivity : ComponentActivity() {
         incomingUrl = intent.gitHubUrl()
     }
 
-    private fun Intent.gitHubUrl(): String? = when (action) {
-        Intent.ACTION_VIEW -> dataString
-        Intent.ACTION_SEND -> getStringExtra(Intent.EXTRA_TEXT)?.let { Regex("""https?://\S+""").find(it)?.value }
+    /** A link stays here until somebody has signed in, which can take the user to the browser and back. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(INCOMING_URL, incomingUrl)
+    }
+
+    private fun Intent.gitHubUrl(): String? = when {
+        // Android repeats the last intent when somebody returns through the recent apps after closing the app.
+        flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
+        action == Intent.ACTION_VIEW -> dataString?.takeIf { webAddress.matchesAt(it, 0) }
+        action == Intent.ACTION_SEND -> getStringExtra(Intent.EXTRA_TEXT)?.let { webAddress.find(it)?.value }
         else -> null
+    }
+
+    private companion object {
+        const val INCOMING_URL = "incoming_url"
+        val webAddress = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
     }
 }

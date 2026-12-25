@@ -82,7 +82,7 @@ private fun FolderContent(model: TreeModel, folder: Folder) {
     val lastChanges by model.lastChanges.values.collectAsStateWithLifecycle()
     val readme by model.readme.state.collectAsStateWithLifecycle()
     LazyColumn(Modifier.fillMaxSize()) {
-        item(key = "location") { FolderBar(folder) }
+        item(key = "location") { FolderBar(folder, model) }
         if (folder.isEmptyRepository) {
             item(key = "empty") { EmptyRepository(folder.location) }
             return@LazyColumn
@@ -120,7 +120,7 @@ private fun Navigator.open(folder: Location, entry: FolderEntry, host: String) {
 
 /** Which branch and folder is on screen, with everything to go elsewhere. */
 @Composable
-private fun FolderBar(folder: Folder) {
+private fun FolderBar(folder: Folder, model: TreeModel) {
     val navigator = LocalNavigator.current
     val location = folder.location
     Row(
@@ -134,7 +134,7 @@ private fun FolderBar(folder: Folder) {
         } else {
             Breadcrumbs(location, { navigator.navigate(Route.Tree(location.repo, location.ref, it)) }, Modifier.weight(1f))
         }
-        AddFileMenu(folder)
+        AddFileMenu(folder, model)
     }
 }
 

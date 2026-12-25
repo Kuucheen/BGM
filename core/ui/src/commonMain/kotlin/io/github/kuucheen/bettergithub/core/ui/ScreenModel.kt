@@ -10,15 +10,20 @@ import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.network.Page
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What a screen knows about something it loads. */
 sealed interface LoadState<out T> {
@@ -53,34 +58,70 @@ abstract class ScreenModel : ViewModel() {
     }
 
     /** Loads something from a flow such as `cachedQuery`, which may deliver a stored value first. */
-    protected fun <T> loader(source: () -> Flow<Cached<T>>): Loader<T> = Loader(viewModelScope, ::showMessage, source)
+    protected fun <T> loader(source: () -> Flow<Cached<T>>): Loader<T> = Loader(viewModelScope, ::showMessage, isAhead, source)
 
     /** Loads something that is not worth caching. */
     protected fun <T> freshLoader(source: suspend () -> T): Loader<T> =
-        Loader(viewModelScope, ::showMessage) { flow { emit(Cached(source(), isFresh = true)) } }
+        Loader(viewModelScope, ::showMessage, isAhead) { flow { emit(Cached(source(), isFresh = true)) } }
 
     /** Loads a list page by page. [key] identifies entries, so that pages which shifted don't show anything twice. */
     protected fun <T : Any> pager(key: (T) -> Any, source: suspend (cursor: String?) -> Page<T>): Pager<T> =
-        Pager(viewModelScope, ::showMessage, key, source)
+        Pager(viewModelScope, ::showMessage, isAhead, key, source)
+
+    private class Change(val onError: ((GitHubException) -> Unit)?, val block: suspend () -> Unit)
+
+    /** What is running for a key, followed by what waits for it. */
+    private val changes = mutableMapOf<String, ArrayDeque<Change>>()
+
+    /** Whether the screen shows changes that GitHub doesn't have yet. */
+    private val isAhead = MutableStateFlow(false)
+
+    private fun updateIsAhead() {
+        isAhead.value = changes.values.any { queue -> queue.any { it.onError != null } }
+    }
 
     /**
      * Runs a change on GitHub. Only one action per [key] runs at a time, and errors are shown as a message.
+     * What has begun is finished even if the user leaves the screen.
      *
-     * For instant feedback change the state before calling this and undo that in [onError].
+     * For instant feedback change the state before calling this and undo that in [onError]. While another action with
+     * the same [key] is running, such a change waits for its turn, so that GitHub ends up with what is on screen.
+     * Without [onError] nothing on screen has changed yet, and a second tap on the same button is ignored.
      */
-    protected fun action(key: String = "action", onError: (GitHubException) -> Unit = {}, block: suspend () -> Unit): Job =
+    protected fun action(key: String = "action", onError: ((GitHubException) -> Unit)? = null, block: suspend () -> Unit): Job =
         viewModelScope.launch {
-            if (key in _running.value) return@launch
+            val change = Change(onError, block)
+            changes[key]?.let { waiting ->
+                if (onError != null) waiting += change
+                updateIsAhead()
+                return@launch
+            }
+            val queue = ArrayDeque(listOf(change)).also { changes[key] = it }
+            updateIsAhead()
             _running.update { it + key }
             try {
-                block()
-            } catch (e: GitHubException) {
-                onError(e)
-                showMessage(e.message)
+                withContext(NonCancellable) { runAll(queue) }
             } finally {
+                changes -= key
+                updateIsAhead()
                 _running.update { it - key }
             }
         }
+
+    private suspend fun runAll(queue: ArrayDeque<Change>) {
+        while (queue.isNotEmpty()) {
+            try {
+                queue.first().block()
+                queue.removeFirst()
+            } catch (e: GitHubException) {
+                // The changes that wait build on the one that failed. Undoing all of them, the last one first, leads back to
+                // the state GitHub has.
+                queue.asReversed().toList().forEach { it.onError?.invoke(e) }
+                queue.clear()
+                showMessage(e.message)
+            }
+        }
+    }
 }
 
 /** Shows the messages of [model] as toasts. Every screen with a [ScreenModel] calls this once. */
@@ -94,10 +135,12 @@ fun ShowMessages(model: ScreenModel) {
 class Loader<T> internal constructor(
     private val scope: CoroutineScope,
     private val showMessage: (String) -> Unit,
+    private val isAhead: StateFlow<Boolean>,
     private val source: () -> Flow<Cached<T>>,
 ) {
     private val _state = MutableStateFlow<LoadState<T>>(LoadState.Loading)
     private var job: Job? = null
+    private var updates = 0
 
     val state: StateFlow<LoadState<T>>
         get() {
@@ -105,31 +148,35 @@ class Loader<T> internal constructor(
             return _state.asStateFlow()
         }
 
-    fun refresh() {
-        job?.cancel()
-        job = scope.launch { load() }
-    }
+    fun refresh() = start(isInAction = false)
 
     /** Refreshes and waits for the result, for use inside an action. */
     suspend fun reload() {
-        refresh()
+        start(isInAction = true)
         job?.join()
+    }
+
+    private fun start(isInAction: Boolean) {
+        job?.cancel()
+        job = scope.launch { load(isInAction) }
     }
 
     /** Changes the loaded value locally, for example right after the user starred something. */
     fun update(change: (T) -> T) {
+        updates++
         _state.update { if (it is LoadState.Loaded) it.copy(value = change(it.value)) else it }
     }
 
-    private suspend fun load() {
+    private suspend fun load(isInAction: Boolean) {
         _state.update { if (it is LoadState.Loaded) it.copy(refreshing = true) else LoadState.Loading }
         try {
-            var hadValue = _state.value is LoadState.Loaded
-            source().collect { result ->
-                // On a manual refresh the stored version is older than what is already on screen.
-                if (result.isFresh || !hadValue) _state.value = LoadState.Loaded(result.value, refreshing = !result.isFresh)
-                hadValue = true
+            // The answer may still describe the time before a change on screen. Then ask again as soon as GitHub has the change.
+            repeat(MAX_ATTEMPTS) {
+                val before = updates
+                if (receive { updates == before && (isInAction || !isAhead.value) }) return
+                if (!isInAction) isAhead.first { !it }
             }
+            receive { true }
         } catch (e: GitHubException) {
             val current = _state.value
             if (current is LoadState.Loaded) {
@@ -139,6 +186,23 @@ class Loader<T> internal constructor(
                 _state.value = LoadState.Failed(e)
             }
         }
+    }
+
+    /** Shows what [source] delivers. Returns false if the fresh version was left out because it is not [current]. */
+    private suspend fun receive(current: () -> Boolean): Boolean {
+        var isShown = true
+        source().takeWhile { result ->
+            // On a manual refresh the stored version is older than what is already on screen.
+            val isNews = _state.value !is LoadState.Loaded || result.isFresh && current()
+            if (isNews) _state.value = LoadState.Loaded(result.value, refreshing = !result.isFresh)
+            isShown = isNews || !result.isFresh
+            isShown
+        }.collect()
+        return isShown
+    }
+
+    private companion object {
+        const val MAX_ATTEMPTS = 2
     }
 }
 
@@ -157,12 +221,14 @@ data class PagerState<T>(
 class Pager<T : Any> internal constructor(
     private val scope: CoroutineScope,
     private val showMessage: (String) -> Unit,
+    private val isAhead: StateFlow<Boolean>,
     private val key: (T) -> Any,
     private val source: suspend (cursor: String?) -> Page<T>,
 ) {
     private val _state = MutableStateFlow(PagerState<T>())
     private var cursor: String? = null
     private var job: Job? = null
+    private var updates = 0
 
     val state: StateFlow<PagerState<T>>
         get() {
@@ -184,14 +250,23 @@ class Pager<T : Any> internal constructor(
     fun retry() = start(first = _state.value.items.isEmpty())
 
     /** Changes the loaded entries locally, for example after deleting one. */
-    fun update(change: (List<T>) -> List<T>) = _state.update { it.copy(items = change(it.items)) }
+    fun update(change: (List<T>) -> List<T>) {
+        updates++
+        _state.update { it.copy(items = change(it.items)) }
+    }
 
     private fun start(first: Boolean) {
         job?.cancel()
         job = scope.launch {
             _state.update { it.copy(loading = true, refreshing = first && it.items.isNotEmpty(), error = null) }
             try {
-                val page = source(if (first) null else cursor)
+                val before = updates
+                var page = source(if (first) null else cursor)
+                // The answer may still describe the time before a change on screen. Then ask again as soon as GitHub has the change.
+                if (first && _state.value.items.isNotEmpty() && (updates != before || isAhead.value)) {
+                    isAhead.first { !it }
+                    page = source(null)
+                }
                 cursor = page.nextCursor
                 _state.update { old ->
                     PagerState(

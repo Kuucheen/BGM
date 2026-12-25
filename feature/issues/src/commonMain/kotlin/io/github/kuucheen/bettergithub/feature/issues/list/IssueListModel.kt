@@ -159,7 +159,7 @@ class IssueListModel(private val start: IssueListStart, private val github: GitH
         issues.update { list -> list.map { if (it.id in unsaved) apply(it) else it } }
         _selection.value = emptySet()
         action(
-            key = "change-${unsaved.keys}",
+            key = "change",
             onError = { issues.update { list -> list.map { unsaved[it.id] ?: it } } },
         ) {
             items.forEach {

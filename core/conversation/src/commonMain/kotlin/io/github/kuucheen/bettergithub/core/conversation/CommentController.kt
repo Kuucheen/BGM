@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.kuucheen.bettergithub.core.markup.setHtmlTaskChecked
 import io.github.kuucheen.bettergithub.core.markup.setMarkdownTaskChecked
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
+import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.network.graphql.type.ReportedContentClassifiers
 import io.github.kuucheen.bettergithub.core.ui.Reaction
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
@@ -36,6 +37,7 @@ class CommentController(
     private val store: CommentStore,
 ) {
     private val editing = Mutex()
+    private val reacting = Mutex()
     private val latestEdit = mutableMapOf<String, Int>()
 
     fun react(comment: CommentUi, reaction: Reaction): Job {
@@ -43,7 +45,9 @@ class CommentController(
         val toggle = { store.change(comment.id) { it.copy(reactions = it.reactions.toggled(reaction)) } }
         toggle()
         return launch(undo = toggle) {
-            if (remove) actions.removeReaction(comment.id, reaction) else actions.addReaction(comment.id, reaction)
+            reacting.withLock {
+                if (remove) actions.removeReaction(comment.id, reaction) else actions.addReaction(comment.id, reaction)
+            }
         }
     }
 
@@ -61,11 +65,27 @@ class CommentController(
                 )
             }
         }
-        return launch(undo) { saveEdit(comment, body, edit) }
+        return launch(undo) {
+            saveEdit(comment, edit) { current ->
+                if (taskLine(current, index) != taskLine(comment.body, index)) throw GitHubException.Conflict(CHANGED_LIST)
+                setMarkdownTaskChecked(current, index, checked)
+            }
+        }
     }
 
-    /** Saves a new text. Throws `GitHubException`, so that the editor can stay open and keep the text. */
-    suspend fun edit(comment: CommentUi, body: String) = saveEdit(comment, body, startEdit(comment.id))
+    /**
+     * Saves a new text that was written for the text [base]. Throws `GitHubException`, so that the editor can stay open and
+     * keep the text. When somebody else changed the comment meanwhile, their text is shown and passed to [onConflict]
+     * instead of being replaced.
+     */
+    suspend fun edit(comment: CommentUi, body: String, base: String = comment.body, onConflict: (current: String) -> Unit = {}) =
+        saveEdit(comment, startEdit(comment.id)) { current ->
+            if (!current.isSameText(base) && !current.isSameText(body)) {
+                onConflict(current)
+                throw GitHubException.Conflict(CHANGED_TEXT)
+            }
+            body
+        }
 
     fun delete(comment: CommentUi): Job = launch {
         actions.delete(comment)
@@ -102,18 +122,40 @@ class CommentController(
 
     private fun startEdit(id: String): Int = (latestEdit[id] ?: 0).plus(1).also { latestEdit[id] = it }
 
-    /** Edits are sent one after another, and an answer that arrives after a newer edit is ignored. */
-    private suspend fun saveEdit(comment: CommentUi, body: String, edit: Int) {
-        val saved = editing.withLock { actions.update(comment, body) }
-        if (latestEdit[comment.id] == edit) {
-            store.change(comment.id) {
-                it.copy(body = saved.body, bodyHtml = saved.bodyHtml, editedAt = saved.editedAt, editor = saved.editor)
-            }
+    /**
+     * Applies [change] to the text GitHub has now, because what is on screen can be old. Edits are sent one after another, and
+     * an answer that arrives after a newer edit is ignored.
+     */
+    private suspend fun saveEdit(comment: CommentUi, edit: Int, change: (current: String) -> String) = editing.withLock {
+        val current = actions.load(comment.id)
+        val body = try {
+            change(current.body)
+        } catch (e: GitHubException.Conflict) {
+            showText(current)
+            throw e
         }
+        val saved = if (body == current.body) current else actions.update(comment, body)
+        if (latestEdit[comment.id] == edit) showText(saved)
+    }
+
+    private fun showText(saved: CommentUi) = store.change(saved.id) {
+        it.copy(body = saved.body, bodyHtml = saved.bodyHtml, editedAt = saved.editedAt, editor = saved.editor)
     }
 
     private fun launch(undo: () -> Unit = {}, block: suspend () -> Unit): Job = scope.launchChange(showMessage, undo, block)
 }
+
+private const val CHANGED_LIST = "Somebody changed this text meanwhile. Please try again."
+private const val CHANGED_TEXT =
+    "Somebody changed this text while you were editing. \"Update comment\" now replaces their version, \"Cancel\" shows it."
+
+/** The line of the task list item at position [index] as if it was checked, or null if there is no such item. */
+private fun taskLine(markdown: String, index: Int): String? =
+    setMarkdownTaskChecked(markdown, index, true).lines()
+        .zip(setMarkdownTaskChecked(markdown, index, false).lines())
+        .firstOrNull { (checked, unchecked) -> checked != unchecked }?.first?.trim()
+
+private fun String.isSameText(other: String) = lines() == other.lines()
 
 /** Creates the [CommentController] of a screen. [store] applies changes to the comments the view model holds. */
 fun ScreenModel.commentController(github: GitHubClient, store: CommentStore) =

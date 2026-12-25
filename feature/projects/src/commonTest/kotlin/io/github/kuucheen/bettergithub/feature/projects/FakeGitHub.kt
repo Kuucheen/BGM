@@ -15,7 +15,11 @@ import kotlinx.coroutines.Dispatchers
 import okio.FileSystem
 
 /** Answers GraphQL operations by name and remembers what it was asked. */
-class FakeGitHub(private val responses: Map<String, String> = emptyMap(), private val scopes: String = "project, repo") {
+class FakeGitHub(
+    private val responses: Map<String, String> = emptyMap(),
+    private val scopes: String = "project, repo",
+    private val refuses: (body: String) -> Boolean = { false },
+) {
     val requests = mutableListOf<String>()
 
     private val engine = MockEngine { request ->
@@ -26,7 +30,7 @@ class FakeGitHub(private val responses: Map<String, String> = emptyMap(), privat
             HttpHeaders.ContentType to listOf("application/json"),
             "X-OAuth-Scopes" to listOf(scopes),
         )
-        respond(responses[name] ?: "{\"data\":{}}", headers = headers)
+        respond(if (refuses(body)) REFUSAL else responses[name] ?: "{\"data\":{}}", headers = headers)
     }
 
     val client = GitHubClient(
@@ -37,4 +41,8 @@ class FakeGitHub(private val responses: Map<String, String> = emptyMap(), privat
             Dispatchers.Unconfined,
         ),
     ) { Session(GitHubHost.GitHubCom, "token", "test") }
+
+    private companion object {
+        const val REFUSAL = """{"data":null,"errors":[{"type":"UNPROCESSABLE","message":"Not possible"}]}"""
+    }
 }

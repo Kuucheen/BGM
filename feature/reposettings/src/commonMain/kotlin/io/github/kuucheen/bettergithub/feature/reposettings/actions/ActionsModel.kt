@@ -13,7 +13,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 @Serializable
-data class ActionsPermissions(val enabled: Boolean, val allowedActions: String? = null, val shaPinningRequired: Boolean = false) {
+data class ActionsPermissions(val enabled: Boolean, val allowedActions: String? = null, val shaPinningRequired: Boolean? = null) {
+    /** What GitHub didn't tell is left out, because sending a guess could turn a protection off. */
     fun toBody(): JsonObject = jsonBody(
         "enabled" to enabled,
         // While Actions are disabled there is nothing else to decide.
@@ -102,6 +103,12 @@ class ActionsModel(repo: RepoId, private val github: GitHubClient) : SettingsMod
             github.put<Unit>(path, new.toBody())
             if (new.enabled != old.enabled || new.allowedActions != old.allowedActions) settings.reload()
         }
+    }
+
+    /** Only says that they are off, so that nothing else changes until they are turned on again. */
+    fun disable() {
+        val current = settings.state.value.valueOrNull?.permissions ?: return
+        setPermissions(current.copy(enabled = false))
     }
 
     fun setSelected(old: SelectedActions, new: SelectedActions) =

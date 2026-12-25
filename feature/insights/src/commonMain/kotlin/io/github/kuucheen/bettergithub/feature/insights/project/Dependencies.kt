@@ -76,7 +76,7 @@ internal data class Dependency(
 internal fun Sbom.toDependencies(): List<Dependency> {
     val roots = relationships.filter { it.type == "DESCRIBES" }.map { it.to }.toSet()
     val direct = relationships.filter { it.type == "DEPENDS_ON" && it.from in roots }.map { it.to }.toSet()
-    return packages.filterNot { it.id in roots }.map { entry ->
+    return packages.filterNot { it.id in roots }.distinctBy { it.id }.map { entry ->
         Dependency(
             id = entry.id,
             name = entry.name,

@@ -8,6 +8,7 @@ import io.github.kuucheen.bettergithub.core.ui.Pager
 import io.github.kuucheen.bettergithub.feature.reposettings.Actor
 import io.github.kuucheen.bettergithub.feature.reposettings.ActorKind
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsModel
+import io.github.kuucheen.bettergithub.feature.reposettings.allPages
 import io.github.kuucheen.bettergithub.feature.reposettings.inPath
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
@@ -40,7 +41,7 @@ data class EnvironmentRule(
 @Serializable
 data class EnvironmentResponse(
     val name: String,
-    val canAdminsBypass: Boolean = true,
+    val canAdminsBypass: Boolean? = null,
     val protectionRules: List<EnvironmentRule> = emptyList(),
     val deploymentBranchPolicy: BranchPolicy? = null,
 )
@@ -57,7 +58,8 @@ data class EnvironmentRules(
     val waitMinutes: Int = 0,
     val preventsSelfReview: Boolean = false,
     val reviewers: List<Actor> = emptyList(),
-    val adminsCanBypass: Boolean = true,
+    /** Null if GitHub didn't tell. */
+    val adminsCanBypass: Boolean? = null,
     val refs: DeployableRefs = DeployableRefs.All,
 ) {
     fun toBody(): JsonObject = jsonBody(
@@ -71,6 +73,26 @@ data class EnvironmentRules(
             DeployableRefs.Selected -> jsonBody("protected_branches" to false, "custom_branch_policies" to true)
         },
     )
+
+    /** Whether GitHub saved these rules when it answers with [saved]. */
+    fun wereSavedAs(saved: EnvironmentRules): Boolean =
+        waitMinutes == saved.waitMinutes && refs == saved.refs && adminsCanBypass == saved.adminsCanBypass &&
+            reviewers.map { it.kind to it.databaseId }.toSet() == saved.reviewers.map { it.kind to it.databaseId }.toSet() &&
+            (reviewers.isEmpty() || preventsSelfReview == saved.preventsSelfReview)
+
+    /** What gets less safe with [new] rules, in words for the question that is asked before, or null if nothing does. */
+    fun weakening(new: EnvironmentRules): String? = when {
+        new.reviewers.isEmpty() && reviewers.isNotEmpty() -> "Deployments will no longer need an approval."
+        !new.reviewers.containsAll(reviewers) ->
+            "${(reviewers - new.reviewers.toSet()).joinToString { it.name }} will no longer be asked to approve deployments."
+        new.waitMinutes < waitMinutes -> "Deployments will start sooner after they were requested."
+        preventsSelfReview && !new.preventsSelfReview -> "People will be able to approve deployments they started themselves."
+        adminsCanBypass == false && new.adminsCanBypass == true -> "Administrators will be able to deploy without waiting or an approval."
+        refs != DeployableRefs.All && new.refs == DeployableRefs.All -> "Every branch and tag will be able to deploy to this environment."
+        refs == DeployableRefs.Selected && new.refs == DeployableRefs.Protected ->
+            "Every protected branch will be able to deploy, and the name patterns will no longer count."
+        else -> null
+    }
 }
 
 internal fun EnvironmentResponse.toRules(): EnvironmentRules {
@@ -130,7 +152,7 @@ class EnvironmentModel(repo: RepoId, name: String, private val github: GitHubCli
 
     /** The names that may deploy while [DeployableRefs.Selected] is on. */
     val patterns: Loader<List<RefPattern>> = freshLoader {
-        github.getPage<RefPattern>("$path/deployment-branch-policies", null, itemsKey = "branch_policies", perPage = 100).items
+        allPages { github.getPage<RefPattern>("$path/deployment-branch-policies", it, itemsKey = "branch_policies", perPage = 100) }
     }
 
     fun change(change: EnvironmentRules.() -> EnvironmentRules) {
@@ -138,6 +160,12 @@ class EnvironmentModel(repo: RepoId, name: String, private val github: GitHubCli
         val new = old.change()
         rules.change("rules", old, new, { it }) {
             github.put<Unit>(path, new.toBody())
+            // GitHub's documentation doesn't mention all of what is sent, so it is checked rather than taken for granted.
+            rules.reload()
+            val saved = rules.state.value.valueOrNull
+            if (saved != null && !new.wereSavedAs(saved)) {
+                showMessage("GitHub saved something else than what was sent. Check the rules of this environment.")
+            }
             if (new.refs != old.refs) patterns.refresh()
         }
     }

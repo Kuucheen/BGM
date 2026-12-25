@@ -52,9 +52,9 @@ class ChangeRequestsTest {
     @Test
     fun invitesByLoginOrEmail() = runTest(scheduler) {
         val model = OrgPeopleModel("octo", fake.client)
-        model.invite("@mona", asOwner = false)
+        model.invite("@mona", asOwner = false) {}
         advanceUntilIdle()
-        model.invite("mona@example.com", asOwner = true)
+        model.invite("mona@example.com", asOwner = true) {}
         advanceUntilIdle()
         assertEquals(
             listOf(
@@ -75,9 +75,10 @@ class ChangeRequestsTest {
     @Test
     fun addsToTeams() = runTest(scheduler) {
         val model = TeamModel("octo", "docs", fake.client)
-        model.addMember(" @mona ")
-        model.addRepository("octo-repo", RepoRole.Write)
-        model.addRepository("other/repo", RepoRole.Read)
+        model.addMember(" @mona ") {}
+        advanceUntilIdle()
+        model.addRepository("octo-repo", RepoRole.Write) {}
+        model.addRepository("other/repo", RepoRole.Read) {}
         advanceUntilIdle()
         assertContains(fake.changes, """PUT /orgs/octo/teams/docs/memberships/mona {"role":"member"}""")
         assertContains(fake.changes, """PUT /orgs/octo/teams/docs/repos/octo/octo-repo {"permission":"push"}""")
@@ -113,15 +114,18 @@ class ChangeRequestsTest {
     }
 
     @Test
-    fun waitsForTheFirstChange() = runTest(scheduler) {
+    fun sendsTheSecondChangeAfterTheFirst() = runTest(scheduler) {
         val model = OrgOptionsModel("octo", fake.client)
         model.options.loaded()
         model.change("web_commit_signoff_required", true)
         runCurrent()
         model.change("web_commit_signoff_required", false)
         advanceUntilIdle()
-        assertEquals(listOf("""PATCH /orgs/octo {"web_commit_signoff_required":true}"""), fake.changes)
-        assertEquals(true, model.options.loaded().isOn("web_commit_signoff_required"))
+        assertEquals(
+            listOf("""PATCH /orgs/octo {"web_commit_signoff_required":true}""", """PATCH /orgs/octo {"web_commit_signoff_required":false}"""),
+            fake.changes,
+        )
+        assertEquals(false, model.options.loaded().isOn("web_commit_signoff_required"))
     }
 
     @Test

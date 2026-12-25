@@ -44,6 +44,7 @@ fun RepoScreen(repo: RepoId, model: RepoModel = koinViewModel { parametersOf(rep
     val favorites by model.favorites.collectAsStateWithLifecycle()
     val loaded = overview.valueOrNull
     ShowMessages(model)
+    LaunchedEffect(model) { model.checkForCommits() }
     LaunchedEffect(loaded?.id()) {
         // Renamed and transferred repositories continue under their new name, as github.com redirects to it.
         val current = loaded?.id()
@@ -119,7 +120,7 @@ private fun RepoContent(repository: RepoOverviewQuery.Repository, model: RepoMod
             Divider(Modifier.padding(top = 24.dp))
             DocumentTabs(documents, selected, onSelect = { selectedTitle = it.title }, document.html?.headings.orEmpty(), scrollTo)
         }
-        document(document, repository, canWrite, scrollTo)
+        document(document, repository, ref, canWrite, scrollTo)
         item(key = "end") { Spacer(Modifier.height(32.dp)) }
     }
 }

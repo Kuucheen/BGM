@@ -2,6 +2,7 @@ package io.github.kuucheen.bettergithub.core.conversation
 
 import io.github.kuucheen.bettergithub.core.conversation.graphql.AddCommentMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.AddReactionMutation
+import io.github.kuucheen.bettergithub.core.conversation.graphql.CurrentCommentQuery
 import io.github.kuucheen.bettergithub.core.conversation.graphql.DeleteDiscussionCommentMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.DeleteIssueCommentMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.DeleteReviewCommentMutation
@@ -38,6 +39,10 @@ class CommentActions(private val github: GitHubClient) {
     /** Comments on an issue or pull request. Discussions have their own mutation because of replies. */
     suspend fun add(subjectId: String, body: String): CommentUi =
         github.mutate(AddCommentMutation(subjectId, body)).addComment?.commentEdge?.node?.commentFields.orMissing()
+
+    /** The comment as it is on GitHub now. */
+    suspend fun load(id: String): CommentUi =
+        github.query(CurrentCommentQuery(id)).node?.onComment?.commentFields?.toUi() ?: throw GitHubException.NotFound()
 
     /** Changes the text and returns the comment with its newly rendered HTML. */
     suspend fun update(comment: CommentUi, body: String): CommentUi {

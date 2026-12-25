@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,13 @@ class ArchiveModel(private val projectId: String, github: GitHubClient) : Screen
     private val api = ItemApi(github)
 
     val items: Pager<ProjectItem> = pager(ProjectItem::id) { cursor -> api.page(projectId, cursor, archived = true) }
+    private var wasOpened = false
+
+    /** More items may have been archived since the page was open the last time. */
+    fun onOpen() {
+        if (wasOpened) items.refresh()
+        wasOpened = true
+    }
 
     fun restore(item: ProjectItem, onDone: (ProjectItem) -> Unit) = remove(item) {
         api.restore(projectId, item.id)
@@ -66,6 +74,7 @@ internal fun ArchivePage(
     val navigator = LocalNavigator.current
     var deleting by remember { mutableStateOf<ProjectItem?>(null) }
     ShowMessages(model)
+    LaunchedEffect(model) { model.onOpen() }
     Column(Modifier.fillMaxSize()) {
         TopBar("Archived items", subtitle = project.summary.title, onBack = onClose)
         PagedList(

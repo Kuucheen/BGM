@@ -153,7 +153,7 @@ internal class InlineParser(private val links: LinkResolver, private val onAncho
 
     private fun imageLength(value: String): ImageLength? {
         val number = value.trim().removeSuffix("%").removeSuffix("px").trim().toFloatOrNull()?.takeIf { it > 0 } ?: return null
-        return if (value.trim().endsWith("%")) ImageLength.Fraction((number / 100f).coerceAtMost(1f)) else ImageLength.Pixels(number)
+        return if (value.trim().endsWith("%")) ImageLength.Fraction((number / 100f).coerceAtMost(1f)) else ImageLength.Pixels(number.coerceAtMost(LONGEST_SIDE))
     }
 
     private fun styleOf(tag: String): InlineStyle? = when (tag) {
@@ -170,6 +170,9 @@ internal class InlineParser(private val links: LinkResolver, private val onAncho
         else -> null
     }
 }
+
+/** Anything longer is a mistake or a trick, and can't be laid out. */
+private const val LONGEST_SIDE = 10_000f
 
 /** The TeX source of a formula without the dollar signs or backticks around it. */
 internal fun formula(element: Element): String = element.wholeText().trim().trim('$', '`').trim()

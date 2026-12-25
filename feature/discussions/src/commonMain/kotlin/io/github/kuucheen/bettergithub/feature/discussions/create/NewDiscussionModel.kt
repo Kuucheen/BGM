@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class NewDiscussionModel(start: Route.NewDiscussion, private val github: GitHubClient, private val drafts: DraftStore) : ScreenModel() {
@@ -96,7 +97,7 @@ class NewDiscussionModel(start: Route.NewDiscussion, private val github: GitHubC
         action(CREATE) {
             val number = api.create(options, draft)
             draft.forget()
-            onCreated(Route.Discussion(repo, number))
+            if (viewModelScope.isActive) onCreated(Route.Discussion(repo, number))
         }
     }
 

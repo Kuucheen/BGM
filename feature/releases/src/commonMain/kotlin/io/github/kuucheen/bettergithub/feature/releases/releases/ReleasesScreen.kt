@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
 import io.github.kuucheen.bettergithub.core.designsystem.Blankslate
 import io.github.kuucheen.bettergithub.core.designsystem.BorderBox
 import io.github.kuucheen.bettergithub.core.designsystem.Button
@@ -49,7 +50,10 @@ import io.github.kuucheen.bettergithub.core.ui.ReactionBar
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
+import io.github.kuucheen.bettergithub.feature.releases.ReleaseChanges
 import io.github.kuucheen.bettergithub.feature.releases.graphql.ReleasesQuery
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -58,7 +62,7 @@ private const val PAGE_SIZE = 10
 /** Longer release notes are cut off in the list, so that one release doesn't bury all the others. */
 private val MaxNotesHeight = 360.dp
 
-class ReleasesModel(private val repo: RepoId, private val github: GitHubClient) : ScreenModel() {
+class ReleasesModel(private val repo: RepoId, private val github: GitHubClient, changes: ReleaseChanges) : ScreenModel() {
     val releases: Pager<ReleaseInfo> = pager(ReleaseInfo::id) { cursor ->
         val page = github.query(
             ReleasesQuery(repo.owner, repo.name, PAGE_SIZE, cursor),
@@ -68,6 +72,10 @@ class ReleasesModel(private val repo: RepoId, private val github: GitHubClient) 
             nextCursor = page.pageInfo.endCursor.takeIf { page.pageInfo.hasNextPage },
             totalCount = page.totalCount,
         )
+    }
+
+    init {
+        changes.of("$repo").onEach { releases.refresh() }.launchIn(viewModelScope)
     }
 
     fun toggleReaction(release: ReleaseInfo, reaction: Reaction) {

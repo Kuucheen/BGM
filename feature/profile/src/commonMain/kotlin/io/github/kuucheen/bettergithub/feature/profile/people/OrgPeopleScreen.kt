@@ -78,7 +78,7 @@ fun OrgPeopleScreen(org: String, model: OrgPeopleModel = koinViewModel { paramet
             PeopleTab.Invitations -> Invitations(model)
         }
     }
-    if (isInviting) InviteDialog(org, onDismiss = { isInviting = false }, onInvite = model::invite)
+    if (isInviting) InviteDialog(org, model) { isInviting = false }
     pending?.let { ConfirmDialog(it.title, it.text, it.confirm, onConfirm = it.change, onDismiss = { pending = null }, danger = true) }
 }
 
@@ -208,7 +208,8 @@ private fun Invitations(model: OrgPeopleModel) {
 }
 
 @Composable
-private fun InviteDialog(org: String, onDismiss: () -> Unit, onInvite: (invitee: String, asOwner: Boolean) -> Unit) {
+private fun InviteDialog(org: String, model: OrgPeopleModel, onDismiss: () -> Unit) {
+    val running by model.running.collectAsStateWithLifecycle()
     var invitee by remember { mutableStateOf("") }
     var asOwner by remember { mutableStateOf(false) }
     PrimerDialog(
@@ -218,12 +219,10 @@ private fun InviteDialog(org: String, onDismiss: () -> Unit, onInvite: (invitee:
             Button("Cancel", onDismiss)
             Button(
                 "Send invitation",
-                {
-                    onInvite(invitee.trim(), asOwner)
-                    onDismiss()
-                },
+                { model.invite(invitee.trim(), asOwner, onDismiss) },
                 variant = ButtonVariant.Primary,
                 enabled = invitee.isNotBlank(),
+                loading = OrgPeopleModel.INVITE in running,
             )
         },
     ) {

@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -132,8 +133,8 @@ private enum class Relation(val title: String, val icon: ImageVector) {
 /** Lets the user connect the issue with another one, or create a new one below it. */
 @Composable
 internal fun RelationsSheet(issue: IssueDetails, model: IssueModel, onDismiss: () -> Unit) {
-    var relation by remember { mutableStateOf<Relation?>(null) }
-    var creating by remember { mutableStateOf(false) }
+    var relation by rememberSaveable { mutableStateOf<Relation?>(null) }
+    var creating by rememberSaveable { mutableStateOf(false) }
     val chosen = relation
     when {
         creating -> SubIssueEditor(model::createSubIssue, onDismiss)
@@ -169,8 +170,8 @@ internal fun RelationsSheet(issue: IssueDetails, model: IssueModel, onDismiss: (
 @Composable
 private fun SubIssueEditor(onCreate: suspend (title: String, body: String) -> Unit, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var title by remember { mutableStateOf("") }
-    var body by remember { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf("") }
+    var body by rememberSaveable { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val create: () -> Unit = {

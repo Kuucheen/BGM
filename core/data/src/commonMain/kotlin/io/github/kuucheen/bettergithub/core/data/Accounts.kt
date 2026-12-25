@@ -7,10 +7,12 @@ import io.github.kuucheen.bettergithub.core.network.ResponseCache
 import io.github.kuucheen.bettergithub.core.network.Session
 import io.github.kuucheen.bettergithub.core.network.SessionProvider
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -41,12 +43,19 @@ class AccountManager(
     private val http: HttpClient,
     private val cache: ResponseCache,
 ) : SessionProvider {
-    private val _state = MutableStateFlow(load())
-    val state: StateFlow<AccountsState> = _state.asStateFlow()
+    private val _state: MutableStateFlow<AccountsState>
+    val state: StateFlow<AccountsState> get() = _state.asStateFlow()
 
-    private val tokens = MutableStateFlow(
-        _state.value.accounts.mapNotNull { account -> secrets.get(tokenKey(account.id))?.let { account.id to it } }.toMap(),
-    )
+    private val tokens: MutableStateFlow<Map<String, String>>
+
+    init {
+        val stored = load()
+        val found = stored.accounts.mapNotNull { account -> secrets.get(tokenKey(account.id))?.let { account.id to it } }.toMap()
+        tokens = MutableStateFlow(found)
+        // A backup restores accounts on a new device, but not their tokens. Without those nothing works.
+        val usable = stored.accounts.filter { it.id in found }
+        _state = MutableStateFlow(AccountsState(usable, stored.activeId?.takeIf { it in found } ?: usable.firstOrNull()?.id))
+    }
 
     override fun current(): Session = sessionOf(_state.value.active)
 
@@ -60,15 +69,21 @@ class AccountManager(
     /** A client that always acts as [account], independent of which one is active. */
     fun clientFor(account: Account): GitHubClient = GitHubClient(http, cache) { sessionOf(account) }
 
-    /** Checks [token] with GitHub, stores it and makes its account the active one. */
-    suspend fun signIn(host: GitHubHost, token: String): Account {
+    /** Checks [token] with GitHub and stores it. Its account becomes the active one if [activate] is set or no other is active. */
+    suspend fun signIn(host: GitHubHost, token: String, activate: Boolean = true): Account {
         val session = Session(host, token.trim(), "sign-in")
         val user = GitHubClient(http, cache) { session }.get<UserResponse>("/user")
         cache.clear(session.cacheId)
         val account = Account(host, user.id, user.login, user.name, user.avatarUrl)
         secrets.put(tokenKey(account.id), token.trim())
         tokens.update { it + (account.id to token.trim()) }
-        update { state -> AccountsState(state.accounts.filter { it.id != account.id } + account, account.id) }
+        update { state ->
+            val isKnown = state.accounts.any { it.id == account.id }
+            AccountsState(
+                accounts = if (isKnown) state.accounts.map { if (it.id == account.id) account else it } else state.accounts + account,
+                activeId = if (activate || state.activeId == null) account.id else state.activeId,
+            )
+        }
         return account
     }
 
@@ -76,7 +91,7 @@ class AccountManager(
         if (state.accounts.any { it.id == accountId }) state.copy(activeId = accountId) else state
     }
 
-    /** Forgets the account, its token and everything cached for it. */
+    /** Forgets the account, its token and everything stored for it, such as drafts, recent items and responses. */
     suspend fun signOut(accountId: String) {
         secrets.remove(tokenKey(accountId))
         tokens.update { it - accountId }
@@ -84,7 +99,9 @@ class AccountManager(
             val rest = state.accounts.filter { it.id != accountId }
             AccountsState(rest, if (state.activeId == accountId) rest.firstOrNull()?.id else state.activeId)
         }
-        cache.clear(accountId)
+        settings.keys.filter { ":$accountId:" in "$it:" }.forEach(settings::remove)
+        // Whoever asked for this may be gone by now, since the screens of the account close.
+        withContext(NonCancellable) { cache.clear(accountId) }
     }
 
     private fun update(change: (AccountsState) -> AccountsState) {

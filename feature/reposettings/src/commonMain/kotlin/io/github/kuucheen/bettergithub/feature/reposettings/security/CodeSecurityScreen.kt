@@ -16,6 +16,8 @@ import io.github.kuucheen.bettergithub.feature.reposettings.CardScope
 import io.github.kuucheen.bettergithub.feature.reposettings.CardsPlaceholder
 import io.github.kuucheen.bettergithub.feature.reposettings.Choice
 import io.github.kuucheen.bettergithub.feature.reposettings.ChoiceRow
+import io.github.kuucheen.bettergithub.feature.reposettings.RiskyChange
+import io.github.kuucheen.bettergithub.feature.reposettings.RiskyChangeDialog
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsCard
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsColumn
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsPage
@@ -36,6 +38,15 @@ private data class TurningOff(val title: String, val onConfirm: () -> Unit)
 fun CodeSecurityScreen(repo: RepoId, model: CodeSecurityModel = koinViewModel { parametersOf(repo) }) {
     val running by model.running.collectAsStateWithLifecycle()
     var turningOff by remember { mutableStateOf<TurningOff?>(null) }
+    var paid by remember { mutableStateOf<RiskyChange?>(null) }
+    RiskyChangeDialog(paid) { paid = null }
+    // These are free in public repositories only.
+    fun enablePaid(title: String, isPublic: Boolean, enable: () -> Unit) {
+        if (isPublic) enable() else paid = RiskyChange(
+            "Enable $title", "In repositories that aren't public this can cost money for every person who commits, depending on your plan.", "Enable",
+            enable,
+        )
+    }
 
     fun CardScope.feature(title: String, description: String, on: Boolean, enabled: Boolean, set: (Boolean) -> Unit) = row {
         SwitchRow(
@@ -91,7 +102,9 @@ fun CodeSecurityScreen(repo: RepoId, model: CodeSecurityModel = koinViewModel { 
                         feature(
                             "CodeQL default setup", "Analyzes $languages on every push and once a week.", setup.isConfigured, changeable,
                         ) {
-                            model.setCodeScanning(setup, it)
+                            if (it) enablePaid("CodeQL default setup", security.isPublic) { model.setCodeScanning(setup, true) } else {
+                                model.setCodeScanning(setup, false)
+                            }
                         }
                         if (setup.isConfigured) {
                             row {
@@ -103,7 +116,13 @@ fun CodeSecurityScreen(repo: RepoId, model: CodeSecurityModel = koinViewModel { 
                         }
                     }
                 }
-                SecretFeatures(repo, security, editable, running, model) { title, turnOff -> turningOff = TurningOff(title, turnOff) }
+                SecretFeatures(repo, security, editable, running) { feature, on ->
+                    when {
+                        !on -> turningOff = TurningOff(feature.title) { model.setSecretFeature(feature, false) }
+                        feature == SecretFeature.Scanning -> enablePaid(feature.title, security.isPublic) { model.setSecretFeature(feature, true) }
+                        else -> model.setSecretFeature(feature, true)
+                    }
+                }
             }
         }
     }
@@ -121,8 +140,7 @@ private fun SecretFeatures(
     security: CodeSecurity,
     editable: Boolean,
     running: Set<String>,
-    model: CodeSecurityModel,
-    askToTurnOff: (title: String, turnOff: () -> Unit) -> Unit,
+    onChange: (SecretFeature, on: Boolean) -> Unit,
 ) {
     val offered = SecretFeature.entries.filter { it.status(security.analysis) != null }
     val scans = security.analysis.secretScanning?.isOn == true
@@ -134,9 +152,7 @@ private fun SecretFeatures(
             row {
                 SwitchRow(
                     feature.title, feature.status(security.analysis)?.isOn == true,
-                    { if (it) model.setSecretFeature(feature, true) else askToTurnOff(feature.title) { model.setSecretFeature(
-                        feature, false,
-                    ) } },
+                    { onChange(feature, it) },
                     description = feature.description,
                     enabled = editable && feature.api !in running && (scans || feature == SecretFeature.Scanning),
                 )

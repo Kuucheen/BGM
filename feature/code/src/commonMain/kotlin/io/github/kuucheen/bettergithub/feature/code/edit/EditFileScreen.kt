@@ -57,7 +57,6 @@ import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.feature.code.file.FileKind
 import io.github.kuucheen.bettergithub.feature.code.file.fileKind
-import io.github.kuucheen.bettergithub.feature.code.push.FileEdit
 import io.github.kuucheen.bettergithub.feature.code.push.PushSheet
 import io.github.kuucheen.bettergithub.feature.code.push.afterPush
 import io.github.kuucheen.bettergithub.feature.code.shared.FindBar
@@ -76,7 +75,7 @@ private val SAVE_PAUSE = 400.milliseconds
 fun EditFileScreen(route: Route.EditFile, model: EditFileModel = koinViewModel { parametersOf(route) }) {
     val navigator = LocalNavigator.current
     val state by model.draft.state.collectAsStateWithLifecycle()
-    var committing by remember { mutableStateOf<FileEdit?>(null) }
+    var committing by rememberSaveable { mutableStateOf(false) }
     ShowMessages(model)
     Column(Modifier.fillMaxSize().imePadding()) {
         val draft = state.valueOrNull
@@ -88,7 +87,7 @@ fun EditFileScreen(route: Route.EditFile, model: EditFileModel = koinViewModel {
                 if (draft != null) {
                     Button(
                         "Commit changes…",
-                        { committing = draft.toEdit() },
+                        { committing = true },
                         Modifier.padding(end = 8.dp),
                         ButtonVariant.Primary,
                         ButtonSize.Small,
@@ -103,14 +102,15 @@ fun EditFileScreen(route: Route.EditFile, model: EditFileModel = koinViewModel {
             is LoadState.Loaded -> Editor(current.value, model)
         }
     }
-    committing?.let { edit ->
-        val draft = state.valueOrNull
+    val draft = state.valueOrNull
+    if (committing && draft != null) {
+        val edit = remember(draft) { draft.toEdit() }
         PushSheet(
             route.repo,
-            draft?.branch,
-            draft?.file?.commit,
+            draft.branch,
+            draft.file?.commit,
             listOf(edit),
-            onDismiss = { committing = null },
+            onDismiss = { committing = false },
             onPushed = { result ->
                 model.forgetDraft()
                 navigator.afterPush(route.repo, result) { branch ->

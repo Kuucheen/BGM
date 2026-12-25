@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -35,7 +36,9 @@ import kotlinx.coroutines.flow.mapNotNull
 fun PendingDeployments(model: RunModel) {
     val state by model.pending.state.collectAsStateWithLifecycle()
     val pending = state.valueOrNull.orEmpty()
-    var reviewing by remember { mutableStateOf(false) }
+    var reviewing by rememberSaveable { mutableStateOf(false) }
+    // Kept here, so that it is still there if GitHub can't be reached.
+    var comment by rememberSaveable { mutableStateOf("") }
     if (pending.isEmpty()) return
     BorderBox(
         Modifier.padding(horizontal = 16.dp).padding(top = 16.dp),
@@ -52,7 +55,7 @@ fun PendingDeployments(model: RunModel) {
             ActionListItem(deployment.environment.name, description = deployment.waitsFor(), icon = Octicons.Rocket16)
         }
     }
-    if (reviewing) ReviewSheet(pending.filter { it.currentUserCanApprove }, model, onDismiss = { reviewing = false })
+    if (reviewing) ReviewSheet(pending.filter { it.currentUserCanApprove }, comment, { comment = it }, model, onDismiss = { reviewing = false })
 }
 
 private fun PendingDeployment.waitsFor(): String? {
@@ -65,11 +68,16 @@ private fun PendingDeployment.waitsFor(): String? {
 }
 
 @Composable
-private fun ReviewSheet(pending: List<PendingDeployment>, model: RunModel, onDismiss: () -> Unit) {
+private fun ReviewSheet(
+    pending: List<PendingDeployment>,
+    comment: String,
+    onComment: (String) -> Unit,
+    model: RunModel,
+    onDismiss: () -> Unit,
+) {
     var chosen by remember { mutableStateOf(pending.map { it.environment.id }.toSet()) }
-    var comment by remember { mutableStateOf("") }
     fun finish(approve: Boolean) {
-        model.review(chosen.toList(), approve, comment.trim())
+        model.review(chosen.toList(), approve, comment.trim(), onDone = { onComment("") })
         onDismiss()
     }
     BottomSheet(onDismiss, title = "Review pending deployments") {
@@ -80,7 +88,7 @@ private fun ReviewSheet(pending: List<PendingDeployment>, model: RunModel, onDis
             }
         }
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
-            FormField("Leave a comment") { TextInput(comment, { comment = it }, minLines = 3) }
+            FormField("Leave a comment") { TextInput(comment, onComment, minLines = 3) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button("Reject", { finish(false) }, Modifier.weight(1f), ButtonVariant.Danger, enabled = chosen.isNotEmpty())
                 Button("Approve and deploy", { finish(true) }, Modifier.weight(1f), ButtonVariant.Primary, enabled = chosen.isNotEmpty())

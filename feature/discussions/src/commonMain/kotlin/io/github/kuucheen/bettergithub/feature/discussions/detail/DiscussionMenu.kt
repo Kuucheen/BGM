@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.kuucheen.bettergithub.core.conversation.EditTitleDialog
 import io.github.kuucheen.bettergithub.core.conversation.LabelPicker
@@ -27,7 +28,7 @@ private enum class DiscussionDialog { Title, Category, Labels, Lock, Delete }
 /** The bell and the menu in the bar at the top of a discussion. */
 @Composable
 internal fun DiscussionBarActions(discussion: DiscussionDetails, model: DiscussionModel) {
-    var dialog by remember { mutableStateOf<DiscussionDialog?>(null) }
+    var dialog by rememberSaveable { mutableStateOf<DiscussionDialog?>(null) }
     val metadata = discussion.metadata
     if (metadata.permissions.canSubscribe) {
         IconButton(

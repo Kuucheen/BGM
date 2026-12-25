@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +49,9 @@ fun StarsScreen(
     val progress by model.progress.collectAsStateWithLifecycle()
     val listsState by listsModel.lists.state.collectAsStateWithLifecycle()
     val lists = listsState.valueOrNull
+    val running by listsModel.running.collectAsStateWithLifecycle()
     var isCreating by remember { mutableStateOf(false) }
+    LaunchedEffect(listsModel) { listsModel.onOpen() }
     ShowMessages(model)
     ShowMessages(listsModel)
     Column {
@@ -60,7 +63,11 @@ fun StarsScreen(
             onListChanged = { _, _, _ -> listsModel.lists.refresh() },
         ) { if (lists != null) StarListCards(login, lists, onCreate = { isCreating = true }) }
     }
-    if (isCreating) StarListDialog(null, onDismiss = { isCreating = false }, onSave = listsModel::create)
+    if (isCreating) {
+        StarListDialog(null, SAVE_LIST in running, onDismiss = { isCreating = false }) { name, description, isPrivate ->
+            listsModel.create(name, description, isPrivate) { isCreating = false }
+        }
+    }
 }
 
 /** The repositories in one list. [name] is shown until the list has loaded. */
@@ -103,6 +110,7 @@ fun StarListScreen(
 @Composable
 private fun StarListMenu(list: StarList, model: StarListModel) {
     val navigator = LocalNavigator.current
+    val running by model.running.collectAsStateWithLifecycle()
     var isEditing by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
     ActionMenu(
@@ -111,7 +119,11 @@ private fun StarListMenu(list: StarList, model: StarListModel) {
             MenuItem("Delete list", Octicons.Trash16, danger = true) { isDeleting = true },
         ),
     ) { open -> KebabButton(open) }
-    if (isEditing) StarListDialog(list, onDismiss = { isEditing = false }, onSave = model::change)
+    if (isEditing) {
+        StarListDialog(list, SAVE_LIST in running, onDismiss = { isEditing = false }) { name, description, isPrivate ->
+            model.change(name, description, isPrivate) { isEditing = false }
+        }
+    }
     if (isDeleting) {
         ConfirmDialog(
             title = "Delete ${list.name}?",

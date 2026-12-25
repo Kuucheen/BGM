@@ -23,6 +23,8 @@ import io.github.kuucheen.bettergithub.feature.reposettings.CardCheckbox
 import io.github.kuucheen.bettergithub.feature.reposettings.CardsPlaceholder
 import io.github.kuucheen.bettergithub.feature.reposettings.Choice
 import io.github.kuucheen.bettergithub.feature.reposettings.PromptDialog
+import io.github.kuucheen.bettergithub.feature.reposettings.RiskyChange
+import io.github.kuucheen.bettergithub.feature.reposettings.RiskyChangeDialog
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsCard
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsColumn
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsModel
@@ -97,6 +99,8 @@ private val durations = listOf(
 @Composable
 fun ModerationScreen(repo: RepoId, model: ModerationModel = koinViewModel { parametersOf(repo) }) {
     var choosing by remember { mutableStateOf<Choice<String>?>(null) }
+    var risky by remember { mutableStateOf<RiskyChange?>(null) }
+    RiskyChangeDialog(risky) { risky = null }
     SettingsPage("Moderation options", repo, SettingsSection.Moderation.path, model) {
         LoadContent(model.settings, placeholder = { CardsPlaceholder() }) { settings ->
             val limit = settings.limit
@@ -115,10 +119,15 @@ fun ModerationScreen(repo: RepoId, model: ModerationModel = koinViewModel { para
                         "requests) for a configurable period of time.",
                 ) {
                     choices(limits, limit.limit ?: NO_LIMIT, isOwn) { group ->
-                        if (group == NO_LIMIT) model.removeLimit(limit) else choosing = limits.first { it.value == group }
+                        when {
+                            group != NO_LIMIT -> choosing = limits.first { it.value == group }
+                            limit.limit != null -> risky = RiskyChange(
+                                "Remove the limit", "Everybody will be able to comment, open issues and create pull requests again.", "Remove limit",
+                            ) { model.removeLimit(limit) }
+                        }
                     }
                 }
-                settings.cap?.let { CapCard(it, model) }
+                settings.cap?.let { cap -> CapCard(cap, model) { risky = it } }
                 SettingsCard {
                     row { WebsiteRow("Code review limits and reported content", repo, "code_review_limits", icon = Octicons.Report16) }
                 }
@@ -141,12 +150,18 @@ fun ModerationScreen(repo: RepoId, model: ModerationModel = koinViewModel { para
 }
 
 @Composable
-private fun CapCard(cap: PullRequestCap, model: ModerationModel) {
+private fun CapCard(cap: PullRequestCap, model: ModerationModel, ask: (RiskyChange) -> Unit) {
     var editing by rememberSaveable { mutableStateOf(false) }
     SettingsCard("Pull request limits") {
         row {
             SwitchRow(
-                "Limit open pull requests per user", cap.enabled, { model.setCap(cap, cap.copy(enabled = it)) },
+                "Limit open pull requests per user", cap.enabled,
+                { on ->
+                    val change = { model.setCap(cap, cap.copy(enabled = on)) }
+                    if (on) change() else ask(
+                        RiskyChange("Remove the limit", "Everybody will be able to open any number of pull requests.", "Remove limit", change),
+                    )
+                },
                 description = "Users without write access can only have a certain number of pull requests open at a time.",
             )
         }

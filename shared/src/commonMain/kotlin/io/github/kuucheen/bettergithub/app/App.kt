@@ -98,7 +98,7 @@ fun App(incomingUrl: String? = null, onUrlHandled: () -> Unit = {}) {
             CompositionLocalProvider(LocalToaster provides toaster) {
                 // Everything on screen belongs to one account, so switching starts over with fresh view models.
                 key(accountState.activeId) {
-                    SignedIn(accounts, accountState.activeId != null, incomingUrl, onUrlHandled)
+                    SignedIn(accounts, accountState.activeId, incomingUrl, onUrlHandled)
                 }
             }
             ToastHost(toaster, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 64.dp))
@@ -107,21 +107,22 @@ fun App(incomingUrl: String? = null, onUrlHandled: () -> Unit = {}) {
 }
 
 @Composable
-private fun SignedIn(accounts: AccountManager, hasAccount: Boolean, incomingUrl: String?, onUrlHandled: () -> Unit) {
+private fun SignedIn(accounts: AccountManager, accountId: String?, incomingUrl: String?, onUrlHandled: () -> Unit) {
     val navigator = rememberAppNavigator(koinInject(), koinInject(), accounts)
     val uriHandler = remember(navigator) {
         object : UriHandler {
             override fun openUri(uri: String) = navigator.openUrl(uri)
         }
     }
-    LaunchedEffect(incomingUrl, hasAccount) {
-        if (incomingUrl != null && hasAccount) {
-            navigator.openUrl(incomingUrl)
+    LaunchedEffect(incomingUrl) {
+        // Notifications switch the account right before. The link then belongs to the screens that are about to replace these.
+        if (incomingUrl != null && accountId != null && accountId == accounts.state.value.activeId) {
+            navigator.openInApp(incomingUrl)
             onUrlHandled()
         }
     }
     CompositionLocalProvider(LocalNavigator provides navigator, LocalUriHandler provides uriHandler) {
-        if (!hasAccount) {
+        if (accountId == null) {
             SignedOut()
             return@CompositionLocalProvider
         }

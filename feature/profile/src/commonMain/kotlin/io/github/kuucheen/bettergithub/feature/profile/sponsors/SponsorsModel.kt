@@ -37,7 +37,6 @@ class SponsorsModel(private val login: String, private val github: GitHubClient)
     }
 
     fun toggleFollow(person: PersonItem) {
-        if (person.id in running.value) return
         val show = { following: Boolean -> listOf(sponsors, sponsoring).forEach { it.showFollowing(person, following) } }
         show(!person.isFollowing)
         action(person.id, onError = { show(person.isFollowing) }) { github.setFollowing(person, !person.isFollowing) }

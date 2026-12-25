@@ -48,9 +48,6 @@ import io.github.kuucheen.bettergithub.feature.pulls.shared.CountingScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** GitHub doesn't list more files of a pull request than this. */
-private const val MOST_LISTED_FILES = 3000
-
 /** The diff of all changed files with its review threads. [openedThread] is scrolled to as soon as its file is there. */
 @Composable
 internal fun FilesTab(
@@ -59,6 +56,7 @@ internal fun FilesTab(
     context: ThreadContext,
     diff: DiffListState,
     openedThread: ReviewThread?,
+    canComment: Boolean,
     onThreadShown: () -> Unit,
     onFinishReview: () -> Unit,
 ) {
@@ -66,6 +64,7 @@ internal fun FilesTab(
     val version by model.version.collectAsStateWithLifecycle()
     val reviews by models.review.threads.state.collectAsStateWithLifecycle()
     val viewed by model.viewed.state.collectAsStateWithLifecycle()
+    val isLoadingMore by model.isLoadingMore.collectAsStateWithLifecycle()
     val loader = remember(model, version) { model.files(version) }
     val state by loader.state.collectAsStateWithLifecycle()
     val files = rememberShownFiles(state.valueOrNull.orEmpty(), model)
@@ -82,15 +81,18 @@ internal fun FilesTab(
     }
     Column {
         FilesToolbar(pull, models, files, viewedPaths, threads, diff, isSplit, onSplitChange = { isSplit = it })
-        LoadContent(loader, Modifier.weight(1f)) { loaded ->
-            val isIncomplete = version == DiffVersion.All && loaded.size < minOf(pull.changedFiles, MOST_LISTED_FILES)
-            DiffList(files, viewedPaths, threads, diff, isIncomplete, fileActions(pull, model, version, diff, isSplit) { target = it }) {
+        LoadContent(loader, Modifier.weight(1f)) {
+            val isIncomplete = isLoadingMore && version !is DiffVersion.SinceReview
+            val choose = { chosen: CommentTarget -> target = chosen }
+            val actions = fileActions(pull, model, version, diff, isSplit, onComment = choose.takeIf { canComment })
+            DiffList(files, viewedPaths, threads, diff, isIncomplete, actions) {
                 ThreadCard(it, context, Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
             }
         }
         val pending = reviews.valueOrNull?.takeIf { it.pendingReviewId != null }
         if (pending != null) PendingReviewBar(pending.pendingComments, onFinishReview)
-        FilesBottomBar(diff, threads.size, onReview = onFinishReview.takeIf { pending == null && reviews.valueOrNull != null })
+        val canReview = canComment && pending == null && reviews.valueOrNull != null
+        FilesBottomBar(diff, threads.size, onReview = onFinishReview.takeIf { canReview })
     }
     target?.let { chosen ->
         val lines = chosen.range?.takeIf { it.side == DiffSide.Right }
@@ -103,11 +105,12 @@ internal fun FilesTab(
 @Composable
 private fun rememberShownFiles(files: List<DiffFile>, model: FilesModel): List<DiffFile> {
     val hidesWhitespace by model.hideWhitespace.flow.collectAsStateWithLifecycle()
-    val filtered by produceState(files, files, hidesWhitespace) {
-        value = if (hidesWhitespace) withContext(Dispatchers.Default) { files.map { it.withoutWhitespaceChanges() } } else files
+    val filtered by produceState(files to files, files, hidesWhitespace) {
+        value = files to if (hidesWhitespace) withContext(Dispatchers.Default) { files.map { it.withoutWhitespaceChanges() } } else files
     }
-    // The state lags behind by one frame, in which the files of another version must not appear.
-    return if (hidesWhitespace && filtered.size == files.size) filtered else files
+    // The state lags behind, and the files of another version must not appear meanwhile.
+    val (source, result) = filtered
+    return if (hidesWhitespace && source === files) result else files
 }
 
 /** What can be done with a file of the diff. Null where it isn't possible in the shown version. */
@@ -125,11 +128,10 @@ private fun fileActions(
     version: DiffVersion,
     diff: DiffListState,
     isSplit: Boolean,
-    onComment: (CommentTarget) -> Unit,
+    onComment: ((CommentTarget) -> Unit)?,
 ): FileActions {
     val navigator = LocalNavigator.current
     val showsAll = version == DiffVersion.All
-    val canComment = showsAll && (!pull.metadata.isLocked || pull.canUpdate)
     return FileActions(
         onViewedChange = if (!showsAll) null else { file, isViewed ->
             model.setViewed(pull.id, file.path, isViewed)
@@ -142,7 +144,7 @@ private fun fileActions(
             if (file.change == FileChange.Deleted || head == null) navigator.navigate(Route.File(pull.repo, pull.baseBranch, file.path))
             else navigator.navigate(Route.File(head, ref, file.path))
         },
-        onComment = if (!canComment) null else { file, range -> onComment(CommentTarget(file.path, range)) },
+        onComment = if (!showsAll || onComment == null) null else { file, range -> onComment(CommentTarget(file.path, range)) },
         isSplit = isSplit,
     )
 }

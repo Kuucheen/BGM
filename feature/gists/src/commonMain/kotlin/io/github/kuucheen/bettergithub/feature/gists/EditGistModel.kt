@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -36,21 +37,23 @@ class EditGistModel(
     /** True while the editor shows changes from an earlier visit. */
     val restored: StateFlow<Boolean> = _restored.asStateFlow()
 
-    private var original = GistDraft()
+    /** What is on GitHub, or null until it is loaded. */
+    private var original: GistDraft? = null
 
     /** Loads what is edited. The value itself lives in [draft]. */
     val source: Loader<Unit> = freshLoader {
-        original = if (name == null) GistDraft() else load(name)
-        val stored = stored()?.takeIf { it.isChanged && it.isBasedOn(original) }
+        val current = if (name == null) GistDraft() else load(name)
+        original = current
+        val stored = stored()?.takeIf { it.isChanged && it.isBasedOn(current) }
         _restored.value = stored != null
-        _draft.value = stored ?: original
+        _draft.value = stored ?: current
         viewModelScope.launch { _draft.debounce(500).collect { store() } }
     }
 
     fun edit(change: (GistDraft) -> GistDraft) = _draft.update(change)
 
     fun discard() {
-        _draft.value = original
+        _draft.value = original ?: return
         _restored.value = false
         drafts.clear(draftKey)
     }
@@ -65,7 +68,7 @@ class EditGistModel(
         _draft.value = GistDraft()
         drafts.clear(draftKey)
         changes.publish(GistChange.Saved)
-        onSaved(saved.id)
+        if (viewModelScope.isActive) onSaved(saved.id)
     }
 
     override fun onCleared() = store()
@@ -76,6 +79,8 @@ class EditGistModel(
     }
 
     private fun store() {
+        // Without this, leaving before the gist is loaded would replace the draft by an empty one.
+        if (original == null) return
         val draft = _draft.value
         drafts.set(draftKey, if (draft.isChanged) Json.encodeToString(draft) else "")
     }

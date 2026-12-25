@@ -1,5 +1,9 @@
 package io.github.kuucheen.bettergithub.core.network
 
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.request.get
+import io.ktor.client.request.post
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import kotlin.test.Test
@@ -7,11 +11,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import okio.IOException
@@ -221,5 +227,59 @@ class RequestsTest {
         server.client.get<Repo>("/repo")
         assertEquals(4999, server.client.rateLimit.value?.remaining)
         assertEquals(setOf("repo", "gist"), server.client.scopes.value)
+    }
+
+    @Test
+    fun scopesOfThePreviousAccountAreForgotten() = runTest {
+        val server = FakeServer { reply("{}", 200, "X-OAuth-Scopes" to "repo") }
+        server.client.get<JsonElement>("/user")
+        assertEquals(setOf("repo"), server.client.scopes.value)
+        server.session = Session(GitHubHost.GitHubCom, "github_pat_x", "second")
+        server.answer = { reply("{}") }
+        server.client.get<JsonElement>("/user")
+        assertNull(server.client.scopes.value)
+    }
+
+    @Test
+    fun changesReachRepositoriesThatWereRenamed() = runTest {
+        val server = FakeServer { request ->
+            if (request.url.encodedPath == "/repos/old/name/issues") {
+                reply("{}", 307, "Location" to "https://api.github.com/repositories/1/issues")
+            } else {
+                reply("{}", 201)
+            }
+        }
+        server.client.post<JsonElement>("/repos/old/name/issues", jsonBody("title" to "Hello"))
+        assertEquals(listOf("""{"title":"Hello"}""", """{"title":"Hello"}"""), server.requests.map { it.text })
+        assertEquals("Bearer secret", server.requests.last().token)
+
+        server.requests.clear()
+        server.answer = { reply("{}", 307, "Location" to "https://example.com/") }
+        assertFailsWith<GitHubException> { server.client.post<JsonElement>("/repos/old/name/issues", jsonBody("title" to "Hello")) }
+        assertEquals(1, server.requests.size)
+    }
+
+    @Test
+    fun onlyReadsAreRepeated() = runTest {
+        var requests = 0
+        val http = HttpClient(
+            MockEngine {
+                requests++
+                throw IOException("Connection reset")
+            },
+        ) { configureForGitHub() }
+        assertFailsWith<IOException> { http.post("https://api.github.com/graphql") }
+        assertEquals(1, requests)
+        assertFailsWith<IOException> { http.get("https://api.github.com/user") }
+        assertEquals(4, requests)
+    }
+
+    @Serializable
+    private class Dated(val date: Instant)
+
+    @Test
+    fun unreadableDatesAreReportedLikeOtherNonsense() = runTest {
+        val server = FakeServer { reply("""{"date": "yesterday"}""") }
+        assertFailsWith<GitHubException.Unexpected> { server.client.get<Dated>("/user") }
     }
 }

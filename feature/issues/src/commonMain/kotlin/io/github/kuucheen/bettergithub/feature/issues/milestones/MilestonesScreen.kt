@@ -9,7 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,8 +43,8 @@ fun MilestonesScreen(repo: RepoId, model: MilestonesModel = koinViewModel { para
     val canEdit = rememberRepoHeader(repo)?.canTriage == true
     val filter by model.filter.collectAsStateWithLifecycle()
     val counts by model.counts.collectAsStateWithLifecycle()
-    var creating by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<Milestone?>(null) }
+    var creating by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     val askToDelete = rememberMilestoneDeletion(model::delete)
     ShowMessages(model)
     Column {
@@ -76,7 +76,7 @@ fun MilestonesScreen(repo: RepoId, model: MilestonesModel = koinViewModel { para
                 milestone = milestone,
                 onClick = { navigator.navigate(Route.Milestone(repo, milestone.number)) },
                 menu = if (canEdit) {
-                    milestoneMenu(milestone, { editing = milestone }, { model.setClosed(milestone, it) }, { askToDelete(milestone) })
+                    milestoneMenu(milestone, { editing = milestone.number }, { model.setClosed(milestone, it) }, { askToDelete(milestone) })
                 } else {
                     emptyList()
                 },
@@ -86,7 +86,8 @@ fun MilestonesScreen(repo: RepoId, model: MilestonesModel = koinViewModel { para
     val running by model.running.collectAsStateWithLifecycle()
     val saving = MilestonesModel.SAVE in running
     if (creating) MilestoneEditor(null, saving, { input -> model.create(input) { creating = false } }, { creating = false })
-    editing?.let { milestone ->
+    val state by model.milestones.state.collectAsStateWithLifecycle()
+    state.items.firstOrNull { it.number == editing }?.let { milestone ->
         MilestoneEditor(milestone, saving, { input -> model.edit(milestone, input) { editing = null } }, { editing = null })
     }
 }

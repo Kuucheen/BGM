@@ -157,6 +157,18 @@ private fun AboutTeam(org: String, details: TeamDetails) {
 
 @Composable
 private fun MemberRow(member: TeamMember, canEdit: Boolean, model: TeamModel) {
+    val login = member.person.login
+    var isRemoving by remember { mutableStateOf(false) }
+    if (isRemoving) {
+        ConfirmDialog(
+            title = "Remove $login from this team?",
+            text = "They lose the access to repositories they have through it, and their forks of private ones are deleted.",
+            confirmText = "Remove member",
+            onConfirm = { model.removeMember(login) },
+            onDismiss = { isRemoving = false },
+            danger = true,
+        )
+    }
     UserRow(
         member.person.summary,
         trailing = {
@@ -170,7 +182,7 @@ private fun MemberRow(member: TeamMember, canEdit: Boolean, model: TeamModel) {
                             } else {
                                 MenuItem("Change role to maintainer", Octicons.ShieldLock16) { model.setMaintainer(member, true) }
                             },
-                            MenuItem("Remove from team", Octicons.Trash16, danger = true) { model.removeMember(member.person.login) },
+                            MenuItem("Remove from team", Octicons.Trash16, danger = true) { isRemoving = true },
                         ),
                     ) { open -> KebabButton(open) }
                 }
@@ -182,13 +194,24 @@ private fun MemberRow(member: TeamMember, canEdit: Boolean, model: TeamModel) {
 @Composable
 private fun TeamRepoRow(entry: TeamRepo, canEdit: Boolean, model: TeamModel) {
     val title = entry.role?.title ?: "Custom role"
+    var isRemoving by remember { mutableStateOf(false) }
+    if (isRemoving) {
+        ConfirmDialog(
+            title = "Remove ${entry.repo.summary.repo} from this team?",
+            text = "Its members lose the access to the repository they have through the team.",
+            confirmText = "Remove repository",
+            onConfirm = { model.removeRepository(entry) },
+            onDismiss = { isRemoving = false },
+            danger = true,
+        )
+    }
     RepoRow(
         entry.repo.summary,
         showOwner = false,
         trailing = {
             if (canEdit) {
                 val roles = RepoRole.entries.map { MenuItem(it.title, description = it.description, selected = it == entry.role) { model.setRole(entry, it) } }
-                val remove = MenuItem("Remove from team", Octicons.Trash16, danger = true, startsGroup = true) { model.removeRepository(entry) }
+                val remove = MenuItem("Remove from team", Octicons.Trash16, danger = true, startsGroup = true) { isRemoving = true }
                 ActionMenu(roles + remove) { open -> Button(title, open, size = ButtonSize.Small, trailingIcon = Octicons.TriangleDown16) }
             } else {
                 Label(title, variant = LabelVariant.Muted)
@@ -201,20 +224,32 @@ private fun TeamRepoRow(entry: TeamRepo, canEdit: Boolean, model: TeamModel) {
 private fun TeamActionDialog(org: String, details: TeamDetails, action: TeamAction?, model: TeamModel, onDismiss: () -> Unit) {
     val navigator = LocalNavigator.current
     val name = details.team.name
+    val running by model.running.collectAsStateWithLifecycle()
+    val isAdding = TeamModel.ADD in running
+    val isSaving = SAVE_TEAM in running
     when (action) {
         null -> Unit
-        TeamAction.AddMember -> AddDialog("Add a member to $name", "Username", "octocat", onDismiss) { text, _ -> model.addMember(text) }
-        TeamAction.AddRepository -> AddDialog("Add a repository to $name", "Repository", "$org/repository", onDismiss, RepoRole.entries) { text, role ->
-            model.addRepository(text, role ?: RepoRole.Read)
+        TeamAction.AddMember -> AddDialog("Add a member to $name", "Username", "octocat", isAdding, onDismiss) { text, _ -> model.addMember(text, onDismiss) }
+        TeamAction.AddRepository ->
+            AddDialog("Add a repository to $name", "Repository", "$org/repository", isAdding, onDismiss, RepoRole.entries) { text, role ->
+                model.addRepository(text, role ?: RepoRole.Read, onDismiss)
+            }
+        TeamAction.AddChild -> TeamDialog("New child team", "Create team", TeamInput(), canBeSecret = false, isSaving, onDismiss) { input ->
+            model.createChild(input, onDismiss)
         }
-        TeamAction.AddChild -> TeamDialog("New child team", "Create team", TeamInput(), canBeSecret = false, onDismiss, model::createChild)
         TeamAction.Edit -> TeamDialog(
             title = "Edit team",
             confirmText = "Update team",
             initial = details.input,
             canBeSecret = details.parent == null && details.team.childCount == 0,
+            isSaving = isSaving,
             onDismiss = onDismiss,
-        ) { input -> model.change(input) { navigator.replace(Route.Team(org, it)) } }
+        ) { input ->
+            model.change(input) { slug ->
+                onDismiss()
+                if (slug != details.team.slug) navigator.replace(Route.Team(org, slug))
+            }
+        }
         TeamAction.Delete -> ConfirmDialog(
             title = "Delete $name?",
             text = "Its members lose the access to repositories they have through it. Child teams are deleted too.",
@@ -241,6 +276,7 @@ private fun AddDialog(
     title: String,
     label: String,
     placeholder: String,
+    isAdding: Boolean,
     onDismiss: () -> Unit,
     roles: List<RepoRole> = emptyList(),
     onAdd: (text: String, role: RepoRole?) -> Unit,
@@ -254,12 +290,10 @@ private fun AddDialog(
             Button("Cancel", onDismiss)
             Button(
                 "Add",
-                {
-                    onAdd(text.trim(), role)
-                    onDismiss()
-                },
+                { onAdd(text.trim(), role) },
                 variant = ButtonVariant.Primary,
                 enabled = text.isNotBlank(),
+                loading = isAdding,
             )
         },
     ) {

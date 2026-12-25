@@ -106,3 +106,10 @@ query CommitOid($owner: String!, $name: String!, $commit: String!) {
     }
   }
 }
+
+# Deletes a branch only while it still points to that commit.
+mutation DeleteBranchAt($repository: ID!, $name: GitRefname!, $commit: GitObjectID!) {
+  updateRefs(input: { repositoryId: $repository, refUpdates: [{ name: $name, beforeOid: $commit, afterOid: "0000000000000000000000000000000000000000" }] }) {
+    clientMutationId
+  }
+}

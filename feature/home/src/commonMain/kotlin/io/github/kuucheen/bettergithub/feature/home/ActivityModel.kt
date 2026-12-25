@@ -92,7 +92,11 @@ class ActivityModel(private val github: GitHubClient, private val settings: Home
         }
     }
 
-    fun refresh() = latest.refresh()
+    fun refresh() {
+        latest.refresh()
+        // New events push others from the first page to the second.
+        if (olderWanted.value) older.refresh()
+    }
 
     fun retry() = if (latest.state.value is LoadState.Failed) latest.refresh() else older.retry()
 
@@ -123,7 +127,6 @@ class ActivityModel(private val github: GitHubClient, private val settings: Home
 
     fun toggleStar(repo: RepoDetails) {
         val key = "star:${repo.id}"
-        if (key in running.value) return
         val star = !repo.isStarred
         fun apply(starred: Boolean) = detailsStore.change(repo.id) {
             it.copy(isStarred = starred, summary = it.summary.copy(stars = it.summary.stars + if (starred) 1 else -1))

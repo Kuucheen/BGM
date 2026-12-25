@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -35,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
@@ -102,12 +105,20 @@ fun BottomSheet(onDismiss: () -> Unit, title: String? = null, scrollable: Boolea
             Box(Modifier.padding(vertical = 10.dp).size(width = 36.dp, height = 4.dp).background(colors.border.default, CircleShape))
         },
     ) {
-        Column(Modifier.imePadding().navigationBarsPadding()) {
-            if (title != null) {
-                Text(title, style = PrimerTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
-                Divider()
+        Box(Modifier.imePadding().navigationBarsPadding()) {
+            Column {
+                if (title != null) {
+                    Text(
+                        title,
+                        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).semantics { heading() },
+                        style = PrimerTheme.typography.titleMedium,
+                    )
+                    Divider()
+                }
+                Column(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier, content = content)
             }
-            Column(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier, content = content)
+            // The sheet is a window of its own and covers the messages of the screen.
+            ToastHost(LocalToaster.current, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -121,14 +132,15 @@ fun PrimerDialog(title: String, onDismiss: () -> Unit, buttons: @Composable () -
         Column(
             Modifier.widthIn(max = 480.dp).fillMaxWidth().imePadding().clip(shape).background(colors.component.overlayBg).border(1.dp, colors.border.default, shape),
         ) {
-            Text(title, style = PrimerTheme.typography.titleSmall, modifier = Modifier.padding(16.dp))
+            Text(title, style = PrimerTheme.typography.titleSmall, modifier = Modifier.padding(16.dp).semantics { heading() })
             Divider()
             Column(
                 modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,
             )
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp, Alignment.End)) { buttons() }
+            // Long texts and large fonts need more than one line.
+            FlowRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp, Alignment.End)) { buttons() }
         }
     }
 }
@@ -214,7 +226,8 @@ fun <T> SelectPanel(
             placeholder,
         )
         Divider()
-        LazyColumn(modifier.fillMaxWidth().heightIn(max = 480.dp)) {
+        // With a weight the footer keeps its place when the keyboard leaves little room.
+        LazyColumn(modifier.weight(1f, fill = false).fillMaxWidth().heightIn(max = 480.dp)) {
             if (loading) {
                 item { Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { Spinner(size = 24.dp) } }
             } else if (visible.isEmpty()) {

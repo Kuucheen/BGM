@@ -53,6 +53,18 @@ class TimelineGroupingTest {
     }
 
     @Test
+    fun doesNotMentionThatMergingClosedThePullRequest() {
+        val merged = TimelineEntry.Event(
+            "m", start, mona, TimelineChange.Other(Octicons.GitMerge16, listOf(EventText.Plain("merged")), EventTone.Done),
+        )
+        val closed = TimelineEntry.Event(
+            "c", start, mona, TimelineChange.Other(Octicons.GitPullRequestClosed16, listOf(EventText.Plain("closed this"))),
+        )
+        assertEquals(listOf(merged), listOf(merged, closed).grouped())
+        assertEquals(listOf(closed, merged), listOf(closed, merged).grouped())
+    }
+
+    @Test
     fun combinesCommits() {
         val pushes = listOf("a", "b", "c").map { TimelineEntry.Commits(it, start, listOf(commit(it))) }
         val commits = pushes.grouped().single() as TimelineEntry.Commits

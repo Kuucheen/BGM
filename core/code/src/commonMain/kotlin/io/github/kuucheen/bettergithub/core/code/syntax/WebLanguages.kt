@@ -105,8 +105,9 @@ private fun Scanner.closingParenthesis(open: Int): Int {
         if (text[index] == '(') depth++
         if (text[index] == ')' && --depth == 0) {
             // A return type may stand between the parameters and the arrow.
-            val arrow = indexOf(" => ", index)
-            return if (charAt(index + 1) == ':' && arrow < lineEnd(index)) arrow - 1 else index
+            val limit = nearLineEnd()
+            val arrow = indexOf(" => ", index, limit)
+            return if (charAt(index + 1) == ':' && arrow < limit) arrow - 1 else index
         }
     }
     return end
@@ -165,10 +166,9 @@ private fun CodeLexer.readJsxElement() = with(scanner) {
                 readJsxName()
                 if (!readJsxAttributes()) depth++
             }
-            peek() == '{' -> {
+            peek() == '{' && canNest -> {
                 pos++
-                expressionExpected = true
-                run(closing = '}')
+                readNested(closing = '}')
                 pos = (pos + 1).coerceAtMost(end)
             }
             else -> pos++
@@ -204,10 +204,9 @@ private fun CodeLexer.readJsxAttributes(): Boolean = with(scanner) {
                 take(1, Constant)
                 return false
             }
-            char == '{' -> {
+            char == '{' && canNest -> {
                 pos++
-                expressionExpected = true
-                run(closing = '}')
+                readNested(closing = '}')
                 pos = (pos + 1).coerceAtMost(end)
             }
             char == '"' || char == '\'' -> takeTo(indexOf(char, pos + 1) + 1, TokenType.String)

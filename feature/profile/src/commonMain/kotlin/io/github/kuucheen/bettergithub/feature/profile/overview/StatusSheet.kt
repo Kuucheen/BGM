@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.kuucheen.bettergithub.core.common.formatDateTime
 import io.github.kuucheen.bettergithub.core.designsystem.ActionListItem
 import io.github.kuucheen.bettergithub.core.designsystem.ActionMenu
 import io.github.kuucheen.bettergithub.core.designsystem.BottomSheet
@@ -28,7 +29,13 @@ import io.github.kuucheen.bettergithub.feature.profile.graphql.fragment.StatusFi
 internal fun StatusSheet(current: StatusFields?, model: ProfileModel, onDismiss: () -> Unit) {
     var draft by remember {
         mutableStateOf(
-            StatusDraft(current?.emojiText().orEmpty(), current?.message.orEmpty(), current?.indicatesLimitedAvailability == true, organizationId = current?.organization?.id),
+            StatusDraft(
+                emoji = current?.emojiText().orEmpty(),
+                message = current?.message.orEmpty(),
+                isBusy = current?.indicatesLimitedAvailability == true,
+                organizationId = current?.organization?.id,
+                expiresAt = current?.expiresAt,
+            ),
         )
     }
     val running by model.running.collectAsStateWithLifecycle()
@@ -51,8 +58,12 @@ internal fun StatusSheet(current: StatusFields?, model: ProfileModel, onDismiss:
             description = "When others mention you, assign you, or request your review, GitHub will let them know that you have limited availability.",
         )
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-            ActionMenu(StatusExpiry.entries.map { MenuItem(it.title, selected = it == draft.expiry) { draft = draft.copy(expiry = it) } }) { open ->
-                FilterChip("Clear status: ${draft.expiry.title.lowercase()}", draft.expiry != StatusExpiry.Never, open)
+            val end = draft.expiresAt
+            val choices = StatusExpiry.entries.map { expiry ->
+                MenuItem(expiry.title, selected = end == null && expiry == draft.expiry) { draft = draft.copy(expiry = expiry, expiresAt = null) }
+            }
+            ActionMenu(choices) { open ->
+                FilterChip("Clear status: ${end?.formatDateTime() ?: draft.expiry.title.lowercase()}", end != null || draft.expiry != StatusExpiry.Never, open)
             }
             StatusAudience(draft, model) { draft = draft.copy(organizationId = it) }
         }

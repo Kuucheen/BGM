@@ -57,6 +57,7 @@ data class CodeSecurity(
     val analysis: SecurityAndAnalysis,
     val codeScanning: CodeScanningSetup?,
     val configuration: AppliedConfiguration?,
+    val isPublic: Boolean = false,
 )
 
 /** A feature of secret scanning, by its name in the API. */
@@ -98,14 +99,19 @@ class CodeSecurityModel(repo: RepoId, private val github: GitHubClient) : Settin
                 analysis = repository.await().securityAndAnalysis ?: SecurityAndAnalysis(),
                 codeScanning = scanning.await(),
                 configuration = configuration.await(),
+                isPublic = repository.await().visibility == "public",
             )
         }
     }
 
-    fun setAlerts(on: Boolean) = security.change(
-        "alerts", !on, on,
-        { copy(dependabotAlerts = it, securityUpdates = if (it) securityUpdates else securityUpdates?.copy(enabled = false)) },
-    ) { switch("vulnerability-alerts", on) }
+    /** Security updates need alerts, so GitHub turns them off too. */
+    fun setAlerts(on: Boolean) {
+        val updates = security.state.value.valueOrNull?.securityUpdates
+        security.change(
+            "alerts", !on to updates, on to if (on) updates else updates?.copy(enabled = false),
+            { (alerts, updates) -> copy(dependabotAlerts = alerts, securityUpdates = updates) },
+        ) { switch("vulnerability-alerts", on) }
+    }
 
     fun setSecurityUpdates(on: Boolean) =
         security.change("updates", !on, on, { copy(securityUpdates = Enablement(it)) }) { switch("automated-security-fixes", on) }
@@ -119,6 +125,10 @@ class CodeSecurityModel(repo: RepoId, private val github: GitHubClient) : Settin
             val status = jsonBody("status" to if (on) "enabled" else "disabled")
             github.patch<Unit>(path, jsonBody("security_and_analysis" to jsonBody(feature.api to status)))
             security.reload()
+            val analysis = security.state.value.valueOrNull?.analysis
+            if (analysis != null && feature.status(analysis)?.isOn != on) {
+                showMessage("GitHub did not change this. Its website may tell why.")
+            }
         }
     }
 

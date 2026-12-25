@@ -78,13 +78,15 @@ class StarredReposModel(private val source: StarSource, private val github: GitH
     fun changeFilter(change: (StarFilter) -> StarFilter) = _filter.update(change)
 
     fun toggleStar(repo: RepoItem) {
-        if (repo.id in running.value) return
         val starred = !repo.isStarred
         show(repo, starred)
         action(repo.id, onError = { show(repo, !starred) }) { github.setStarred(repo.id, starred) }
     }
 
-    fun removeFromList(repo: RepoItem) = repositories.update { items -> items.filter { it.id != repo.id } }
+    fun removeFromList(repo: RepoItem) {
+        stars.remove { it.id == repo.id }
+        repositories.update { items -> items.filter { it.id != repo.id } }
+    }
 
     private fun show(repo: RepoItem, starred: Boolean) {
         val change = { item: RepoItem -> if (item.id == repo.id) item.withStar(starred) else item }

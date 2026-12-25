@@ -60,7 +60,8 @@ fun SearchScreen(
     val focus = remember { FocusRequester() }
     ShowMessages(model)
     LaunchedEffect(Unit) { if (active == null) focus.requestFocus() }
-    LaunchedEffect(active?.query) { active?.let { field = cursorAtEnd("${it.query}") } }
+    // While editing this only runs when the user comes back from a suggestion, and keeps what they typed.
+    LaunchedEffect(active?.query) { active?.let { if (!editing) field = cursorAtEnd("${it.query}") } }
     LaunchedEffect(field.text) { suggestions.setText(field.text) }
 
     fun submit(text: String, type: SearchType? = null) {

@@ -1,6 +1,11 @@
 package io.github.kuucheen.bettergithub.feature.profile.orgsettings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import io.github.kuucheen.bettergithub.core.designsystem.ConfirmDialog
 import io.github.kuucheen.bettergithub.core.designsystem.Divider
 import io.github.kuucheen.bettergithub.core.designsystem.SwitchRow
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
@@ -49,7 +54,6 @@ class ActionsSettingsModel(org: String, private val github: GitHubClient) : Scre
     }
 
     private fun change(apply: (ActionsPolicy) -> ActionsPolicy, request: suspend () -> Unit) {
-        if (CHANGE in running.value) return
         val before = policy.state.value.valueOrNull ?: return
         policy.update(apply)
         action(CHANGE, onError = { policy.update { before } }, block = request)
@@ -106,9 +110,24 @@ internal fun ActionsSettings(org: String, model: ActionsSettingsModel = koinView
 
 @Composable
 private fun Policies(org: String, permissions: ActionsPermissions, model: ActionsSettingsModel) {
+    var isDisabling by remember { mutableStateOf(false) }
+    if (isDisabling) {
+        ConfirmDialog(
+            title = "Disable GitHub Actions for $org?",
+            text = "Workflows stop running in all repositories of $org.",
+            confirmText = "Disable Actions",
+            onConfirm = { model.change(permissions.copy(enabledRepositories = ActionsSettingsModel.DISABLED)) },
+            onDismiss = { isDisabling = false },
+            danger = true,
+        )
+    }
     SettingsCard("Policies", "Which repositories can use GitHub Actions, and which actions they can use.") {
         ChoiceRow("Repositories", repositoryChoices, permissions.enabledRepositories) {
-            model.change(permissions.copy(enabledRepositories = it.value))
+            if (it.value == ActionsSettingsModel.DISABLED && permissions.enabledRepositories != it.value) {
+                isDisabling = true
+            } else {
+                model.change(permissions.copy(enabledRepositories = it.value))
+            }
         }
         if (permissions.enabledRepositories != ActionsSettingsModel.DISABLED) {
             Divider()

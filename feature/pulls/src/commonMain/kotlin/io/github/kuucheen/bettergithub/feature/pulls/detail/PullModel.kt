@@ -55,6 +55,12 @@ class PullModel(
         pull.update { it.copy(metadata = change(it.metadata)) }
     }
 
+    /** The commit the commits, files and checks were loaded for. See [PullModels.follow]. */
+    internal var followedHead: String? = null
+
+    /** The entry a link led to, once the list has scrolled there. */
+    internal var scrolledTo: String? = null
+
     val composer: ComposerState = composerState(drafts, "$repo#$number")
 
     private suspend fun loadPage(cursor: String?): Page<TimelineEntry> {
@@ -67,19 +73,32 @@ class PullModel(
         )
     }
 
+    /** Whether something happened that isn't in the timeline yet. */
+    private var hasNews = false
+
     /** Loads the end of the timeline again, without losing the pages before it. */
     fun loadNewEntries() {
         if (!timeline.state.value.endReached) return
+        hasNews = true
         action("timeline") {
-            var cursor = lastPageCursor
-            do {
-                val page = loadPage(cursor)
-                val ids = page.items.mapTo(mutableSetOf()) { it.id }
-                timeline.update { old -> old.filter { it.id !in ids } + page.items }
-                lastPageCursor = cursor
-                cursor = page.nextCursor
-            } while (cursor != null)
+            while (hasNews) {
+                hasNews = false
+                loadEnd()
+            }
         }
+    }
+
+    private suspend fun loadEnd() {
+        var cursor = lastPageCursor
+        do {
+            val page = loadPage(cursor)
+            // After a refresh the timeline starts over, and these entries would leave a gap.
+            if (!timeline.state.value.endReached) return
+            val ids = page.items.mapTo(mutableSetOf()) { it.id }
+            timeline.update { old -> old.filter { it.id !in ids } + page.items }
+            lastPageCursor = cursor
+            cursor = page.nextCursor
+        } while (cursor != null)
     }
 
     /** Loads pages until one of the entries is what [isWanted] looks for, or there are no more. */
@@ -94,6 +113,7 @@ class PullModel(
     /** Throws `GitHubException`, so that the text isn't lost. */
     suspend fun comment(text: String) {
         comments.actions.add(pullId(), text)
+        if (!timeline.state.value.endReached) showMessage("Your comment is at the end of the conversation")
         loadNewEntries()
     }
 

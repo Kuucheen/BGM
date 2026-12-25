@@ -73,7 +73,7 @@ internal fun AgentTaskScreen(repo: RepoId?, taskId: String, model: AgentTaskMode
     val task = state.valueOrNull
     val start = task?.followUp()
     ShowMessages(model)
-    PollWhileVisible(task?.state?.isActive == true, 5.seconds, model::poll)
+    PollWhileVisible(task?.state?.isActive == true, 10.seconds, model::poll)
     if (followingUp && start != null) {
         NewTaskPage(start, onClose = { followingUp = false })
         return

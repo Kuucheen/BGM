@@ -46,7 +46,6 @@ class WebhooksSettingsModel(org: String, private val github: GitHubClient) : Scr
     val webhooks: Pager<OrgWebhook> = pager(OrgWebhook::id) { cursor -> github.getPage(path, cursor) }
 
     fun setActive(webhook: OrgWebhook, active: Boolean) {
-        if ("${webhook.id}" in running.value) return
         val show = { value: Boolean -> webhooks.update { all -> all.map { if (it.id == webhook.id) it.copy(active = value) else it } } }
         show(active)
         action("${webhook.id}", onError = { show(!active) }) { github.patch<Unit>("$path/${webhook.id}", jsonBody("active" to active)) }

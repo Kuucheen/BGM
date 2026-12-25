@@ -41,7 +41,7 @@ private fun EventTextBuilder.labels(change: TimelineChange.Labels) {
 
 private fun EventTextBuilder.assignees(change: TimelineChange.Assignees, actor: ActorUi?) {
     if (change.added.isNotEmpty()) {
-        if (change.added.singleOrNull()?.login == actor?.login) {
+        if (change.added.isOnly(actor)) {
             text("self-assigned this")
         } else {
             text("assigned ")
@@ -50,7 +50,7 @@ private fun EventTextBuilder.assignees(change: TimelineChange.Assignees, actor: 
     }
     if (change.removed.isNotEmpty()) {
         if (change.added.isNotEmpty()) text(" and ")
-        if (change.removed.singleOrNull()?.login == actor?.login) {
+        if (change.removed.isOnly(actor)) {
             text("removed their assignment")
         } else {
             text("unassigned ")
@@ -61,23 +61,26 @@ private fun EventTextBuilder.assignees(change: TimelineChange.Assignees, actor: 
 
 private fun EventTextBuilder.reviewRequests(change: TimelineChange.ReviewRequests, actor: ActorUi?) {
     if (change.added.isNotEmpty()) {
-        if (change.added.singleOrNull()?.login == actor?.login) {
+        if (change.added.isOnly(actor)) {
             text("self-requested a review")
         } else {
             text(if (change.added.size == 1) "requested a review from " else "requested reviews from ")
-            list(change.added) { actor(it) }
+            list(change.added) { reviewer(it) }
         }
     }
     if (change.removed.isNotEmpty()) {
         if (change.added.isNotEmpty()) text(" and ")
-        if (change.removed.singleOrNull()?.login == actor?.login) {
+        if (change.removed.isOnly(actor)) {
             text("removed their request for review")
         } else {
             text("removed the request for review from ")
-            list(change.removed) { actor(it) }
+            list(change.removed) { reviewer(it) }
         }
     }
 }
+
+/** GitHub doesn't tell who was asked when it is a team that the viewer can't see. */
+private fun EventTextBuilder.reviewer(reviewer: ActorUi) = if (reviewer == ActorUi.Ghost) text("a team") else actor(reviewer)
 
 /** The person all commits are from, or null when there are several or GitHub doesn't know them. */
 internal fun List<CommitUi>.singleAuthor(): ActorUi? = map { it.author }.distinctBy { it?.login }.singleOrNull()
@@ -86,3 +89,7 @@ internal fun commitsSentence(commits: List<CommitUi>, hasAuthor: Boolean): List<
     val count = plural(commits.size, "commit")
     text(if (hasAuthor) "added $count" else count)
 }
+
+/** Whether [actor] did this to themselves. Nothing can be said about that for deleted accounts, which all look the same. */
+private fun List<ActorUi>.isOnly(actor: ActorUi?): Boolean =
+    actor != null && actor != ActorUi.Ghost && singleOrNull()?.login == actor.login

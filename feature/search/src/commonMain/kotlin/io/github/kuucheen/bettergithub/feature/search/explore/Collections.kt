@@ -23,7 +23,7 @@ fun CollectionsQuery.Data.toCollections(): List<RepositoryCollection> =
 internal fun collectionOf(name: String, page: ExploreDocument): RepositoryCollection? {
     val (links, repositories) = page.items.partition { "://" in it }
     if (page.items.isEmpty()) return null
-    return RepositoryCollection(name, page.title ?: name, page.plainText, repositories.mapNotNull(RepoId::parse), links)
+    return RepositoryCollection(name, page.title ?: name, page.plainText, repositories.mapNotNull(RepoId::parse), links.distinct())
 }
 
 /** Starts with another entry every day, so that sooner or later people see all of them. */

@@ -38,6 +38,7 @@ class AccountRequestsTest {
     private var answer = "" to HttpStatusCode.NoContent
 
     private val lists = mapOf(
+        "/user" to """{"login":"mona","avatar_url":"","bio":"Old"}""",
         "/user/emails" to """[{"email":"mona@github.com","primary":true,"verified":true,"visibility":"public"},{"email":"old@github.com"}]""",
         "/user/social_accounts" to """[{"provider":"generic","url":"https://example.com"}]""",
         "/user/keys" to """[{"id":7,"key":"$SSH_KEY","title":"Laptop"}]""",
@@ -77,6 +78,29 @@ class AccountRequestsTest {
         advanceUntilIdle()
         assertEquals(listOf("""DELETE /user/emails {"emails":["old@github.com"]}"""), changes)
         assertEquals(1, model.emails.loaded().size)
+    }
+
+    @Test
+    fun nothingIsSkippedWhileAnotherChangeIsOnItsWay() = runTest(scheduler) {
+        val emails = EmailsModel(github)
+        emails.emails.loaded()
+        emails.delete(EmailAddress("a@github.com"))
+        emails.delete(EmailAddress("b@github.com"))
+        val invitations = InvitationsModel(github)
+        val all = invitations.invitations.loaded()
+        invitations.decline(all.repositories.single())
+        invitations.decline(all.repositories.single().copy(id = 4))
+        advanceUntilIdle()
+        assertEquals(4, changes.size, "$changes")
+    }
+
+    @Test
+    fun refreshingKeepsWhatWasTyped() = runTest(scheduler) {
+        val model = EditProfileModel(github)
+        model.profile.loaded()
+        model.edit(model.form.value.copy(bio = "New"))
+        model.profile.reload()
+        assertEquals("New", model.form.value.bio)
     }
 
     @Test

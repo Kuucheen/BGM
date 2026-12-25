@@ -129,8 +129,8 @@ private fun ItemsPage(route: Route.Project, model: ProjectModel, onPage: (Projec
     if (current == null) return
     current.items.items.firstOrNull { it.id == openItem }?.let { item -> ItemSheet(item, current.project, model.items) { openItem = null } }
     adding?.let { place ->
-        AddItemSheet(current.project, place.title, { new ->
-            model.items.add(new, current.content.impliedValues + place.values) { }
+        AddItemSheet(current.project, place.title, { new, onEnd ->
+            model.items.add(new, current.content.impliedValues + place.values, onEnd)
         }) { adding = null }
     }
 }

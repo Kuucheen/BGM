@@ -56,7 +56,7 @@ internal fun CodespaceSheet(codespace: Codespace, model: CodespacesModel, isOwn:
         SheetStep.Machine -> MachinePicker(codespace, model) { step = SheetStep.Overview }
         SheetStep.Delete -> ConfirmDialog(
             title = "Delete ${codespace.title}?",
-            text = codespace.changes?.let { "It has ${it.lowercase()}, which will be lost." } ?: "Everything in it is pushed to the repository.",
+            text = codespace.deletionWarning,
             confirmText = "Delete codespace",
             onConfirm = {
                 onDismiss()
@@ -165,6 +165,7 @@ private fun CodespaceActions(
 @Composable
 private fun RenameDialog(codespace: Codespace, onRename: (String) -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(codespace.title) }
+    val canRename = name.isNotBlank() && name.trim() != codespace.title
     val submit = {
         onRename(name.trim())
         onDismiss()
@@ -174,9 +175,9 @@ private fun RenameDialog(codespace: Codespace, onRename: (String) -> Unit, onDis
         onDismiss = onDismiss,
         buttons = {
             Button("Cancel", onDismiss)
-            Button("Rename", submit, variant = ButtonVariant.Primary, enabled = name.isNotBlank() && name.trim() != codespace.title)
+            Button("Rename", submit, variant = ButtonVariant.Primary, enabled = canRename)
         },
-    ) { TextInput(name, { name = it }, placeholder = "Name", onSubmit = { if (name.isNotBlank()) submit() }) }
+    ) { TextInput(name, { name = it }, placeholder = "Name", onSubmit = { if (canRename) submit() }) }
 }
 
 @Composable

@@ -50,7 +50,12 @@ internal class CodespacesModel(private val github: GitHubClient) : ScreenModel()
         codespaces.refresh(clear = true)
     }
 
-    suspend fun poll() = codespaces.poll(Codespace::name) { load(null) }
+    suspend fun poll(): Boolean {
+        val filter = _filter.value
+        // While something is being changed, an answer may still describe the time before that.
+        val wanted = { _filter.value == filter && running.value.all { it.startsWith(EXPORT) } }
+        return codespaces.poll(Codespace::name, wanted) { load(null) }
+    }
 
     fun start(codespace: Codespace) = changeState(codespace, CodespaceState.Starting) {
         post<Codespace>("${codespace.path}/start")
@@ -78,11 +83,12 @@ internal class CodespacesModel(private val github: GitHubClient) : ScreenModel()
 
     /** Pushes the changes to a branch, or to a fork when the user can't push to the repository. */
     fun export(codespace: Codespace, onDone: (branch: String) -> Unit) = action(exportKey(codespace)) {
-        var export = needingAccess { post<CodespaceExport>("${codespace.path}/exports") }
+        val path = "${codespace.path}/exports"
+        var export = needingAccess { post<CodespaceExport>(path) }
         var attempts = 0
         while (export.isRunning && attempts++ < MAX_EXPORT_CHECKS) {
             delay(3.seconds)
-            export = needingAccess { get("${codespace.path}/exports/${export.id ?: "latest"}") }
+            export = needingAccess { get("$path/${export.id ?: "latest"}") }
         }
         val branch = export.branch
         when {
@@ -136,6 +142,8 @@ internal class CodespacesModel(private val github: GitHubClient) : ScreenModel()
     companion object {
         private const val MAX_EXPORT_CHECKS = 60
 
-        fun exportKey(codespace: Codespace) = "export:${codespace.name}"
+        private const val EXPORT = "export:"
+
+        fun exportKey(codespace: Codespace) = "$EXPORT${codespace.name}"
     }
 }

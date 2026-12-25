@@ -117,7 +117,8 @@ internal fun Roadmap(
                     }
                     if (!isCollapsed) {
                         items(group.items, key = { it.id }) { item ->
-                            ItemRow(item, item.span(content.startField, content.targetField), group.option?.color, canvas) { onOpen(item) }
+                            val span = item.span(content.startField, content.targetField)?.let(timeline::limit)
+                            ItemRow(item, span, group.option?.color, canvas) { onOpen(item) }
                         }
                         if (onAdd != null) item(key = "add-${group.key}") { AddItemRow { onAdd(group) } }
                     }

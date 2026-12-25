@@ -106,20 +106,21 @@ private fun Outline(headings: List<HtmlHeading>, onDismiss: () -> Unit, onSelect
 internal fun LazyListScope.document(
     document: ShownDocument,
     repository: RepoOverviewQuery.Repository,
+    ref: RepoRef?,
     canWrite: Boolean,
     onOpenHeading: (position: Int) -> Unit,
 ) {
     val state = document.state
     when {
         state is LoadState.Failed -> item { ErrorState(state.error, document.loader::refresh) }
-        state is LoadState.Loaded && state.value == null -> item { MissingReadme(repository, canWrite) }
+        state is LoadState.Loaded && state.value == null -> item { MissingReadme(repository, ref, canWrite) }
         document.html == null -> item { DocumentPlaceholder() }
         else -> gitHubHtml(document.html, onAnchorClick = onOpenHeading)
     }
 }
 
 @Composable
-private fun MissingReadme(repository: RepoOverviewQuery.Repository, canWrite: Boolean) {
+private fun MissingReadme(repository: RepoOverviewQuery.Repository, ref: RepoRef?, canWrite: Boolean) {
     val navigator = LocalNavigator.current
     if (!canWrite) {
         Blankslate("No README", icon = Octicons.Book24)
@@ -128,7 +129,7 @@ private fun MissingReadme(repository: RepoOverviewQuery.Repository, canWrite: Bo
     Blankslate("Add a README", description = "Help people interested in this repository understand your project.", icon = Octicons.Book24) {
         Button(
             "Add a README",
-            { navigator.navigate(Route.EditFile(repository.id(), ref = null, path = "README.md", isNew = true)) },
+            { navigator.navigate(Route.EditFile(repository.id(), ref?.name, path = "README.md", isNew = true)) },
             variant = ButtonVariant.Primary,
         )
     }

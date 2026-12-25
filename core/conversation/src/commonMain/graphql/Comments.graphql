@@ -130,6 +130,15 @@ mutation UpdateDiscussionBody($id: ID!, $body: String!) {
   }
 }
 
+query CurrentComment($id: ID!) {
+  node(id: $id) {
+    id
+    ... on Comment {
+      ...CommentFields
+    }
+  }
+}
+
 mutation UpdateIssueComment($id: ID!, $body: String!) {
   updateIssueComment(input: { id: $id, body: $body }) {
     issueComment {

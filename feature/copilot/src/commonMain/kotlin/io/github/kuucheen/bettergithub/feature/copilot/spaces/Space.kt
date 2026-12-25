@@ -46,7 +46,12 @@ internal data class Space(
 
 /** What the user can change about a Space. */
 @Immutable
-internal data class SpaceDraft(val name: String = "", val description: String = "", val instructions: String = "", val isShared: Boolean = false) {
+internal data class SpaceDraft(
+    val name: String = "",
+    val description: String = "",
+    val instructions: String = "",
+    val baseRole: SpaceRole = SpaceRole.None,
+) {
     val canSave: Boolean get() = name.isNotBlank() && instructions.length <= MAX_INSTRUCTIONS
 
     /** Empty texts are sent too, because that is how they are removed. */
@@ -54,7 +59,7 @@ internal data class SpaceDraft(val name: String = "", val description: String = 
         "name" to name.trim(),
         "description" to description.trim(),
         "general_instructions" to instructions.trim(),
-        "base_role" to (if (isShared) SpaceRole.Reader else SpaceRole.None).value,
+        "base_role" to baseRole.value,
     )
 
     companion object {
@@ -62,7 +67,7 @@ internal data class SpaceDraft(val name: String = "", val description: String = 
     }
 }
 
-internal fun Space.toDraft() = SpaceDraft(name, description.orEmpty(), generalInstructions.orEmpty(), isShared)
+internal fun Space.toDraft() = SpaceDraft(name, description.orEmpty(), generalInstructions.orEmpty(), baseRole)
 
 @Serializable
 internal data class ResourceResponse(val id: Long, val resourceType: String, val metadata: Metadata = Metadata()) {

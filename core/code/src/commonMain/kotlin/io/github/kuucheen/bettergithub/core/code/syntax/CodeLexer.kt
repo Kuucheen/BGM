@@ -4,7 +4,12 @@ package io.github.kuucheen.bettergithub.core.code.syntax
 internal class CodeLexer(val syntax: CodeSyntax, val scanner: Scanner) {
     private val brackets = ArrayList<Char>()
     private var pendingDeclaration: Declaration? = null
-    private var interpolations = 0
+
+    /** How many pieces of code inside other code are being read right now. */
+    private var nesting = 0
+
+    /** False when so many pieces of code contain each other that it can't be real code. */
+    val canNest: Boolean get() = nesting < MAX_NESTING
 
     /** Whether a value may start here. That tells regular expressions from divisions, and JSX from comparisons. */
     var expressionExpected = true
@@ -24,10 +29,19 @@ internal class CodeLexer(val syntax: CodeSyntax, val scanner: Scanner) {
         while (brackets.size > base) brackets.removeAt(brackets.lastIndex)
     }
 
+    /** Reads an expression inside something else, up to the bracket [closing]. */
+    fun readNested(closing: Char) {
+        nesting++
+        expressionExpected = true
+        run(closing)
+        nesting--
+    }
+
     /** Reads code up to [target]. */
     fun runTo(target: Int) {
         val part = CodeLexer(syntax, Scanner(scanner.text, scanner.pos, target.coerceAtMost(scanner.end), scanner.tokens))
         part.expressionExpected = expressionExpected
+        part.nesting = nesting + 1
         part.run()
         scanner.pos = part.scanner.pos
     }
@@ -134,7 +148,8 @@ internal class CodeLexer(val syntax: CodeSyntax, val scanner: Scanner) {
     private fun readRegex(): Boolean = with(scanner) {
         var index = pos + 1
         var inClass = false
-        while (index < end && text[index] != '\n') {
+        val limit = nearLineEnd()
+        while (index < limit) {
             when (text[index]) {
                 '\\' -> index++
                 '[' -> inClass = true
@@ -171,7 +186,7 @@ internal class CodeLexer(val syntax: CodeSyntax, val scanner: Scanner) {
 
     fun startsInterpolation(interpolation: Interpolation): Boolean = with(scanner) {
         val variable = interpolation.variable
-        startsWith(interpolation.open) && interpolations < MAX_NESTING ||
+        startsWith(interpolation.open) && canNest ||
             variable != null && startsWith(variable) && peek(variable.length).let { it.isLetter() || it == '_' }
     }
 
@@ -179,10 +194,7 @@ internal class CodeLexer(val syntax: CodeSyntax, val scanner: Scanner) {
     fun readInterpolation(interpolation: Interpolation) = with(scanner) {
         if (startsWith(interpolation.open)) {
             take(interpolation.open.length, interpolation.type)
-            interpolations++
-            expressionExpected = true
-            this@CodeLexer.run(interpolation.close)
-            interpolations--
+            readNested(interpolation.close)
             if (!isAtEnd) take(1, interpolation.type)
         } else {
             val from = pos

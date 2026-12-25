@@ -38,6 +38,7 @@ import io.github.kuucheen.bettergithub.core.navigation.GitHubLinks
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.navigation.SearchType
+import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.ui.IconText
 import io.github.kuucheen.bettergithub.core.ui.RepoSummary
 import io.github.kuucheen.bettergithub.core.ui.UserSummary
@@ -47,6 +48,7 @@ import io.github.kuucheen.bettergithub.feature.search.query.complete
 import io.github.kuucheen.bettergithub.feature.search.query.completionsOf
 import io.github.kuucheen.bettergithub.feature.search.query.filtersFor
 import io.github.kuucheen.bettergithub.feature.search.query.typeOf
+import org.koin.compose.koinInject
 
 private const val RECENT_MATCHES = 3
 
@@ -132,8 +134,9 @@ private fun SearchRow(search: SavedSearch, icon: ImageVector, onClick: () -> Uni
 @Composable
 private fun SearchActions(text: String, query: SearchQuery, onSearch: (String, SearchType?) -> Unit) {
     val navigator = LocalNavigator.current
+    val host = koinInject<GitHubClient>().host.name
     val url = text.trim()
-    if (GitHubLinks.parse(url) != null) {
+    if (GitHubLinks.parse(url, host) != null) {
         ActionListItem("Open $url", icon = Octicons.Link16, onClick = { navigator.openUrl(url) })
     }
     val repo = query.value("repo")

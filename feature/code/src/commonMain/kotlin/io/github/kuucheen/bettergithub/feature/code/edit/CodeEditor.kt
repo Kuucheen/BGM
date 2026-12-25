@@ -20,14 +20,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.kuucheen.bettergithub.core.code.CodeColors
 import io.github.kuucheen.bettergithub.core.code.rememberCodeColors
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 
@@ -52,8 +54,9 @@ fun CodeEditor(
     val style = PrimerTheme.typography.codeBlock.copy(color = colors.foreground.default)
     val vertical = rememberScrollState()
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val syntax = rememberCodeColors(text.text.toString(), fileName)
-    val look = EditorLook(syntax, matches, currentMatch, colors.background.attentionMuted, colors.background.attentionEmphasis)
+    val syntax = rememberCodeColors(text, fileName)
+    val marks = rememberUpdatedState(EditorMarks(matches, currentMatch, colors.background.attentionMuted, colors.background.attentionEmphasis))
+    val look = remember(syntax) { EditorLook(syntax, marks) }
     LaunchedEffect(matches, currentMatch) {
         val match = matches.getOrNull(currentMatch) ?: return@LaunchedEffect
         val source = text.text
@@ -117,24 +120,24 @@ private fun numbersOfRows(layout: TextLayoutResult): String = buildString {
 
 private const val TAB = "    "
 
-/** Colors the code, marks what was searched for, and shows tabs as wide as they should be, which text fields don't do. */
-private data class EditorLook(
-    private val syntax: List<AnnotatedString.Range<SpanStyle>>,
-    private val matches: List<TextRange>,
-    private val current: Int,
-    private val color: Color,
-    private val currentColor: Color,
-) : OutputTransformation {
+private data class EditorMarks(val matches: List<TextRange>, val current: Int, val color: Color, val currentColor: Color)
+
+/**
+ * Colors the code, marks what was searched for, and shows tabs as wide as they should be, which text fields don't do.
+ * It reads everything as state, because the connection to the keyboard is lost when a text field gets another transformation.
+ */
+private class EditorLook(private val syntax: CodeColors, private val marks: State<EditorMarks>) : OutputTransformation {
     override fun TextFieldBuffer.transformOutput() {
         val text = originalText
         val tabs = text.indices.filter { text[it] == '\t' }
         tabs.asReversed().forEach { replace(it, it + 1, TAB) }
-        // The colors and matches may still belong to the text before the last key press.
-        syntax.forEach { if (it.end <= text.length) addStyle(it.item, shownPosition(tabs, it.start), shownPosition(tabs, it.end)) }
-        matches.forEachIndexed { index, match ->
+        syntax.of(text.toString()).forEach { addStyle(it.item, shownPosition(tabs, it.start), shownPosition(tabs, it.end)) }
+        val marks = marks.value
+        marks.matches.forEachIndexed { index, match ->
+            // The matches may still belong to the text before the last key press.
             if (match.max > text.length) return@forEachIndexed
             addStyle(
-                SpanStyle(background = if (index == current) currentColor else color),
+                SpanStyle(background = if (index == marks.current) marks.currentColor else marks.color),
                 shownPosition(tabs, match.min),
                 shownPosition(tabs, match.max),
             )

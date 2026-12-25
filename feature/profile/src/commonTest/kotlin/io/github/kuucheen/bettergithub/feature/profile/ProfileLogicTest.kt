@@ -91,6 +91,7 @@ class ProfileLogicTest {
         assertEquals("$1,234.50", formatDollars(1234.5))
         assertEquals("$0.0034", formatDollars(0.0034))
         assertEquals("$0.00", formatDollars(0.0))
+        assertEquals("-$1.50", formatDollars(-1.5))
         val json = """{"usageItems":[{"product":"actions","sku":"actions_linux","unitType":"Minutes","grossQuantity":1250,"grossAmount":7.5,"netAmount":0}]}"""
         val item = GitHubClient.json.decodeFromString<UsageSummary>(json).usageItems.single()
         assertEquals("Actions Linux" to "1,250 minutes", item.name to item.quantity)

@@ -47,7 +47,9 @@ data class BranchDetails(
 )
 
 @Immutable
-data class PullOfBranch(val number: Int, val title: String, val state: SubjectState)
+data class PullOfBranch(val number: Int, val title: String, val state: SubjectState) {
+    val isFinished: Boolean get() = state == SubjectState.PullMerged || state == SubjectState.PullClosed
+}
 
 enum class BranchTab(val title: String) { Active("Active"), Yours("Yours"), Stale("Stale"), All("All") }
 

@@ -52,6 +52,7 @@ fun TeamsScreen(org: String, model: TeamsModel = koinViewModel { parametersOf(or
     val state by model.teams.state.collectAsStateWithLifecycle()
     val open by model.open.collectAsStateWithLifecycle()
     val children by model.children.collectAsStateWithLifecycle()
+    val running by model.running.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     var isCreating by remember { mutableStateOf(false) }
     ShowMessages(model)
@@ -60,7 +61,7 @@ fun TeamsScreen(org: String, model: TeamsModel = koinViewModel { parametersOf(or
         TopBar(titleWithCount("Teams", state.totalCount?.takeIf { query.isBlank() && it > 0 }), subtitle = org, onBack = navigator::back) {
             if (access?.canCreateTeams == true) IconButton(Octicons.Plus24, "New team", { isCreating = true })
         }
-        Refreshable(state.refreshing, { model.teams.refresh() }) {
+        Refreshable(state.refreshing, model::refresh) {
             LazyColumn(Modifier.fillMaxSize(), listState) {
                 item(key = "search") {
                     SearchInput(query, model::search, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), placeholder = "Find a team…")
@@ -77,7 +78,11 @@ fun TeamsScreen(org: String, model: TeamsModel = koinViewModel { parametersOf(or
             }
         }
     }
-    if (isCreating) TeamDialog("New team", "Create team", TeamInput(), canBeSecret = true, onDismiss = { isCreating = false }, onSave = model::create)
+    if (isCreating) {
+        TeamDialog("New team", "Create team", TeamInput(), canBeSecret = true, SAVE_TEAM in running, onDismiss = { isCreating = false }) { input ->
+            model.create(input) { isCreating = false }
+        }
+    }
 }
 
 @Composable

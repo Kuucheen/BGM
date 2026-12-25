@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.kuucheen.bettergithub.core.common.encodePath
 import io.github.kuucheen.bettergithub.core.common.formatNumber
 import io.github.kuucheen.bettergithub.core.common.relativeTime
 import io.github.kuucheen.bettergithub.core.designsystem.ActionMenu
@@ -130,7 +131,7 @@ private fun AddFileButton(repository: RepoOverviewQuery.Repository, branch: Stri
                 "Create new file", Octicons.FileAdded16,
             ) { navigator.navigate(Route.EditFile(repository.id(), branch, "", isNew = true)) },
             MenuItem("Upload files", Octicons.Upload16, description = "Opens in the browser") {
-                navigator.openInBrowser("${repository.url}/upload/${branch ?: "HEAD"}")
+                navigator.openInBrowser("${repository.url}/upload/${branch?.encodePath() ?: "HEAD"}")
             },
         ),
     ) { open -> IconButton(Octicons.Plus16, "Add file", open, bordered = true, iconSize = 16.dp) }

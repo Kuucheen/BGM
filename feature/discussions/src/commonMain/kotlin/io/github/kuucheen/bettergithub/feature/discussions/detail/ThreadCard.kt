@@ -141,11 +141,12 @@ private fun Reply(reply: ReplyUi, conversation: Conversation, actions: ThreadAct
     val position = remember { BringIntoViewRequester() }
     val isTarget = reply.isTarget(target)
     LaunchedEffect(target) {
-        if (!isTarget) return@LaunchedEffect
+        if (!isTarget || target == null || target.isReplyReached) return@LaunchedEffect
         position.bringIntoView()
         // The comments above still grow while their text and images are prepared.
         delay(TIME_TO_GROW)
         position.bringIntoView()
+        target.isReplyReached = true
     }
     val background = when {
         isTarget -> Modifier.background(colors.background.attentionMuted)

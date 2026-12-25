@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -22,26 +25,51 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
+
+/** What a [FormField] tells screen readers about the input inside it. */
+private class FieldInfo(val label: String, val error: String?)
+
+private val LocalFieldInfo = compositionLocalOf<FieldInfo?> { null }
+
+@Composable
+private fun Modifier.describedByField(): Modifier {
+    val field = LocalFieldInfo.current ?: return this
+    return semantics {
+        contentDescription = field.label
+        field.error?.let { error(it) }
+    }
+}
 
 /** A label above an input, with an optional hint and error below it. */
 @Composable
@@ -55,7 +83,7 @@ fun FormField(
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(if (required) "$label *" else label, style = PrimerTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-        content()
+        CompositionLocalProvider(LocalFieldInfo provides FieldInfo(label, error), content = content)
         when {
             error != null -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Octicon(Octicons.AlertFill12, null, tint = PrimerTheme.colors.foreground.danger, size = 12.dp)
@@ -87,21 +115,30 @@ fun TextInput(
 ) {
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
+    // Like the text field for plain strings, except that the cursor starts behind the text and not in front of it.
+    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    var reported by remember(value) { mutableStateOf(value) }
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        value = field.copy(text = value),
+        onValueChange = {
+            field = it
+            if (it.text != reported) {
+                reported = it.text
+                onValueChange(it.text)
+            }
+        },
+        modifier = modifier.fillMaxWidth().describedByField(),
         enabled = enabled,
         textStyle = inputTextStyle(monospace, enabled),
         singleLine = maxLines == 1,
         minLines = minLines,
         maxLines = maxLines,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+        keyboardOptions = KeyboardOptions(capitalization(minLines, monospace), keyboardType = keyboardType, imeAction = imeAction),
         keyboardActions = KeyboardActions { onSubmit?.invoke() ?: defaultKeyboardAction(imeAction) },
         visualTransformation = visualTransformation,
         interactionSource = interactions,
         cursorBrush = SolidColor(PrimerTheme.colors.foreground.accent),
-        decorationBox = { field -> InputDecoration(value.isEmpty(), placeholder, leadingIcon, trailing, focused, enabled, isError, minLines > 1, field) },
+        decorationBox = { InputDecoration(value.isEmpty(), placeholder, leadingIcon, trailing, focused, enabled, isError, minLines > 1, it) },
     )
 }
 
@@ -122,17 +159,22 @@ fun TextInput(
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().describedByField(),
         enabled = enabled,
         textStyle = inputTextStyle(monospace, enabled),
         singleLine = maxLines == 1,
         minLines = minLines,
         maxLines = maxLines,
+        keyboardOptions = KeyboardOptions(capitalization(minLines, monospace)),
         interactionSource = interactions,
         cursorBrush = SolidColor(PrimerTheme.colors.foreground.accent),
         decorationBox = { field -> InputDecoration(value.text.isEmpty(), placeholder, null, null, focused, enabled, false, minLines > 1, field) },
     )
 }
+
+/** Long inputs are for prose. Names, filters and code are entered as they are. */
+private fun capitalization(minLines: Int, monospace: Boolean): KeyboardCapitalization =
+    if (minLines > 1 && !monospace) KeyboardCapitalization.Sentences else KeyboardCapitalization.Unspecified
 
 @Composable
 private fun inputTextStyle(monospace: Boolean, enabled: Boolean): TextStyle {
@@ -186,6 +228,7 @@ fun SearchInput(
     placeholder: String = "Search",
     onSearch: (() -> Unit)? = null,
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
     TextInput(
         value = query,
         onValueChange = onQueryChange,
@@ -198,14 +241,27 @@ fun SearchInput(
             { IconButton(Octicons.XCircleFill16, "Clear", { onQueryChange("") }, Modifier.size(28.dp), iconSize = 16.dp) }
         },
         imeAction = ImeAction.Search,
-        onSubmit = onSearch,
+        onSubmit = {
+            keyboard?.hide()
+            onSearch?.invoke()
+        },
     )
 }
 
 @Composable
 fun Checkbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val toggle = if (onCheckedChange == null) Modifier else Modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange)
-    CheckMark(if (checked) ToggleableState.On else ToggleableState.Off, enabled, modifier.then(toggle))
+    val toggle = if (onCheckedChange == null) {
+        Modifier.showsState(checked, Role.Checkbox)
+    } else {
+        Modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange)
+    }
+    CheckMark(ToggleableState(checked), enabled, modifier.then(toggle))
+}
+
+/** Lets screen readers announce the state together with the row around it, which is what reacts to taps. */
+private fun Modifier.showsState(checked: Boolean, role: Role): Modifier = semantics {
+    toggleableState = ToggleableState(checked)
+    this.role = role
 }
 
 /** A checkbox that can also be partly checked. */
@@ -237,7 +293,14 @@ private fun CheckMark(state: ToggleableState, enabled: Boolean, modifier: Modifi
 @Composable
 fun RadioButton(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val colors = PrimerTheme.colors
-    val select = if (onClick == null) Modifier else Modifier.selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+    val select = if (onClick == null) {
+        Modifier.semantics {
+            this.selected = selected
+            role = Role.RadioButton
+        }
+    } else {
+        Modifier.selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+    }
     Box(modifier.then(select).padding(4.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(18.dp).border(if (selected) 5.dp else 1.dp, if (selected) colors.control.checkedBg else colors.control.borderEmphasis, CircleShape),
@@ -251,7 +314,7 @@ fun ToggleSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        modifier = modifier,
+        modifier = if (onCheckedChange == null) modifier.showsState(checked, Role.Switch) else modifier,
         enabled = enabled,
         colors = SwitchDefaults.colors(
             checkedThumbColor = colors.control.knobChecked,
@@ -290,12 +353,16 @@ fun SwitchRow(
 @Composable
 fun CheckboxRow(text: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, description: String? = null, enabled: Boolean = true) {
     Row(
-        modifier = modifier.fillMaxWidth().clip(PrimerShape).clickable(enabled = enabled, role = Role.Checkbox) { onCheckedChange(!checked) }.padding(vertical = 6.dp),
+        modifier = modifier.fillMaxWidth().clip(PrimerShape).toggleable(checked, enabled, Role.Checkbox, onValueChange = onCheckedChange).padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Checkbox(checked, null, enabled = enabled)
         Column(Modifier.weight(1f).padding(top = 2.dp)) {
-            Text(text, fontWeight = if (description != null) FontWeight.SemiBold else FontWeight.Normal)
+            Text(
+                text,
+                color = if (enabled) Color.Unspecified else PrimerTheme.colors.foreground.disabled,
+                fontWeight = if (description != null) FontWeight.SemiBold else FontWeight.Normal,
+            )
             if (description != null) Text(description, style = PrimerTheme.typography.caption, color = PrimerTheme.colors.foreground.muted)
         }
     }

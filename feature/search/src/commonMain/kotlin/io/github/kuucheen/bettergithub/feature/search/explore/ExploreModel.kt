@@ -71,7 +71,7 @@ class ExploreModel(github: GitHubClient) : StarringModel(github) {
 
     // endregion
 
-    fun refresh() = listOf(stars, trending, topics, collections, recommendations, helpWanted).forEach { it.refresh() }
+    fun refresh() = listOf(stars, trending, topics, collections, favoriteTopics, recommendations, releases, helpWanted).forEach { it.refresh() }
 
     override fun replace(repository: RepositoryResult) =
         listOf(trending, recommendations).forEach { list -> list.update { it.replacing(repository) } }

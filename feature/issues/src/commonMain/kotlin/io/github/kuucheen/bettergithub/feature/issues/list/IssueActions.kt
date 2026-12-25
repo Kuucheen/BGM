@@ -120,7 +120,8 @@ private fun stateMenu(issues: List<IssueItem>, model: IssueListModel): List<Menu
 
 @Composable
 private fun IssuePickers(picker: IssuePicker, issues: List<IssueItem>, model: IssueListModel, onDismiss: () -> Unit) {
-    val repo = issues.first().subject.repo
+    // Refreshing the list can take the chosen issues away.
+    val repo = issues.firstOrNull()?.subject?.repo ?: return
     when (picker) {
         IssuePicker.Labels -> {
             val common = issues.inCommon(LabelUi::id) { it.labels }

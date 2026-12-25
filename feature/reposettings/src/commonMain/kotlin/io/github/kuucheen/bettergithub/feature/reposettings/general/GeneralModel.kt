@@ -74,6 +74,9 @@ enum class SquashMessage(val title: String, val apiTitle: String, val apiMessage
 @Serializable
 data class ImmutableReleases(val enabled: Boolean, val enforcedByOwner: Boolean = false)
 
+@Serializable
+private data class RenamedRepository(val name: String)
+
 /** Something the open page can't outlive: the repository has another name now, or is gone. */
 sealed interface RepoGone {
     data class Renamed(val repo: RepoId) : RepoGone
@@ -93,7 +96,14 @@ class GeneralModel(private val repo: RepoId, private val github: GitHubClient) :
 
     /** Null when the user may not see this setting. */
     val immutableReleases: Loader<ImmutableReleases?> = freshLoader {
-        optional { github.get<ImmutableReleases>("$path/immutable-releases") }
+        optional {
+            try {
+                github.get<ImmutableReleases>("$path/immutable-releases")
+            } catch (_: GitHubException.NotFound) {
+                // This is how GitHub says that they are not enabled.
+                ImmutableReleases(enabled = false)
+            }
+        }
     }
 
     private val _gone = MutableStateFlow<RepoGone?>(null)
@@ -101,8 +111,9 @@ class GeneralModel(private val repo: RepoId, private val github: GitHubClient) :
 
     fun rename(name: String) {
         action(RENAME) {
-            github.patch<Unit>(path, jsonBody("name" to name))
-            _gone.value = RepoGone.Renamed(RepoId(repo.owner, name))
+            // GitHub replaces characters it doesn't allow in names.
+            val renamed = github.patch<RenamedRepository>(path, jsonBody("name" to name))
+            _gone.value = RepoGone.Renamed(RepoId(repo.owner, renamed.name))
         }
     }
 

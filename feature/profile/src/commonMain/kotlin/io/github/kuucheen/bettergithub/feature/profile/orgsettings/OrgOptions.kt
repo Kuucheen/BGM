@@ -46,7 +46,6 @@ class OrgOptionsModel(private val org: String, private val github: GitHubClient)
 
     private fun change(changes: Map<String, JsonPrimitive>, onDone: () -> Unit = {}) {
         val key = changes.keys.joinToString()
-        if (key in running.value) return
         val before = options.state.value.valueOrNull?.before(changes) ?: return
         options.update { it.with(changes) }
         action(key, onError = { options.update { it.with(before) } }) {

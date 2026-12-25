@@ -54,6 +54,7 @@ import io.github.kuucheen.bettergithub.core.ui.Pager
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.rememberCopy
+import io.github.kuucheen.bettergithub.feature.releases.ReleaseChanges
 import io.github.kuucheen.bettergithub.feature.releases.graphql.CanAdministerQuery
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -72,6 +73,7 @@ class PackageModel(
     private val name: String,
     private val github: GitHubClient,
     private val accounts: AccountManager,
+    private val changes: ReleaseChanges,
 ) : ScreenModel() {
     private var knownOwner: PackageOwner? = null
 
@@ -109,6 +111,7 @@ class PackageModel(
         action {
             github.delete(path())
             _deleted.value = true
+            changes.notify(login)
         }
     }
 

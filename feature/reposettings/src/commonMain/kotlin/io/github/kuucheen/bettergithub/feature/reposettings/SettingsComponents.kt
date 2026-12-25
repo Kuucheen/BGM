@@ -35,6 +35,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.BorderBox
 import io.github.kuucheen.bettergithub.core.designsystem.Button
 import io.github.kuucheen.bettergithub.core.designsystem.ButtonVariant
 import io.github.kuucheen.bettergithub.core.designsystem.CheckboxRow
+import io.github.kuucheen.bettergithub.core.designsystem.ConfirmDialog
 import io.github.kuucheen.bettergithub.core.designsystem.Divider
 import io.github.kuucheen.bettergithub.core.designsystem.FormField
 import io.github.kuucheen.bettergithub.core.designsystem.KebabButton
@@ -252,7 +253,15 @@ internal fun StatusText(text: String, icon: ImageVector, color: Color, modifier:
     }
 }
 
-/** Asks for one line of text. */
+/** A change that makes the repository less safe, costs money or can't be taken back, so it is only made after asking. */
+internal class RiskyChange(val title: String, val text: String, val button: String, val make: () -> Unit)
+
+@Composable
+internal fun RiskyChangeDialog(change: RiskyChange?, onDismiss: () -> Unit) {
+    if (change != null) ConfirmDialog(change.title, change.text, change.button, change.make, onDismiss, danger = true)
+}
+
+/** Asks for one line of text instead of [initial]. The input starts with [start], such as a text that could not be saved. */
 @Composable
 internal fun PromptDialog(
     title: String,
@@ -265,9 +274,10 @@ internal fun PromptDialog(
     placeholder: String = "",
     minLines: Int = 1,
     allowEmpty: Boolean = false,
+    start: String = initial,
     isValid: (String) -> Boolean = { true },
 ) {
-    var text by rememberSaveable { mutableStateOf(initial) }
+    var text by rememberSaveable { mutableStateOf(start) }
     val value = text.trim()
     PrimerDialog(
         title = title,

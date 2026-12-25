@@ -111,7 +111,8 @@ private fun DiscussionConversation(discussion: DiscussionDetails, people: List<S
     }
     LaunchedEffect(Unit) { model.openLinkedComment() }
     LaunchedEffect(target) {
-        val wanted = target?.databaseId ?: return@LaunchedEffect
+        val wanted = target?.takeIf { !it.isThreadReached }?.databaseId ?: return@LaunchedEffect
+        target?.isThreadReached = true
         // Asks the model because what was collected for this composition can still be from before the comment was loaded.
         val position = model.threads.state.value.items.indexOfFirst { it.contains(wanted) }
         listState.scrollToItem(if (position >= 0) ITEMS_ABOVE_THREADS + position else SINGLED_OUT_POSITION)

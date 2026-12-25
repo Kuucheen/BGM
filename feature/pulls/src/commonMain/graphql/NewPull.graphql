@@ -56,7 +56,7 @@ query HeadBranches($owner: String!, $name: String!, $query: String) {
 query ExistingPulls($owner: String!, $name: String!, $base: String!, $head: String!) {
   repository(owner: $owner, name: $name) {
     id
-    pullRequests(first: 10, baseRefName: $base, headRefName: $head, states: OPEN) {
+    pullRequests(first: 50, baseRefName: $base, headRefName: $head, states: OPEN) {
       nodes {
         headRepositoryOwner {
           login

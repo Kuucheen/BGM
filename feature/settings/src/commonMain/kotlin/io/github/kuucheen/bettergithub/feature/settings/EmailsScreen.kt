@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kuucheen.bettergithub.core.designsystem.ActionListItem
 import io.github.kuucheen.bettergithub.core.designsystem.Button
 import io.github.kuucheen.bettergithub.core.designsystem.ButtonVariant
@@ -63,7 +64,10 @@ internal fun EmailsScreen(model: EmailsModel = koinViewModel()) {
             }
         }
     }
-    if (adding) AddEmailDialog(onAdd = model::add, onDismiss = { adding = false })
+    if (adding) {
+        val running by model.running.collectAsStateWithLifecycle()
+        AddEmailDialog(busy = EmailsModel.ADD in running, onAdd = { model.add(it) { adding = false } }, onDismiss = { adding = false })
+    }
     deleting?.let { address ->
         ConfirmDialog(
             title = "Delete email address?",
@@ -105,20 +109,15 @@ private fun PrivacySwitch(primary: EmailAddress, model: EmailsModel) {
 }
 
 @Composable
-private fun AddEmailDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
+private fun AddEmailDialog(busy: Boolean, onAdd: (String) -> Unit, onDismiss: () -> Unit) {
     var address by rememberSaveable { mutableStateOf("") }
-    val submit = {
-        if (isEmailAddress(address)) {
-            onAdd(address)
-            onDismiss()
-        }
-    }
+    val submit = { if (isEmailAddress(address)) onAdd(address) }
     PrimerDialog(
         title = "Add email address",
         onDismiss = onDismiss,
         buttons = {
             Button("Cancel", onDismiss)
-            Button("Add", submit, variant = ButtonVariant.Primary, enabled = isEmailAddress(address))
+            Button("Add", submit, variant = ButtonVariant.Primary, enabled = isEmailAddress(address), loading = busy)
         },
     ) {
         FormField("Email address", hint = "GitHub sends a confirmation link to it.") {

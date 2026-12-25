@@ -9,6 +9,8 @@ import com.apollographql.apollo.api.json.buildJsonString
 import com.apollographql.apollo.api.json.jsonReader
 import com.apollographql.apollo.api.parseResponse
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeoutConfig
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
@@ -34,7 +36,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -63,6 +64,8 @@ class GitHubClient(
     val rateLimit: StateFlow<RateLimit?> = _rateLimit.asStateFlow()
 
     private val _scopes = MutableStateFlow<Set<String>?>(null)
+
+    private var scopesSession: Session? = null
 
     /** OAuth scopes of the current token. Null until known, and for fine-grained tokens, which have none. */
     val scopes: StateFlow<Set<String>?> = _scopes.asStateFlow()
@@ -241,7 +244,10 @@ class GitHubClient(
 
     suspend fun getBytes(path: String, vararg parameters: Pair<String, Any?>, accept: String = ACCEPT_RAW): ByteArray =
         guarded {
-            send(sessions.current(), HttpMethod.Get, url(path), accept) { parameters(parameters.toList()) }.bodyAsBytes()
+            send(sessions.current(), HttpMethod.Get, url(path), accept) {
+                parameters(parameters.toList())
+                allowLongTransfer()
+            }.bodyAsBytes()
         }
 
     /** Uploads a file, for example a release asset. [url] may be absolute. */
@@ -250,9 +256,15 @@ class GitHubClient(
 
     suspend fun <T> upload(serializer: KSerializer<T>, url: String, bytes: ByteArray, contentType: String): T {
         val type = runCatching { ContentType.parse(contentType) }.getOrDefault(ContentType.Application.OctetStream)
-        val text = send(sessions.current(), HttpMethod.Post, url(url)) { setBody(ByteArrayContent(bytes, type)) }.text()
+        val text = send(sessions.current(), HttpMethod.Post, url(url)) {
+            setBody(ByteArrayContent(bytes, type))
+            allowLongTransfer()
+        }.text()
         return decode(serializer, text)
     }
+
+    /** Large files take as long as they take. A connection that stalls is still given up. */
+    private fun HttpRequestBuilder.allowLongTransfer() = timeout { requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS }
 
     /** Renders Markdown the way GitHub does. [context] is `owner/name`, which makes `#123` and `@user` links work. */
     suspend fun renderMarkdown(text: String, context: String? = null): String {
@@ -302,22 +314,39 @@ class GitHubClient(
         accept: String = ACCEPT_JSON,
         configure: HttpRequestBuilder.() -> Unit = {},
     ): HttpResponse {
+        val response = request(session, method, url, accept, configure)
+        // Ktor only follows redirects of reads. GitHub answers with these after a repository was renamed.
+        val moved = response.headers[HttpHeaders.Location]
+            ?.takeIf { response.status.value in REPEATING_REDIRECTS && guarded { it.isTrustedBy(session) } }
+        val answer = if (moved == null) response else request(session, method, moved, accept, configure)
+        if (answer.status.value !in 200..299 && answer.status.value != 304) throw answer.toException(session)
+        return answer
+    }
+
+    private suspend fun request(
+        session: Session,
+        method: HttpMethod,
+        url: String,
+        accept: String,
+        configure: HttpRequestBuilder.() -> Unit,
+    ): HttpResponse {
         val response = guarded {
             http.request(url) {
                 this.method = method
                 header(HttpHeaders.Accept, accept)
                 header("X-GitHub-Api-Version", API_VERSION)
                 // Links from API responses can point elsewhere, and the token must never leave GitHub.
-                if (session.token != null && Url(url).origin in session.trustedOrigins()) {
+                if (session.token != null && url.isTrustedBy(session)) {
                     header(HttpHeaders.Authorization, "Bearer ${session.token}")
                 }
                 configure()
             }
         }
-        response.recordMetadata()
-        if (response.status.value !in 200..299 && response.status.value != 304) throw response.toException(session)
+        response.recordMetadata(session)
         return response
     }
+
+    private fun String.isTrustedBy(session: Session): Boolean = Url(this).origin in session.trustedOrigins()
 
     private fun Session.trustedOrigins(): Set<String> =
         setOf(Url(host.apiUrl).origin, Url(host.graphqlUrl).origin, Url(host.uploadUrl).origin)
@@ -325,18 +354,25 @@ class GitHubClient(
     /** Includes the protocol, so that the token isn't sent unencrypted either. */
     private val Url.origin: String get() = "${protocol.name}://$host:$port"
 
-    private fun HttpResponse.recordMetadata() {
+    private fun HttpResponse.recordMetadata(session: Session) {
         val limit = headers["X-RateLimit-Limit"]?.toIntOrNull()
         val remaining = headers["X-RateLimit-Remaining"]?.toIntOrNull()
         val reset = headers["X-RateLimit-Reset"]?.toLongOrNull()
         if (limit != null && remaining != null && reset != null) {
             _rateLimit.value = RateLimit(limit, remaining, Instant.fromEpochSeconds(reset))
         }
+        // An answer for the account from before a switch says nothing about the current one.
+        if (session != sessions.current()) return
+        if (session != scopesSession) {
+            scopesSession = session
+            _scopes.value = null
+        }
         headers["X-OAuth-Scopes"]?.let { _scopes.value = it.scopeSet() }
     }
 
     private suspend fun HttpResponse.toException(session: Session): GitHubException {
-        val body = runCatching { json.parseToJsonElement(bodyAsText()) as? JsonObject }.getOrNull()
+        val text = text()
+        val body = runCatching { json.parseToJsonElement(text) as? JsonObject }.getOrNull()
         val message = body.describe()
         val retryAfter = headers[HttpHeaders.RetryAfter]?.toLongOrNull()
         return when (status.value) {
@@ -416,15 +452,16 @@ class GitHubClient(
     private fun cacheKey(path: String, parameters: List<Pair<String, Any?>>): String =
         path.trimStart('/') + parameters.filter { it.second != null }.joinToString("&", "?") { "${it.first}=${it.second}" }
 
+    /** Besides `SerializationException`, which is one of them, values such as dates throw an [IllegalArgumentException]. */
     private fun <T> decode(serializer: KSerializer<T>, text: String): T = try {
         json.decodeFromString(serializer, text)
-    } catch (e: SerializationException) {
+    } catch (e: IllegalArgumentException) {
         throw GitHubException.Unexpected("GitHub sent a response the app doesn't understand.", e)
     }
 
     private fun <T> decodeElement(serializer: KSerializer<T>, element: JsonElement): T = try {
         json.decodeFromJsonElement(serializer, element)
-    } catch (e: SerializationException) {
+    } catch (e: IllegalArgumentException) {
         throw GitHubException.Unexpected("GitHub sent a response the app doesn't understand.", e)
     }
 
@@ -436,6 +473,7 @@ class GitHubClient(
         const val ACCEPT_STAR = "application/vnd.github.star+json"
         private const val API_VERSION = "2022-11-28"
         private const val ETAG_SEPARATOR = '\u001F'
+        private val REPEATING_REDIRECTS = setOf(307, 308)
 
         /** How long GitHub asks to wait at least when it doesn't say anything else. */
         private const val SECONDARY_LIMIT_SECONDS = 60L

@@ -11,15 +11,16 @@ import io.github.kuucheen.bettergithub.core.conversation.graphql.LinkPullsMutati
 import io.github.kuucheen.bettergithub.core.conversation.graphql.RemoveAssigneesMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.RemoveFromProjectMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.RemoveLabelsMutation
+import io.github.kuucheen.bettergithub.core.conversation.graphql.RequestReviewsMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.SetIssueMilestoneMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.SetIssueTypeMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.SetProjectStatusMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.SetPullMilestoneMutation
-import io.github.kuucheen.bettergithub.core.conversation.graphql.SetReviewRequestsMutation
 import io.github.kuucheen.bettergithub.core.conversation.graphql.UnlinkPullsMutation
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.GitHubException
+import io.github.kuucheen.bettergithub.core.network.jsonBody
 
 /**
  * Changes labels, assignees and everything else in the sidebar of an issue, pull request or discussion.
@@ -78,11 +79,25 @@ class MetadataActions(private val github: GitHubClient) {
         }
     }
 
-    /** Requests reviews from exactly these people, bots and teams, and withdraws all other open requests. */
-    suspend fun setReviewRequests(pullId: String, reviewers: List<ActorUi>) {
-        fun ids(vararg kinds: ActorKind) = reviewers.filter { it.kind in kinds }.map { it.id }
-        github.mutate(SetReviewRequestsMutation(pullId, ids(ActorKind.User, ActorKind.Mannequin), ids(ActorKind.Bot), ids(ActorKind.Team)))
+    /**
+     * Requests reviews from the people, bots and teams that are only in [to], and withdraws the requests to those that are only
+     * in [from]. Leaves requests alone that are in neither, because there can be some the viewer can't see.
+     */
+    suspend fun changeReviewRequests(pull: SubjectRef, from: List<ActorUi>, to: List<ActorUi>) {
+        val (added, removed) = changes(from.map { it.id }, to.map { it.id })
+        if (added.isNotEmpty()) {
+            fun ids(kind: ActorKind) = to.filter { it.id in added && it.kind == kind }.map { it.id }
+            github.mutate(RequestReviewsMutation(pull.id, ids(ActorKind.User), ids(ActorKind.Bot), ids(ActorKind.Team)))
+        }
+        if (removed.isNotEmpty()) {
+            val (teams, people) = from.filter { it.id in removed }.partition { it.kind == ActorKind.Team }
+            val body = jsonBody("reviewers" to people.map { it.restLogin }, "team_reviewers" to teams.map { it.login.substringAfter('/') })
+            github.delete("/repos/${pull.repo}/pulls/${pull.number}/requested_reviewers", body)
+        }
     }
+
+    /** The REST API marks the names of bots. */
+    private val ActorUi.restLogin: String get() = if (kind == ActorKind.Bot) "${login.removeSuffix("[bot]")}[bot]" else login
 
     /** Makes the pull request close the issue when it is merged. */
     suspend fun link(issueId: String, pullId: String) {

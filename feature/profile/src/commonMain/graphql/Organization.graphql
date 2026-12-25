@@ -43,10 +43,14 @@ query Teams($org: String!, $rootsOnly: Boolean, $query: String, $after: String) 
   }
 }
 
-query ChildTeams($org: String!, $slug: String!) {
+query ChildTeams($org: String!, $slug: String!, $after: String) {
   organization(login: $org) {
     team(slug: $slug) {
-      childTeams(first: 100, orderBy: { field: NAME, direction: ASC }) {
+      childTeams(first: 100, after: $after, orderBy: { field: NAME, direction: ASC }) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
         nodes {
           ...TeamFields
         }

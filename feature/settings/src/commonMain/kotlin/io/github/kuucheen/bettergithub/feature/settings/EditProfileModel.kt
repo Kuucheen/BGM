@@ -76,8 +76,18 @@ internal class EditProfileModel(private val github: GitHubClient) : ScreenModel(
     private val _form = MutableStateFlow(ProfileForm())
     val form: StateFlow<ProfileForm> = _form.asStateFlow()
 
+    /** The profile the form was last compared with. */
+    private var shown: Profile? = null
+
     /** Not taken from the cache, so that nobody edits an outdated profile. */
-    val profile: Loader<Profile> = freshLoader { github.get<Profile>("/user").also { _form.value = it.toForm() } }
+    val profile: Loader<Profile> = freshLoader {
+        github.get<Profile>("/user").also { loaded ->
+            // Refreshing must not throw away what the user has typed.
+            val isEdited = shown != null && _form.value != shown?.toForm()
+            if (!isEdited) _form.value = loaded.toForm()
+            shown = loaded
+        }
+    }
 
     fun edit(form: ProfileForm) {
         _form.value = form
@@ -85,6 +95,7 @@ internal class EditProfileModel(private val github: GitHubClient) : ScreenModel(
 
     fun save(original: Profile) = action {
         val saved = github.patch<Profile>("/user", _form.value.changesFrom(original.toForm()))
+        shown = saved
         profile.update { saved }
         _form.value = saved.toForm()
         showMessage("Profile updated")

@@ -31,8 +31,11 @@ internal class WatchingModel(private val github: GitHubClient) : ScreenModel() {
     }
 
     fun setState(repo: WatchedRepo, state: SubscriptionState) {
+        val key = "watch:${repo.id}"
+        // A second change at the same time would be dropped, but still be shown.
+        if (key in running.value) return
         show(repo.id, state)
-        action("watch:${repo.id}", onError = { show(repo.id, repo.state) }) { github.mutate(SetSubscriptionMutation(repo.id, state)) }
+        action(key, onError = { show(repo.id, repo.state) }) { github.mutate(SetSubscriptionMutation(repo.id, state)) }
     }
 
     private fun show(id: String, state: SubscriptionState) = repos.update { list -> list.map { if (it.id == id) it.copy(state = state) else it } }

@@ -16,8 +16,10 @@ import io.github.kuucheen.bettergithub.feature.copilot.shared.mergeFirstPage
 import io.github.kuucheen.bettergithub.feature.copilot.shared.repositorySearch
 import io.github.kuucheen.bettergithub.feature.copilot.spaces.LinkedResource
 import io.github.kuucheen.bettergithub.feature.copilot.spaces.ResourceResponse
+import io.github.kuucheen.bettergithub.feature.copilot.spaces.Space
 import io.github.kuucheen.bettergithub.feature.copilot.spaces.SpaceDraft
 import io.github.kuucheen.bettergithub.feature.copilot.spaces.parseResource
+import io.github.kuucheen.bettergithub.feature.copilot.spaces.toDraft
 import io.github.kuucheen.bettergithub.feature.copilot.spaces.toResource
 import io.github.kuucheen.bettergithub.feature.copilot.tasks.NewTask
 import io.github.kuucheen.bettergithub.feature.copilot.tasks.TaskResponse
@@ -128,6 +130,21 @@ class CopilotLogicTest {
             SpaceDraft("Docs ").body().toString(),
         )
         assertFalse(SpaceDraft("Docs", instructions = "a".repeat(4001)).canSave)
+    }
+
+    @Test
+    fun savingASpaceKeepsWhatMembersMayDo() {
+        val space = parse<Space>("""{"number":1,"name":"Docs","base_role":"writer","updated_at":"2026-01-01T10:00:00Z"}""")
+        assertTrue(""""base_role":"writer"""" in space.toDraft().copy(name = "New").body().toString())
+    }
+
+    @Test
+    fun deletingACodespaceSaysWhatIsLost() {
+        fun warning(vararg fields: String) = parse<Codespace>(codespaceJson("demo", "Shutdown", *fields)).deletionWarning
+        assertEquals("Changes that were not pushed will be lost.", warning())
+        assertTrue("pushed to the repository" in warning(""""git_status":{"has_unpushed_changes":false,"has_uncommitted_changes":false}"""))
+        assertTrue("unpushed changes" in warning(""""git_status":{"has_unpushed_changes":true,"has_uncommitted_changes":false}"""))
+        assertTrue("never published" in warning(""""repository":null"""))
     }
 
     @Test

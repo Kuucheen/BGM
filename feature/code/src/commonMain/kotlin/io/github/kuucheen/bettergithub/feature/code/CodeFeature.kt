@@ -42,7 +42,7 @@ val codeFeature = Feature(
         viewModel { parameters -> FindFileModel(parameters.get(), parameters.getOrNull(), get(), get()) }
         single { Pusher(get()) }
         viewModel { parameters -> PushModel(parameters.get(), parameters.getOrNull(), get(), get()) }
-        viewModel { parameters -> EditFileModel(parameters.get(), get(), get(), get()) }
+        viewModel { parameters -> EditFileModel(parameters.get(), get(), get(), get(), get()) }
         viewModel { parameters -> BlameModel(parameters.get(), get(), get()) }
         viewModel { parameters -> BranchesModel(parameters.get(), get()) }
         viewModel { parameters ->

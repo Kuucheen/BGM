@@ -6,6 +6,8 @@ import io.github.kuucheen.bettergithub.feature.reposettings.json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -33,6 +35,23 @@ class EnvironmentTest : ModelTest() {
             ),
             fake.changes.single().body,
         )
+    }
+
+    @Test
+    fun whatGitHubDoesNotTellIsNotSent() {
+        assertFalse("can_admins_bypass" in EnvironmentRules("test").toBody())
+    }
+
+    @Test
+    fun askedBeforeAnEnvironmentGetsLessSafe() {
+        val strict = EnvironmentRules("test", 30, preventsSelfReview = true, adminsCanBypass = false, refs = DeployableRefs.Protected)
+        assertNull(strict.weakening(strict.copy(waitMinutes = 60)))
+        assertNotNull(strict.weakening(strict.copy(waitMinutes = 0)))
+        assertNotNull(strict.weakening(strict.copy(preventsSelfReview = false)))
+        assertNotNull(strict.weakening(strict.copy(adminsCanBypass = true)))
+        assertNotNull(strict.weakening(strict.copy(refs = DeployableRefs.All)))
+        assertFalse(strict.wereSavedAs(strict.copy(adminsCanBypass = true)))
+        assertTrue(strict.wereSavedAs(strict.copy(preventsSelfReview = false)))
     }
 
     @Test

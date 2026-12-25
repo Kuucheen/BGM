@@ -34,6 +34,12 @@ private class StyleSheetGrammar(private val dialect: Dialect) : Grammar {
         return index
     }
 
+    private fun Scanner.stringEnd(quote: Char): Int {
+        var index = pos + 1
+        while (index < end && text[index] != quote && text[index] != '\n') index++
+        return index + 1
+    }
+
     /** Tells `color: red;` from `a:hover {`. */
     private fun Scanner.isDeclaration(): Boolean {
         val prefix = if (peek() == '$' || peek() == '@') 1 else 0
@@ -98,7 +104,7 @@ private class StyleSheetGrammar(private val dialect: Dialect) : Grammar {
                 }
                 startsWith("/*") -> takeTo(indexOf("*/") + 2, TokenType.Comment)
                 !isCss && startsWith("//") -> takeTo(lineEnd(), TokenType.Comment)
-                char == '"' || char == '\'' -> takeTo(indexOf(char, pos + 1).coerceAtMost(lineEnd()) + 1, TokenType.String)
+                char == '"' || char == '\'' -> takeTo(stringEnd(char), TokenType.String)
                 startsWith("#{") -> takeTo(indexOf('}') + 1, Variable)
                 char == '#' -> takeTo(nameEnd(pos + 1), if (isCss) TokenType.String else Constant)
                 char == '$' -> takeTo(nameEnd(pos + 1), Variable)

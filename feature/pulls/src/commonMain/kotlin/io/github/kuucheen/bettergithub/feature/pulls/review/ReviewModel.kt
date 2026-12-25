@@ -58,17 +58,25 @@ class ReviewModel(
      * Adds a comment to the pending review, which is started with [startReview] if there is none. Otherwise it is published
      * at once. Throws `GitHubException`, so that the editor can stay open.
      */
-    suspend fun comment(headSha: String, target: CommentTarget, body: String, startReview: Boolean) {
+    suspend fun comment(headSha: String, target: CommentTarget, body: String, startReview: Boolean) = refreshIfItFails {
         val reviewId = reviewFor(headSha, startReview)
         if (reviewId != null) requests.addToReview(reviewId, target, body) else requests.addSingleComment(headSha, target, body)
         reloadThreads(published = reviewId == null)
     }
 
     /** Answers in a thread. See [comment]. */
-    suspend fun reply(headSha: String, thread: ReviewThread, body: String, startReview: Boolean) {
+    suspend fun reply(headSha: String, thread: ReviewThread, body: String, startReview: Boolean) = refreshIfItFails {
         val reviewId = reviewFor(headSha, startReview)
         requests.reply(thread, reviewId, body)
         reloadThreads(published = reviewId == null)
+    }
+
+    /** The reason can be a review that was started or submitted elsewhere. Then the next attempt works. */
+    private suspend fun refreshIfItFails(block: suspend () -> Unit) = try {
+        block()
+    } catch (e: GitHubException) {
+        threads.refresh()
+        throw e
     }
 
     /** GitHub allows one pending review per person, and puts everything written meanwhile into it. */
@@ -97,7 +105,7 @@ class ReviewModel(
     }
 
     /** Throws `GitHubException`, so that the sheet can stay open and keep the text. */
-    suspend fun submit(headSha: String, event: PullRequestReviewEvent, body: String) {
+    suspend fun submit(headSha: String, event: PullRequestReviewEvent, body: String) = refreshIfItFails {
         val current = threads.state.value.valueOrNull ?: throw GitHubException.Unexpected("The reviews haven't been loaded yet.")
         requests.submit(current.pullId, current.pendingReviewId, headSha, event, body.trim().ifEmpty { null })
         reloadThreads(published = true)

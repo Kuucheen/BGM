@@ -40,6 +40,22 @@ class IssueTimelineTest {
     }
 
     @Test
+    fun addsNewEventsAfterOthersWereDeleted() {
+        // GitHub counts one event less than before, so the new one seems to be in the list already.
+        val new = TimelinePart(listOf(event(25)), start = 24, end = 25, endCursor = "after-25")
+        val timeline = IssueTimeline.of(part(0..4), part(20..24)).withNew(new, after = "after-24")
+        assertEquals((0..4).toList() + (20..25), timeline.ids())
+        assertEquals("after-25", timeline.endCursor)
+    }
+
+    @Test
+    fun showsNothingTwiceWhenPartsOverlap() {
+        val shifted = TimelinePart((3..6).map(::event), start = 10, end = 14, endCursor = "after-6")
+        val keys = IssueTimeline.of(part(0..4), shifted).lines().map { it.key }
+        assertEquals(keys.distinct(), keys)
+    }
+
+    @Test
     fun aLinkedCommentLeavesGapsOnBothSides() {
         val timeline = IssueTimeline.of(part(0..4), part(30..34)) + part(15..19)
         assertEquals(listOf(10, 10), timeline.lines().filterIsInstance<TimelineLine.Gap>().map { it.hidden })

@@ -1,5 +1,7 @@
 package io.github.kuucheen.bettergithub.feature.repo.overview
 
+import androidx.lifecycle.viewModelScope
+import io.github.kuucheen.bettergithub.core.common.encodePath
 import io.github.kuucheen.bettergithub.core.data.FileActions
 import io.github.kuucheen.bettergithub.core.data.RecentStore
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
@@ -20,6 +22,7 @@ import io.github.kuucheen.bettergithub.feature.repo.mapValue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 /** A branch or tag. */
@@ -69,6 +72,19 @@ class RepoModel(
     private val folders = mutableMapOf<RepoRef?, Loader<RootFolderQuery.OnCommit>>()
     private val documents = mutableMapOf<Pair<RepoDocument, RepoRef?>, Loader<RenderedDocument?>>()
     private val forks = mutableMapOf<String, Loader<ForkStatus?>>()
+
+    /**
+     * Files may have been changed on another screen, so this is called whenever the start page is shown again.
+     * The documents follow when there is a new commit.
+     */
+    fun checkForCommits() {
+        val folder = folders[ref.value] ?: return
+        val before = folder.state.value.valueOrNull ?: return
+        viewModelScope.launch {
+            folder.reload()
+            if (folder.state.value.valueOrNull?.oid != before.oid) documents.forEach { (key, document) -> if (key.first.followsRef) document.refresh() }
+        }
+    }
 
     fun show(ref: RepoRef?) {
         _ref.value = ref
@@ -171,7 +187,11 @@ class RepoModel(
     /** Throws away the commits upstream doesn't have by moving [branch] to upstream's last commit. */
     fun discardCommits(branch: String, status: ForkStatus) {
         action(SYNC) {
-            github.patch<Unit>("/repos/$repo/git/refs/heads/$branch", jsonBody("sha" to status.upstreamOid, "force" to true))
+            if (compare(branch, status.upstream, status.upstreamBranch)?.ahead != status.ahead) {
+                forks[branch]?.refresh()
+                throw GitHubException.Conflict("$branch got other commits in the meantime. Look at them before you discard them.")
+            }
+            github.patch<Unit>("/repos/$repo/git/refs/heads/${branch.encodePath()}", jsonBody("sha" to status.upstreamOid, "force" to true))
             showMessage("Branch now matches ${status.upstream}:${status.upstreamBranch}")
             reloadBranch(branch)
         }
@@ -185,7 +205,7 @@ class RepoModel(
 
     fun downloadZip(branch: String) {
         val name = "${repo.name}-${branch.replace('/', '-')}.zip"
-        files.download("${github.host.apiUrl}/repos/$repo/zipball/$branch", name)
+        files.download("${github.host.apiUrl}/repos/$repo/zipball/${branch.encodePath()}", name)
         showMessage("Downloading $name")
     }
 

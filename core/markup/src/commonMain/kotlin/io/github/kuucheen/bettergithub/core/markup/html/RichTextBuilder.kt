@@ -6,6 +6,9 @@ internal class RichTextBuilder(private val preserveSpace: Boolean = false) {
     private val spans = mutableListOf<Span>()
     private val objects = mutableListOf<InlineObject>()
 
+    /** Where the current line starts. */
+    private var lineStart = 0
+
     fun append(value: String, preserveSpace: Boolean = this.preserveSpace) {
         if (preserveSpace) appendPreserving(value) else appendCollapsing(value)
     }
@@ -17,7 +20,7 @@ internal class RichTextBuilder(private val preserveSpace: Boolean = false) {
 
     fun lineBreak() {
         if (!preserveSpace) dropTrailingSpaces()
-        text.append('\n')
+        startLine()
     }
 
     fun styled(style: InlineStyle, content: () -> Unit) {
@@ -37,7 +40,9 @@ internal class RichTextBuilder(private val preserveSpace: Boolean = false) {
 
     private fun appendCollapsing(value: String) {
         value.forEach { char ->
-            if (!char.isCollapsible()) {
+            if (char == OBJECT_CHAR) {
+                return@forEach
+            } else if (!char.isCollapsible()) {
                 text.append(char)
             } else if (text.isNotEmpty() && !text.last().isCollapsible()) {
                 text.append(' ')
@@ -48,11 +53,19 @@ internal class RichTextBuilder(private val preserveSpace: Boolean = false) {
     private fun appendPreserving(value: String) {
         value.forEach { char ->
             when (char) {
-                '\t' -> repeat(TAB_SIZE - (text.length - text.lastIndexOf('\n') - 1) % TAB_SIZE) { text.append(' ') }
-                '\r' -> Unit
+                '\t' -> repeat(TAB_SIZE - (text.length - lineStart) % TAB_SIZE) { text.append(' ') }
+                '\n' -> startLine()
+                // The other one stands for images, of which there would be too few.
+                '\r', OBJECT_CHAR -> Unit
                 else -> text.append(char)
             }
+            if (text.length - lineStart >= LONGEST_LINE) startLine()
         }
+    }
+
+    private fun startLine() {
+        text.append('\n')
+        lineStart = text.length
     }
 
     private fun dropTrailingSpaces() {
@@ -72,6 +85,9 @@ internal class RichTextBuilder(private val preserveSpace: Boolean = false) {
 
     private companion object {
         const val TAB_SIZE = 4
+
+        /** Code isn't wrapped, and lines that are much longer can't be laid out. */
+        const val LONGEST_LINE = 2_000
     }
 }
 

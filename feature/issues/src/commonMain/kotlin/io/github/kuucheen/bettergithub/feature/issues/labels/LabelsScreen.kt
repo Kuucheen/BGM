@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +49,8 @@ fun LabelsScreen(repo: RepoId, model: LabelsModel = koinViewModel { parametersOf
     val header = rememberRepoHeader(repo)
     val state by model.labels.state.collectAsStateWithLifecycle()
     val openCounts by model.openCounts.collectAsStateWithLifecycle()
-    var creating by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<RepoLabel?>(null) }
+    var creating by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<RepoLabel?>(null) }
     ShowMessages(model)
     Column {
@@ -68,7 +69,7 @@ fun LabelsScreen(repo: RepoId, model: LabelsModel = koinViewModel { parametersOf
                 label = label,
                 openCount = openCounts[label.id] ?: 0,
                 onClick = { navigator.navigate(Route.Issues(repo, "${IssueQuery.Default.with(IssueFilter.Label, listOf(label.name))}")) },
-                onEdit = { editing = label }.takeIf { header?.canTriage == true },
+                onEdit = { editing = label.id }.takeIf { header?.canTriage == true },
                 onDelete = { deleting = label }.takeIf { header?.canTriage == true },
             )
         }
@@ -78,7 +79,7 @@ fun LabelsScreen(repo: RepoId, model: LabelsModel = koinViewModel { parametersOf
             null, model, onSave = { input -> model.create(header.id, input) { creating = false } }, onDismiss = { creating = false },
         )
     }
-    editing?.let { label ->
+    state.items.firstOrNull { it.id == editing }?.let { label ->
         LabelEditor(label, model, onSave = { input -> model.edit(label, input) { editing = null } }, onDismiss = { editing = null })
     }
     deleting?.let { label ->

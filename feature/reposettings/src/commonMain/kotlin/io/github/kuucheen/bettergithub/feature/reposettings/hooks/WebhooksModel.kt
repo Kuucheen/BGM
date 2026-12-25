@@ -6,12 +6,13 @@ import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.core.ui.Pager
 import io.github.kuucheen.bettergithub.feature.reposettings.Form
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsModel
+import io.github.kuucheen.bettergithub.feature.reposettings.allPages
 import kotlinx.coroutines.delay
 
 class WebhooksModel(repo: RepoId, private val github: GitHubClient) : SettingsModel() {
     private val path = "/repos/$repo/hooks"
 
-    val hooks: Loader<List<Webhook>> = freshLoader { github.getPage<Webhook>(path, null, perPage = 100).items }
+    val hooks: Loader<List<Webhook>> = freshLoader { allPages { github.getPage<Webhook>(path, it, perPage = 100) } }
 
     fun delete(hook: Webhook) {
         val before = hooks.state.value.valueOrNull ?: return
@@ -41,13 +42,25 @@ class WebhookModel(repo: RepoId, private val id: Long?, private val github: GitH
         action(SAVE) {
             if (id == null) {
                 github.post<Unit>(path, form.draft.toCreateBody())
+                close()
+            } else if (change(id, form) || !form.draft.isSigned) {
+                close()
             } else {
-                val config = form.draft.configSince(form.original)
-                if (config.isNotEmpty()) github.patch<Unit>("$path/$id/config", config)
-                form.draft.hookSince(form.original)?.let { github.patch<Unit>("$path/$id", it) }
+                showMessage("GitHub removed the secret of this webhook. Please enter it again.")
+                this.form.refresh()
             }
-            close()
         }
+    }
+
+    /**
+     * Sends what changed. Returns whether the webhook has a secret afterwards: GitHub's documentation doesn't promise that one
+     * that isn't mentioned is kept, and without it the receiver can't tell real deliveries from forged ones.
+     */
+    private suspend fun change(id: Long, form: Form<WebhookDraft>): Boolean {
+        val config = form.draft.configSince(form.original).takeIf { it.isNotEmpty() }?.let { github.patch<HookConfig>("$path/$id/config", it) }
+        val hook = form.draft.hookSince(form.original)?.let { github.patch<Webhook>("$path/$id", it) }
+        val saved = hook?.config ?: config
+        return saved == null || saved.secret != null
     }
 
     fun delete() {

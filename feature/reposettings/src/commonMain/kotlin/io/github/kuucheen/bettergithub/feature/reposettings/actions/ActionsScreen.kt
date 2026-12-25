@@ -27,6 +27,8 @@ import io.github.kuucheen.bettergithub.feature.reposettings.CardsPlaceholder
 import io.github.kuucheen.bettergithub.feature.reposettings.Choice
 import io.github.kuucheen.bettergithub.feature.reposettings.MutedText
 import io.github.kuucheen.bettergithub.feature.reposettings.PromptDialog
+import io.github.kuucheen.bettergithub.feature.reposettings.RiskyChange
+import io.github.kuucheen.bettergithub.feature.reposettings.RiskyChangeDialog
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsCard
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsColumn
 import io.github.kuucheen.bettergithub.feature.reposettings.SettingsPage
@@ -88,45 +90,61 @@ private fun accessLevels(owner: String) = listOf(
     ),
 )
 
+/** Makes a change, after asking if it makes something less safe. */
+private typealias Ask = (weakening: String?, change: () -> Unit) -> Unit
+
 @Composable
 fun ActionsScreen(repo: RepoId, model: ActionsModel = koinViewModel { parametersOf(repo) }) {
     val navigator = LocalNavigator.current
     val isInOrganization = rememberIsInOrganization(repo)
     var disabling by rememberSaveable { mutableStateOf(false) }
+    var risky by remember { mutableStateOf<RiskyChange?>(null) }
+    val ask: Ask = { weakening, change ->
+        if (weakening == null) change() else risky = RiskyChange("Are you sure?", weakening, "Change", change)
+    }
+    RiskyChangeDialog(risky) { risky = null }
     SettingsPage("Actions", repo, "actions", model) {
         LoadContent(model.settings, placeholder = { CardsPlaceholder() }) { settings ->
             val permissions = settings.permissions
             SettingsColumn {
                 SettingsCard("Actions permissions") {
                     choices(policies(repo.owner), if (permissions.enabled) permissions.allowedActions ?: "all" else DISABLED) { policy ->
-                        if (policy == DISABLED) disabling = true else model.setPermissions(
-                            permissions.copy(enabled = true, allowedActions = policy),
-                        )
+                        if (policy == DISABLED) {
+                            disabling = permissions.enabled
+                        } else {
+                            val new = permissions.copy(enabled = true, allowedActions = policy)
+                            ask(permissions.weakening(new)) { model.setPermissions(new) }
+                        }
                     }
-                    if (permissions.enabled) {
+                    if (permissions.enabled && permissions.shaPinningRequired != null) {
                         row {
                             SwitchRow(
                                 "Require actions to be pinned to a full-length commit SHA", permissions.shaPinningRequired,
-                                { model.setPermissions(permissions.copy(shaPinningRequired = it)) },
+                                {
+                                    val new = permissions.copy(shaPinningRequired = it)
+                                    ask(permissions.weakening(new)) { model.setPermissions(new) }
+                                },
                             )
                         }
                     }
                 }
-                settings.selected?.let { SelectedCard(it, model) }
+                settings.selected?.let { SelectedCard(it, model, ask) }
                 settings.retention?.let { RetentionCard(it, model) }
                 settings.forkApproval?.let { approval ->
                     SettingsCard("Approval for running fork pull request workflows from contributors") {
-                        choices(approvalPolicies, approval.approvalPolicy) { model.setForkApproval(approval, it) }
+                        choices(approvalPolicies, approval.approvalPolicy) { policy ->
+                            ask(approval.weakening(policy)) { model.setForkApproval(approval, policy) }
+                        }
                     }
                 }
-                settings.privateForks?.let { PrivateForksCard(it, model) }
-                settings.workflows?.let { WorkflowsCard(it, model) }
+                settings.privateForks?.let { forks -> PrivateForksCard(forks) { new -> ask(forks.weakening(new)) { model.setPrivateForks(forks, new) } } }
+                settings.workflows?.let { old -> WorkflowsCard(old) { new -> ask(old.weakening(new)) { model.setWorkflows(old, new) } } }
                 settings.access?.let { access ->
                     SettingsCard("Access", "Control how this repository is used by GitHub Actions workflows in other repositories.") {
                         val levels = accessLevels(
                             repo.owner,
                         ).filter { it.value == "none" || (it.value == "organization") == isInOrganization }
-                        choices(levels, access.accessLevel) { model.setAccess(access, it) }
+                        choices(levels, access.accessLevel) { level -> ask(access.weakening(level)) { model.setAccess(access, level) } }
                     }
                 }
                 SettingsCard {
@@ -143,25 +161,26 @@ fun ActionsScreen(repo: RepoId, model: ActionsModel = koinViewModel { parameters
         ConfirmDialog(
             "Disable actions",
             "The Actions tab will be hidden and no workflow of this repository will run any more, including scheduled ones.",
-            "Disable actions", { model.setPermissions(ActionsPermissions(enabled = false)) }, { disabling = false }, danger = true,
+            "Disable actions", model::disable, { disabling = false }, danger = true,
         )
     }
 }
 
 @Composable
-private fun SelectedCard(selected: SelectedActions, model: ActionsModel) {
+private fun SelectedCard(selected: SelectedActions, model: ActionsModel, ask: Ask) {
+    val change = { new: SelectedActions -> ask(selected.weakening(new)) { model.setSelected(selected, new) } }
     var adding by rememberSaveable { mutableStateOf(false) }
     SettingsCard("Allowed actions and reusable workflows") {
         row {
             CardCheckbox(
                 "Allow actions created by GitHub", selected.githubOwnedAllowed,
-                { model.setSelected(selected, selected.copy(githubOwnedAllowed = it)) },
+                { change(selected.copy(githubOwnedAllowed = it)) },
             )
         }
         row {
             CardCheckbox(
                 "Allow actions by Marketplace verified creators", selected.verifiedAllowed,
-                { model.setSelected(selected, selected.copy(verifiedAllowed = it)) },
+                { change(selected.copy(verifiedAllowed = it)) },
             )
         }
         selected.patternsAllowed.forEach { pattern ->
@@ -171,7 +190,7 @@ private fun SelectedCard(selected: SelectedActions, model: ActionsModel) {
                     trailing = {
                         IconButton(
                             Octicons.X16, "Remove $pattern",
-                            { model.setSelected(selected, selected.copy(patternsAllowed = selected.patternsAllowed - pattern)) },
+                            { change(selected.copy(patternsAllowed = selected.patternsAllowed - pattern)) },
                         )
                     },
                 )
@@ -182,7 +201,7 @@ private fun SelectedCard(selected: SelectedActions, model: ActionsModel) {
     if (adding) {
         PromptDialog(
             "Allow a specified action", "Action or reusable workflow", "Add",
-            { model.setSelected(selected, selected.copy(patternsAllowed = (selected.patternsAllowed + it).distinct())) },
+            { change(selected.copy(patternsAllowed = (selected.patternsAllowed + it).distinct())) },
             { adding = false },
             hint = "Wildcards, tags, and SHAs are allowed. Start with ! to block a pattern.", placeholder = "octo-org/octo-repo@v2",
         )
@@ -211,12 +230,12 @@ private fun RetentionCard(retention: Retention, model: ActionsModel) {
 }
 
 @Composable
-private fun PrivateForksCard(forks: PrivateForks, model: ActionsModel) {
+private fun PrivateForksCard(forks: PrivateForks, onChange: (PrivateForks) -> Unit) {
     SettingsCard("Fork pull request workflows") {
         row {
             SwitchRow(
                 "Run workflows from fork pull requests", forks.runWorkflowsFromForkPullRequests,
-                { model.setPrivateForks(forks, forks.copy(runWorkflowsFromForkPullRequests = it)) },
+                { onChange(forks.copy(runWorkflowsFromForkPullRequests = it)) },
                 description = "Users with read permissions can then run workflows on self-hosted runners and with a read-only token.",
             )
         }
@@ -224,19 +243,19 @@ private fun PrivateForksCard(forks: PrivateForks, model: ActionsModel) {
             row {
                 CardCheckbox(
                     "Send write tokens to workflows from fork pull requests", forks.sendWriteTokensToWorkflows,
-                    { model.setPrivateForks(forks, forks.copy(sendWriteTokensToWorkflows = it)) },
+                    { onChange(forks.copy(sendWriteTokensToWorkflows = it)) },
                 )
             }
             row {
                 CardCheckbox(
                     "Send secrets and variables to workflows from fork pull requests", forks.sendSecretsAndVariables,
-                    { model.setPrivateForks(forks, forks.copy(sendSecretsAndVariables = it)) },
+                    { onChange(forks.copy(sendSecretsAndVariables = it)) },
                 )
             }
             row {
                 CardCheckbox(
                     "Require approval for fork pull request workflows", forks.requireApprovalForForkPrWorkflows,
-                    { model.setPrivateForks(forks, forks.copy(requireApprovalForForkPrWorkflows = it)) },
+                    { onChange(forks.copy(requireApprovalForForkPrWorkflows = it)) },
                 )
             }
         }
@@ -244,15 +263,15 @@ private fun PrivateForksCard(forks: PrivateForks, model: ActionsModel) {
 }
 
 @Composable
-private fun WorkflowsCard(workflows: WorkflowPermissions, model: ActionsModel) {
+private fun WorkflowsCard(workflows: WorkflowPermissions, onChange: (WorkflowPermissions) -> Unit) {
     SettingsCard("Workflow permissions", "The default permissions granted to the GITHUB_TOKEN when running workflows in this repository.") {
         choices(tokenPermissions, workflows.defaultWorkflowPermissions) {
-            model.setWorkflows(workflows, workflows.copy(defaultWorkflowPermissions = it))
+            onChange(workflows.copy(defaultWorkflowPermissions = it))
         }
         row {
             SwitchRow(
                 "Allow GitHub Actions to create and approve pull requests", workflows.canApprovePullRequestReviews,
-                { model.setWorkflows(workflows, workflows.copy(canApprovePullRequestReviews = it)) },
+                { onChange(workflows.copy(canApprovePullRequestReviews = it)) },
             )
         }
     }

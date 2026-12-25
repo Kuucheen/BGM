@@ -32,6 +32,7 @@ fun BranchPicker(repo: RepoId, selected: String?, onSelect: (String) -> Unit, on
         try {
             branches = github.query(HeadBranchesQuery(repo.owner, repo.name, search.trim().ifEmpty { null }))
                 .repository?.refs?.nodes.orEmpty().mapNotNull { it?.name }
+            error = null
         } catch (e: GitHubException) {
             error = e.message
             branches = emptyList()

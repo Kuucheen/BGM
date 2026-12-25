@@ -25,9 +25,10 @@ internal class TableParser(private val content: (Element) -> List<Block>) {
         fun skipCovered() {
             while (covered.getOrElse(column) { 0 } > 0) covered[column] = covered[column++] - 1
         }
-        val cells = row.children().filter { it.normalName() == "td" || it.normalName() == "th" }.map { cell ->
+        val cells = row.children().filter { it.normalName() == "td" || it.normalName() == "th" }.mapNotNull { cell ->
             skipCovered()
-            val columnSpan = cell.span("colspan")
+            if (column >= MAX_COLUMNS) return@mapNotNull null
+            val columnSpan = cell.span("colspan").coerceAtMost(MAX_COLUMNS - column)
             val rowSpan = cell.span("rowspan")
             val isHeader = cell.normalName() == "th"
             val parsed = TableCell(column, columnSpan, rowSpan, isHeader, alignOf(cell, row, isHeader), content(cell))
@@ -53,5 +54,8 @@ internal class TableParser(private val content: (Element) -> List<Block>) {
 
     private companion object {
         const val MAX_SPAN = 1000
+
+        /** Wider tables can't be laid out. */
+        const val MAX_COLUMNS = 150
     }
 }

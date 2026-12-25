@@ -231,7 +231,7 @@ private class PropertiesGrammar(private val comments: String, private val separa
                 peek() in comments -> takeTo(lineEnd, TokenType.Comment)
                 peek() == '[' -> {
                     pos++
-                    takeTo(indexOf(']').coerceAtMost(lineEnd), Entity)
+                    takeTo(indexOf(']', limit = lineEnd), Entity)
                 }
                 else -> readPair(lineEnd)
             }

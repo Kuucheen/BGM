@@ -25,15 +25,25 @@ val Yaml?.texts: List<String> get() = if (this is Yaml.Sequence) items.mapNotNul
  */
 fun parseYaml(text: String): Yaml = YamlParser(text).parse()
 
+private const val MAX_DEPTH = 100
+
 private class YamlParser(text: String) {
     private val lines = text.removePrefix("\uFEFF").lines().toMutableList()
     private val anchors = mutableMapOf<String, Yaml>()
+    private var depth = 0
     private var position = 0
 
     fun parse(): Yaml = block(0)
 
     /** Reads what comes next, if it is indented by at least [minIndent]. */
     private fun block(minIndent: Int): Yaml {
+        // Nobody nests this deep, except to crash programs that read it.
+        if (depth >= MAX_DEPTH) return EMPTY
+        depth++
+        return content(minIndent).also { depth-- }
+    }
+
+    private fun content(minIndent: Int): Yaml {
         val line = nextLine() ?: return EMPTY
         val indent = line.indent()
         if (indent < minIndent) return EMPTY
@@ -84,10 +94,12 @@ private class YamlParser(text: String) {
     private fun value(first: String, indent: Int, isMappingValue: Boolean = false): Yaml = when {
         first.startsWith('&') -> {
             val name = first.drop(1).substringBefore(' ')
-            value(first.drop(1 + name.length).trim(), indent, isMappingValue).also { anchors[name] = it }
+            val named = first.drop(1 + name.length).trim()
+            // Nothing can have two names.
+            if (named.startsWith('&')) EMPTY else value(named, indent, isMappingValue).also { anchors[name] = it }
         }
         first.startsWith('*') -> anchors[withoutComment(first).drop(1).trim()] ?: EMPTY
-        first.startsWith('!') -> value(first.substringAfter(' ', "").trim(), indent, isMappingValue)
+        first.startsWith('!') -> value(first.withoutTags(), indent, isMappingValue)
         withoutComment(first).isEmpty() -> nested(indent, isMappingValue)
         first.startsWith('|') || first.startsWith('>') -> blockText(first, indent)
         first.startsWith('[') || first.startsWith('{') -> FlowReader(continued(first, indent) { isBalanced(it) }).read()
@@ -176,14 +188,17 @@ private class YamlParser(text: String) {
 /** Reads lists and mappings in brackets from a single line. */
 private class FlowReader(private val text: String) {
     private var index = 0
+    private var depth = 0
 
     fun read(): Yaml {
         skipSpace()
+        if (depth >= MAX_DEPTH) return YamlParser.EMPTY
+        depth++
         return when (text.getOrNull(index)) {
             '[' -> Yaml.Sequence(items(']') { read() })
             '{' -> Yaml.Mapping(items('}') { entry() }.toMap())
             else -> Yaml.Scalar(scalar())
-        }
+        }.also { depth-- }
     }
 
     private fun <T> items(closing: Char, readItem: () -> T): List<T> {
@@ -232,6 +247,13 @@ private class FlowReader(private val text: String) {
 }
 
 private fun String.indent(): Int = indexOfFirst { it != ' ' }.let { if (it < 0) length else it }
+
+/** Removes types such as `!!str`, which don't matter here. */
+private fun String.withoutTags(): String {
+    var rest = this
+    while (rest.startsWith('!')) rest = rest.substringAfter(' ', "").trim()
+    return rest
+}
 
 private fun String.isListItem(): Boolean = this == "-" || startsWith("- ")
 

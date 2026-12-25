@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,11 +60,16 @@ fun PushSheet(
 ) {
     val state by model.target.state.collectAsStateWithLifecycle()
     val canWrite = state.valueOrNull?.canWrite != false
-    BottomSheet(onDismiss, if (canWrite) "Commit changes" else "Propose changes") {
+    SideEffect { model.onPushed = onPushed }
+    val close = {
+        model.forgetError()
+        onDismiss()
+    }
+    BottomSheet(close, if (canWrite) "Commit changes" else "Propose changes") {
         when (val current = state) {
             LoadState.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { Spinner() }
             is LoadState.Failed -> ErrorState(current.error, model.target::refresh)
-            is LoadState.Loaded -> PushForm(repo, current.value, base, edits, model, onPushed)
+            is LoadState.Loaded -> PushForm(repo, current.value, base, edits, model)
         }
     }
 }
@@ -75,7 +81,6 @@ private fun PushForm(
     base: String?,
     edits: List<FileEdit>,
     model: PushModel,
-    onPushed: (PushResult) -> Unit,
 ) {
     val suggestion = remember(edits) { suggestMessage(edits) }
     val suggestedBranch by model.suggestedBranch.state.collectAsStateWithLifecycle()
@@ -124,7 +129,7 @@ private fun PushForm(
             if (target.canWrite && !onNewBranch) "Commit changes" else "Propose changes",
             {
                 val message = CommitMessage(headline.trim().ifEmpty { suggestion }, description.trim())
-                model.push(edits, message, newBranch.takeIf { onNewBranch }, base, onPushed)
+                model.push(edits, message, newBranch.takeIf { onNewBranch }, base)
             },
             Modifier.fillMaxWidth(),
             ButtonVariant.Primary,

@@ -6,8 +6,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import io.github.kuucheen.bettergithub.core.markup.html.LinkResolver
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
+import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 
 /**
  * Reads [html] in the background, for showing it with [gitHubHtml]. Returns null until that is done, which short texts and
@@ -15,7 +17,8 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun rememberHtmlDocument(html: String, repo: RepoId? = null, ref: String? = null, path: String = ""): HtmlDocument? {
-    val key = remember(html, repo, ref, path) { DocumentKey(html, repo, ref, path) }
+    val web = koinInject<GitHubClient>().host.webUrl
+    val key = remember(html, repo, ref, path, web) { DocumentKey(html, repo, ref, path, web) }
     val available = remember(key) { HtmlDocuments[key] ?: if (html.length <= SHORT_LENGTH) HtmlDocuments.add(key, key.parse()) else null }
     if (available != null) return available
     val parsed by produceState<HtmlDocument?>(null, key) {
@@ -26,8 +29,8 @@ fun rememberHtmlDocument(html: String, repo: RepoId? = null, ref: String? = null
     return parsed
 }
 
-private data class DocumentKey(val html: String, val repo: RepoId?, val ref: String?, val path: String) {
-    fun parse() = HtmlDocument.parse(html, LinkResolver(repo, ref, path))
+private data class DocumentKey(val html: String, val repo: RepoId?, val ref: String?, val path: String, val web: String) {
+    fun parse() = HtmlDocument.parse(html, LinkResolver(repo, ref, path, web))
 }
 
 /** Recently shown documents, so that comments have their size at once when they are scrolled back into view. */

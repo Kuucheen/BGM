@@ -1,6 +1,7 @@
 package io.github.kuucheen.bettergithub.feature.releases.releases
 
 import androidx.lifecycle.viewModelScope
+import io.github.kuucheen.bettergithub.core.common.encodePath
 import io.github.kuucheen.bettergithub.core.data.FileActions
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
@@ -11,6 +12,7 @@ import io.github.kuucheen.bettergithub.core.ui.Reaction
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.feature.releases.RefKind
 import io.github.kuucheen.bettergithub.feature.releases.RefSearch
+import io.github.kuucheen.bettergithub.feature.releases.ReleaseChanges
 import io.github.kuucheen.bettergithub.feature.releases.graphql.CommitsSinceReleaseQuery
 import io.github.kuucheen.bettergithub.feature.releases.graphql.LatestReleaseQuery
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 
 /** Commits that [branch] got after a release. */
 data class CommitsSince(val branch: String, val count: Int)
@@ -28,6 +32,7 @@ class ReleaseModel(
     private val tag: String?,
     private val github: GitHubClient,
     private val files: FileActions,
+    private val changes: ReleaseChanges,
 ) : ScreenModel() {
     /** Loads null when the tag exists without a release. */
     val release: Loader<ReleaseInfo?> = freshLoader {
@@ -50,12 +55,17 @@ class ReleaseModel(
     private val _deleted = MutableStateFlow(false)
     val deleted: StateFlow<Boolean> = _deleted.asStateFlow()
 
+    init {
+        changes.of("$repo").onEach { if (!deleted.value) refresh() }.launchIn(viewModelScope)
+    }
+
     private suspend fun latest(): ReleaseInfo {
         val latest = github.query(LatestReleaseQuery(repo.owner, repo.name)).repository?.latestRelease
         return latest?.releaseFields?.toInfo() ?: throw GitHubException.NotFound("This repository has no releases yet.")
     }
 
-    private suspend fun loadedRelease(): ReleaseInfo? = release.state.filterIsInstance<LoadState.Loaded<ReleaseInfo?>>().first().value
+    private suspend fun loadedRelease(): ReleaseInfo? = 
+        release.state.filterIsInstance<LoadState.Loaded<ReleaseInfo?>>().first { !it.refreshing }.value
 
     fun refresh() {
         release.refresh()
@@ -73,6 +83,7 @@ class ReleaseModel(
         action(DELETE) {
             github.delete("/repos/$repo/releases/${release.databaseId}")
             _deleted.value = true
+            changes.notify("$repo")
         }
     }
 
@@ -100,7 +111,7 @@ enum class SourceArchive(val title: String, private val endpoint: String, privat
     Tar("Source code (tar.gz)", "tarball", "tar.gz"),
     ;
 
-    fun address(apiUrl: String, repo: RepoId, tag: String) = "$apiUrl/repos/$repo/$endpoint/refs/tags/$tag"
+    fun address(apiUrl: String, repo: RepoId, tag: String) = "$apiUrl/repos/$repo/$endpoint/refs/tags/${tag.encodePath()}"
 
     fun fileName(repo: RepoId, tag: String) = "${repo.name}-${tag.replace('/', '-').replace(Regex("^v(?=\\d)"), "")}.$extension"
 }

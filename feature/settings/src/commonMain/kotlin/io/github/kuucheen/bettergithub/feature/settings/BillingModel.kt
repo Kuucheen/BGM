@@ -8,6 +8,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minusMonth
@@ -31,21 +32,21 @@ internal class BillingModel(private val github: GitHubClient) : ScreenModel() {
     private val _month = MutableStateFlow(currentMonth)
     val month: StateFlow<YearMonth> = _month.asStateFlow()
 
-    /** Null if GitHub doesn't tell this account or token about its usage. */
-    val usage: Loader<List<ProductUsage>?> = freshLoader { load(_month.value) }
+    private val usage = mutableMapOf<YearMonth, Loader<List<ProductUsage>?>>()
+
+    /**
+     * What was used in [month], or null if GitHub doesn't tell this account or token about it. Every month has a loader of
+     * its own, so that the numbers of one are never shown under the name of another.
+     */
+    fun usageOf(month: YearMonth): Loader<List<ProductUsage>?> = usage.getOrPut(month) { freshLoader { load(month) } }
 
     fun canGoBack(month: YearMonth): Boolean = month > firstMonth
 
     fun canGoForward(month: YearMonth): Boolean = month < currentMonth
 
-    fun showPrevious() = show(_month.value.minusMonth())
+    fun showPrevious() = _month.update { if (canGoBack(it)) it.minusMonth() else it }
 
-    fun showNext() = show(_month.value.plusMonth())
-
-    private fun show(month: YearMonth) {
-        _month.value = month
-        usage.refresh()
-    }
+    fun showNext() = _month.update { if (canGoForward(it)) it.plusMonth() else it }
 
     private suspend fun load(month: YearMonth): List<ProductUsage>? {
         val login = github.get<UserLogin>("/user").login

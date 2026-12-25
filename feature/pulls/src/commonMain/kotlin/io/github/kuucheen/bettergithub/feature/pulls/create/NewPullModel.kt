@@ -1,5 +1,6 @@
 package io.github.kuucheen.bettergithub.feature.pulls.create
 
+import androidx.lifecycle.viewModelScope
 import io.github.kuucheen.bettergithub.core.conversation.SubjectRef
 import io.github.kuucheen.bettergithub.core.data.DraftStore
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
@@ -9,6 +10,7 @@ import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.feature.pulls.list.choose
+import kotlinx.coroutines.isActive
 
 /** Chooses two branches, compares them and opens a pull request between them. */
 class NewPullModel(private val route: Route.NewPull, github: GitHubClient, drafts: DraftStore) : ScreenModel() {
@@ -72,7 +74,7 @@ class NewPullModel(private val route: Route.NewPull, github: GitHubClient, draft
         } catch (e: GitHubException) {
             showMessage("The pull request was created, but not all of its details were saved. ${e.message}")
         }
-        onCreated(pull)
+        if (viewModelScope.isActive) onCreated(pull)
     }
 
     companion object {

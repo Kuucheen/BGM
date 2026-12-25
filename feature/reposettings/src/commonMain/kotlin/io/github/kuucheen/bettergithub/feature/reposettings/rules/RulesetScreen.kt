@@ -106,7 +106,7 @@ private fun RulesetFields(ruleset: Ruleset, repo: RepoId, model: RulesetModel) {
             )
         }
     }
-    ruleset.bypassActors?.let { BypassCard(it, repo, model) }
+    ruleset.bypassActors?.let { BypassCard(it, ruleset.kind, repo, model) }
     if (ruleset.kind == RulesetTarget.Branch || ruleset.kind == RulesetTarget.Tag) TargetCard(ruleset, model)
     SettingsCard("Rules", "Which rules should be applied?") {
         RuleType.entries.filter { ruleset.kind in it.targets }.forEach { ruleRows(it, ruleset, repo, model::edit) }
@@ -120,7 +120,7 @@ private fun RulesetFields(ruleset: Ruleset, repo: RepoId, model: RulesetModel) {
 }
 
 @Composable
-private fun BypassCard(actors: List<BypassActor>, repo: RepoId, model: RulesetModel) {
+private fun BypassCard(actors: List<BypassActor>, target: RulesetTarget, repo: RepoId, model: RulesetModel) {
     val names by model.names.state.collectAsStateWithLifecycle()
     val isInOrganization = rememberIsInOrganization(repo)
     var picking by remember { mutableStateOf(false) }
@@ -133,7 +133,10 @@ private fun BypassCard(actors: List<BypassActor>, repo: RepoId, model: RulesetMo
                 val title = actor.title(names.valueOrNull.orEmpty())
                 ActionListItem(
                     trailing = {
-                        val modes = bypassModes.map { mode ->
+                        val allowed = bypassModes.filter {
+                            it.value != "pull_request" || target == RulesetTarget.Branch && actor.actorType != BuiltInBypass.DeployKeys.actor.actorType
+                        }
+                        val modes = allowed.map { mode ->
                             MenuItem(mode.title, description = mode.description, selected = mode.value == actor.bypassMode) {
                                 model.edit {
                                     copy(

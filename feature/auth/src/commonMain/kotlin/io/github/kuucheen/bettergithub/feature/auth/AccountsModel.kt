@@ -71,10 +71,7 @@ internal class AccountsModel(private val accounts: AccountManager, private val t
         if (owner.userId != account.userId) {
             throw GitHubException.Validation("This token belongs to ${owner.login}. To use it, add that account instead.")
         }
-        val activeId = accounts.state.value.activeId
-        accounts.signIn(account.host, token)
-        // Signing in activates the account, but only its token should change.
-        if (activeId != null) accounts.switchTo(activeId)
+        accounts.signIn(account.host, token, activate = false)
         _access.update { it + (account.id to TokenAccess.Working(owner.scopes)) }
     }
 

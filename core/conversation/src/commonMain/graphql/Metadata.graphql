@@ -346,9 +346,9 @@ mutation ClearProjectStatus($projectId: ID!, $itemId: ID!, $fieldId: ID!) {
   }
 }
 
-# Replaces everybody whose review is currently requested.
-mutation SetReviewRequests($pullId: ID!, $userIds: [ID!]!, $botIds: [ID!]!, $teamIds: [ID!]!) {
-  requestReviews(input: { pullRequestId: $pullId, userIds: $userIds, botIds: $botIds, teamIds: $teamIds, union: false }) {
+# Keeps the reviews that are requested already.
+mutation RequestReviews($pullId: ID!, $userIds: [ID!]!, $botIds: [ID!]!, $teamIds: [ID!]!) {
+  requestReviews(input: { pullRequestId: $pullId, userIds: $userIds, botIds: $botIds, teamIds: $teamIds, union: true }) {
     clientMutationId
   }
 }

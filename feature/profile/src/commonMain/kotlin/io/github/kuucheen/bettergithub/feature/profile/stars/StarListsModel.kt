@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.kuucheen.bettergithub.core.network.Cached
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.GitHubException
+import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.feature.profile.graphql.CreateStarListMutation
@@ -17,6 +18,9 @@ import io.github.kuucheen.bettergithub.feature.profile.graphql.UpdateStarListMut
 import io.github.kuucheen.bettergithub.feature.profile.graphql.fragment.StarListFields
 import io.github.kuucheen.bettergithub.feature.profile.graphql.fragment.StarListMemberPage
 import kotlinx.coroutines.flow.map
+
+/** The key of creating or changing a list. */
+internal const val SAVE_LIST = "save list"
 
 /** One of the lists somebody sorted their stars into. */
 @Immutable
@@ -35,8 +39,14 @@ class StarListsModel(private val login: String, private val github: GitHubClient
         }
     }
 
-    fun create(name: String, description: String, isPrivate: Boolean) = action("create") {
+    /** The lists change on the pages of single lists, so they are loaded again whenever the user comes back. */
+    fun onOpen() {
+        if (lists.state.value is LoadState.Loaded) lists.refresh()
+    }
+
+    fun create(name: String, description: String, isPrivate: Boolean, onDone: () -> Unit) = action(SAVE_LIST) {
         github.mutate(CreateStarListMutation(name, description.ifEmpty { null }, isPrivate))
+        onDone()
         lists.reload()
     }
 }
@@ -51,22 +61,15 @@ class StarListModel(private val id: String, private val github: GitHubClient) : 
         }
     }
 
-    fun change(name: String, description: String, isPrivate: Boolean) {
-        if (CHANGE in running.value) return
-        val (before, isOwn) = list.state.value.valueOrNull ?: return
-        list.update { before.copy(name = name, description = description, isPrivate = isPrivate) to isOwn }
-        action(CHANGE, onError = { list.update { before to isOwn } }) {
-            github.mutate(UpdateStarListMutation(id, name, description, isPrivate))
-        }
+    fun change(name: String, description: String, isPrivate: Boolean, onDone: () -> Unit) = action(SAVE_LIST) {
+        github.mutate(UpdateStarListMutation(id, name, description, isPrivate))
+        list.update { (list, isOwn) -> list.copy(name = name, description = description, isPrivate = isPrivate) to isOwn }
+        onDone()
     }
 
     fun delete(onDeleted: () -> Unit) = action("delete") {
         github.mutate(DeleteStarListMutation(id))
         onDeleted()
-    }
-
-    private companion object {
-        const val CHANGE = "change"
     }
 }
 
@@ -79,8 +82,6 @@ class RepoListsModel(private val repoId: String, private val github: GitHubClien
 
     fun toggle(list: StarList, onChanged: (list: StarList, contained: Boolean) -> Unit) {
         val contained = lists.state.value.valueOrNull?.get(list) != true
-        // GitHub gets all lists at once, so a second change has to wait for the first.
-        if (SAVE in running.value) return
         lists.update { it + (list to contained) }
         action(SAVE, onError = { lists.update { it + (list to !contained) } }) {
             save()
@@ -88,12 +89,18 @@ class RepoListsModel(private val repoId: String, private val github: GitHubClien
         }
     }
 
-    fun create(name: String, description: String, isPrivate: Boolean) = action(SAVE) {
-        val created = github.mutate(CreateStarListMutation(name, description.ifEmpty { null }, isPrivate)).createUserList?.list ?: return@action
-        lists.update { it + (created.starListFields.toList() to true) }
-        save()
-    }
+    /** Creates a list that contains the repository. */
+    fun create(name: String, description: String, isPrivate: Boolean, onChanged: (list: StarList, contained: Boolean) -> Unit, onDone: () -> Unit) =
+        action(SAVE_LIST) {
+            val created = github.mutate(CreateStarListMutation(name, description.ifEmpty { null }, isPrivate)).createUserList?.list
+            onDone()
+            created?.starListFields?.toList()?.let { list ->
+                lists.update { it + (list to false) }
+                toggle(list, onChanged)
+            }
+        }
 
+    /** GitHub gets all lists at once. */
     private suspend fun save() {
         val ids = lists.state.value.valueOrNull.orEmpty().filterValues { it }.keys.map { it.id }
         github.mutate(SetStarListsMutation(repoId, ids))

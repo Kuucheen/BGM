@@ -80,6 +80,7 @@ internal fun TeamDialog(
     confirmText: String,
     initial: TeamInput,
     canBeSecret: Boolean,
+    isSaving: Boolean,
     onDismiss: () -> Unit,
     onSave: (TeamInput) -> Unit,
 ) {
@@ -91,12 +92,10 @@ internal fun TeamDialog(
             Button("Cancel", onDismiss)
             Button(
                 confirmText,
-                {
-                    onSave(input)
-                    onDismiss()
-                },
+                { onSave(input) },
                 variant = ButtonVariant.Primary,
                 enabled = input.name.isNotBlank(),
+                loading = isSaving,
             )
         },
     ) {

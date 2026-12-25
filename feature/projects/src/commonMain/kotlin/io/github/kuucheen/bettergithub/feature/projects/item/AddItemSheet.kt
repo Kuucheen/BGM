@@ -39,14 +39,21 @@ import kotlinx.datetime.number
 
 /** Adds a draft, a new issue, or an existing issue or pull request found by text, number or link. */
 @Composable
-internal fun AddItemSheet(project: Project, target: String?, onAdd: (NewItem) -> Unit, onDismiss: () -> Unit) {
+internal fun AddItemSheet(project: Project, target: String?, onAdd: (NewItem, onEnd: (Boolean) -> Unit) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var choosingRepository by remember { mutableStateOf(false) }
     val found = rememberSearch(text, project.id) { findContent(it, project) }
     val title = text.trim()
+    var isAdding by remember { mutableStateOf(false) }
     val add = { item: NewItem ->
-        onAdd(item)
-        onDismiss()
+        if (!isAdding) {
+            isAdding = true
+            // Stays open until it worked, so that the title isn't lost.
+            onAdd(item) { worked ->
+                isAdding = false
+                if (worked) onDismiss()
+            }
+        }
     }
     BottomSheet(onDismiss, if (target == null) "Add item" else "Add item to $target") {
         TextInput(
@@ -55,6 +62,8 @@ internal fun AddItemSheet(project: Project, target: String?, onAdd: (NewItem) ->
             Modifier.fillMaxWidth().padding(16.dp),
             placeholder = "Title, #number or link",
             leadingIcon = Octicons.Plus16,
+            trailing = if (isAdding) ({ Spinner(size = 16.dp) }) else null,
+            enabled = !isAdding,
             imeAction = ImeAction.Done,
             onSubmit = { if (title.isNotEmpty() && !isGitHubLink(title)) add(NewItem.Draft(title)) },
         )

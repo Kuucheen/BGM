@@ -17,11 +17,13 @@ import io.github.kuucheen.bettergithub.feature.code.shared.Location
 import io.github.kuucheen.bettergithub.feature.code.shared.RefResolver
 import io.github.kuucheen.bettergithub.feature.code.shared.RepoChanges
 import io.github.kuucheen.bettergithub.feature.code.shared.contentsPath
+import io.github.kuucheen.bettergithub.feature.code.shared.settled
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 
 /** Like `ACCEPT_RAW`, but doesn't claim that images are JSON, which the GitHub CLI behind the proxy for tests believes. */
@@ -71,16 +73,24 @@ class FileModel(
     init {
         changes.of(repo).onEach {
             file.refresh()
-            html.refresh()
         }.launchIn(viewModelScope)
+        // The previews were made from the version before.
+        file.settled().distinctUntilChangedBy { it.blob }.drop(1).onEach { preview(it)?.refresh() }.launchIn(viewModelScope)
     }
 
-    private suspend fun loadedFile(): FileContent = file.state.mapNotNull { it.valueOrNull }.first()
+    private suspend fun loadedFile(): FileContent = file.settled().first()
+
+    private fun preview(file: FileContent): Loader<*>? = when (file.kind) {
+        FileKind.Image -> bytes
+        FileKind.Notebook -> notebook
+        FileKind.Markup -> html
+        else -> null
+    }
 
     private fun load(location: Location): Flow<Cached<FileContent>> =
         github.cachedQuery(FileContentQuery(repo.owner, repo.name, location.commitExpression, location.path)).map {
             val content = it.value.toFileContent(location)
-            if (it.isFresh) recents.addFile(repo, location.path)
+            if (it.isFresh && content.body != FileBody.Folder) recents.addFile(repo, location.path)
             Cached(content.withLongText(github), it.isFresh)
         }
 

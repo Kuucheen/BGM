@@ -12,6 +12,12 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.content.TextContent
 import io.ktor.http.encodedPath
+import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -20,12 +26,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import okio.FileSystem
-import java.io.File
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditReleaseModelTest {
@@ -50,7 +50,7 @@ class EditReleaseModelTest {
         ResponseCache(FileSystem.SYSTEM, FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "bettergithub-tests", Dispatchers.Unconfined),
     ) { Session(GitHubHost.GitHubCom, "token", "test") }
 
-    private val model by lazy { EditReleaseModel(RepoId("octo", "app"), tag = null, client).apply { edit { it.copy(tag = "v1") } } }
+    private val model by lazy { EditReleaseModel(RepoId("octo", "app"), tag = null, client, ReleaseChanges()).apply { edit { it.copy(tag = "v1") } } }
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(Dispatchers.Unconfined)
@@ -78,6 +78,15 @@ class EditReleaseModelTest {
     fun releasesWithoutFilesArePublishedAtOnce() {
         saveAndWait()
         assertEquals(listOf("POST /repos/octo/app/releases draft=false"), requests)
+    }
+
+    @Test
+    fun filesThatAreGoneDoNotCrash() = runBlocking {
+        model.attach(listOf(PlatformFile(File("gone.apk"))))
+        model.save(asDraft = false)
+        val message = withTimeout(5.seconds) { model.messages.first { "read" in it } }
+        assertEquals("gone.apk can't be read any more. Remove it and attach it again.", message)
+        assertEquals(listOf("POST /repos/octo/app/releases draft=true"), requests)
     }
 
     private fun saveAndWait() = runBlocking {

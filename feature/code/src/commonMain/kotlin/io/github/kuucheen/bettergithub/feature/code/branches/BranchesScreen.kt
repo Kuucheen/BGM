@@ -81,6 +81,7 @@ private sealed interface BranchDialog {
     data class Rename(val branch: Branch) : BranchDialog
 
     data class MakeDefault(val branch: Branch) : BranchDialog
+    data class Delete(val branch: Branch, val pull: PullOfBranch) : BranchDialog
 }
 
 @Composable
@@ -113,9 +114,9 @@ private fun BranchListContent(repo: RepoId, list: BranchList, model: BranchesMod
         SearchInput(search, { model.search.value = it }, Modifier.padding(16.dp), placeholder = "Search branches…")
         UnderlineNav(BranchTab.entries.map { NavTab(it.title) }, tab.ordinal, { tab = BranchTab.entries[it] })
         LazyColumn(Modifier.fillMaxSize()) {
-            items(visible, key = { it.name }) { branch ->
+            items(visible, key = { it.id }) { branch ->
                 LaunchedEffect(branch.id) { model.details.request(branch.id) }
-                BranchRow(repo, branch, list.defaultBranch, details[branch.id], header, model, "change:${branch.name}" in running, onDialog)
+                BranchRow(repo, branch, list.defaultBranch, details[branch.id], header, model, "change:${branch.id}" in running, onDialog)
                 Divider()
             }
             if (visible.isEmpty()) item { Blankslate("No branches", description = emptyText(tab, search), icon = Octicons.GitBranch24) }
@@ -167,7 +168,7 @@ private fun BranchRow(
             when {
                 changing -> Spinner(size = 20.dp)
                 branch.isDeleted -> Button("Restore", { model.restore(branch) }, size = ButtonSize.Small)
-                else -> ActionMenu(branchMenu(repo, branch, defaultBranch, header, model, onDialog)) { open -> KebabButton(open) }
+                else -> ActionMenu(branchMenu(repo, branch, defaultBranch, details?.pull, header, model, onDialog)) { open -> KebabButton(open) }
             }
         },
     ) {
@@ -226,6 +227,7 @@ private fun branchMenu(
     repo: RepoId,
     branch: Branch,
     defaultBranch: String?,
+    pull: PullOfBranch?,
     header: RepoHeader?,
     model: BranchesModel,
     onDialog: (BranchDialog) -> Unit,
@@ -249,8 +251,10 @@ private fun branchMenu(
             null
         },
         if (!isDefault && header?.canWrite == true && branch.mayBeDeleted) {
-            // Deleting needs no question, because the entry stays and offers to restore the branch.
-            MenuItem("Delete branch", Octicons.Trash16, danger = true, startsGroup = true) { model.delete(branch) }
+            MenuItem("Delete branch", Octicons.Trash16, danger = true, startsGroup = true) {
+                // Without a pull request that would be closed there is no question, because the entry stays and offers to restore the branch.
+                if (pull == null || pull.isFinished) model.delete(branch) else onDialog(BranchDialog.Delete(branch, pull))
+            }
         } else {
             null
         },
@@ -285,6 +289,14 @@ private fun BranchDialogs(repo: RepoId, model: BranchesModel, list: BranchList?,
                 color = PrimerTheme.colors.foreground.muted,
             )
         }
+        is BranchDialog.Delete -> ConfirmDialog(
+            title = "Delete branch?",
+            text = "Pull request #${dialog.pull.number} is still open and will be closed when ${dialog.branch.name} is deleted.",
+            confirmText = "Delete",
+            onConfirm = { model.delete(dialog.branch) },
+            onDismiss = onDismiss,
+            danger = true,
+        )
         is BranchDialog.MakeDefault -> ConfirmDialog(
             title = "Change default branch",
             text = "Changing the default branch to ${dialog.branch.name} can have unintended consequences " +

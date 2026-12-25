@@ -80,6 +80,8 @@ data class Asset(
     val downloadCount: Int = 0,
     val digest: String? = null,
     val browserDownloadUrl: String,
+    /** Anything but `uploaded` is what is left of an upload that broke off. */
+    val state: String = "uploaded",
 )
 
 /** What only REST knows about a release: its files, its source text and its discussion. */

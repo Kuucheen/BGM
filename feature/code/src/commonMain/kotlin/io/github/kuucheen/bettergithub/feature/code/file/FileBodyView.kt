@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kuucheen.bettergithub.core.code.CodeMatch
 import io.github.kuucheen.bettergithub.core.code.CodeView
 import io.github.kuucheen.bettergithub.core.common.encodePath
@@ -28,7 +30,9 @@ import io.github.kuucheen.bettergithub.core.navigation.Navigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.graphql.type.Submodule
-import io.github.kuucheen.bettergithub.core.ui.LoadContent
+import io.github.kuucheen.bettergithub.core.ui.ErrorState
+import io.github.kuucheen.bettergithub.core.ui.LoadState
+import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.feature.code.shared.SubmoduleTarget
 import io.github.kuucheen.bettergithub.feature.code.shared.parentPath
 import io.github.kuucheen.bettergithub.feature.code.shared.submoduleTarget
@@ -47,10 +51,7 @@ fun FileBodyView(model: FileModel, file: FileContent, view: FileViewState, curre
             view,
             currentMatch,
         )
-        FileBody.Binary -> if (file.kind == FileKind.Image) LoadContent(
-            model.bytes,
-            placeholder = { Loading() },
-        ) { ZoomableImage(it, file.name) } else NotShown(model, file)
+        FileBody.Binary -> if (file.kind == FileKind.Image) PreviewContent(model.bytes) { ZoomableImage(it, file.name) } else NotShown(model, file)
         FileBody.LongText -> NotShown(model, file, "This file is too big to show here")
         is FileBody.LfsPointer -> NotShown(
             model,
@@ -67,6 +68,7 @@ fun FileBodyView(model: FileModel, file: FileContent, view: FileViewState, curre
                 action = target?.let { { Button("Go to target", { navigator.navigate(Route.File(location.repo, location.ref, it)) }) } },
             )
         }
+        FileBody.Folder -> Unit
         is FileBody.Submodule -> Blankslate(
             "Submodule",
             description = body.url,
@@ -107,8 +109,8 @@ private fun Preview(model: FileModel, file: FileContent, text: String) {
     when (file.kind) {
         FileKind.Svg -> ZoomableImage(remember(text) { text.encodeToByteArray() }, file.name)
         FileKind.Table -> TableView(remember(text) { parseCsv(text, if (fileExtension(file.name) == "tsv") '\t' else ',') })
-        FileKind.Notebook -> LoadContent(model.notebook, placeholder = { Loading() }) { NotebookView(it, location) }
-        else -> LoadContent(model.html, placeholder = { Loading() }) { html ->
+        FileKind.Notebook -> PreviewContent(model.notebook) { NotebookView(it, location) }
+        else -> PreviewContent(model.html) { html ->
             Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 GitHubHtml(
                     html,
@@ -122,8 +124,16 @@ private fun Preview(model: FileModel, file: FileContent, text: String) {
     }
 }
 
+/** Without pull to refresh of its own, because pulling refreshes the file and with it the preview. */
 @Composable
-private fun Loading() = Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { Spinner() }
+private fun <T> PreviewContent(loader: Loader<T>, content: @Composable (T) -> Unit) {
+    val state by loader.state.collectAsStateWithLifecycle()
+    when (val current = state) {
+        LoadState.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { Spinner() }
+        is LoadState.Failed -> ErrorState(current.error, loader::refresh)
+        is LoadState.Loaded -> content(current.value)
+    }
+}
 
 /** Stands in for files the app has no viewer for. */
 @Composable

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.kuucheen.bettergithub.core.code.CodeBlock
+import io.github.kuucheen.bettergithub.core.designsystem.Banner
 import io.github.kuucheen.bettergithub.core.designsystem.Blankslate
 import io.github.kuucheen.bettergithub.core.designsystem.Divider
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerShape
@@ -50,6 +51,12 @@ import io.github.kuucheen.bettergithub.feature.code.shared.parentPath
 private val ROW_NUMBER_WIDTH = 48.dp
 private const val WIDEST_COLUMN = 36
 private const val WIDTH_SAMPLE = 200
+
+/** Compose can't lay out anything that is much wider. */
+private const val MAX_COLUMNS = 100
+
+/** More never fits into the four lines of a cell. */
+private const val LONGEST_VALUE = 500
 
 /** An image that can be zoomed with two fingers or a double tap. */
 @Composable
@@ -95,7 +102,16 @@ fun ZoomableImage(bytes: ByteArray, description: String, modifier: Modifier = Mo
 fun TableView(rows: List<List<String>>, modifier: Modifier = Modifier) {
     if (rows.isEmpty()) return Blankslate("This file is empty", modifier, icon = Octicons.Table24)
     val widths = remember(rows) { columnWidths(rows) }
-    Box(modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
+    val columns = remember(rows) { rows.maxOf { it.size } }
+    Column(modifier.fillMaxSize()) {
+        if (columns > MAX_COLUMNS) Banner("Only the first $MAX_COLUMNS of $columns columns are shown.", Modifier.padding(16.dp))
+        Table(rows, widths)
+    }
+}
+
+@Composable
+private fun Table(rows: List<List<String>>, widths: List<Dp>) {
+    Box(Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
         LazyColumn(Modifier.width(ROW_NUMBER_WIDTH + widths.fold(0.dp) { sum, width -> sum + width })) {
             stickyHeader { TableLine(null, rows.first(), widths) }
             items(rows.size - 1) { TableLine(it + 2, rows[it + 1], widths) }
@@ -105,7 +121,7 @@ fun TableView(rows: List<List<String>>, modifier: Modifier = Modifier) {
 
 private fun columnWidths(rows: List<List<String>>): List<Dp> {
     val sample = rows.take(WIDTH_SAMPLE)
-    return List(sample.maxOf { it.size }) { column ->
+    return List(sample.maxOf { it.size }.coerceAtMost(MAX_COLUMNS)) { column ->
         val longest = sample.maxOf { it.getOrNull(column)?.length ?: 0 }
         24.dp + 8.dp * longest.coerceIn(3, WIDEST_COLUMN)
     }
@@ -126,7 +142,7 @@ private fun TableLine(number: Int?, values: List<String>, widths: List<Dp>) {
             )
             widths.forEachIndexed { column, width ->
                 Text(
-                    values.getOrNull(column).orEmpty(),
+                    values.getOrNull(column).orEmpty().take(LONGEST_VALUE),
                     Modifier.width(width).padding(horizontal = 12.dp, vertical = 8.dp),
                     style = PrimerTheme.typography.bodySmall,
                     fontWeight = if (number == null) FontWeight.SemiBold else FontWeight.Normal,

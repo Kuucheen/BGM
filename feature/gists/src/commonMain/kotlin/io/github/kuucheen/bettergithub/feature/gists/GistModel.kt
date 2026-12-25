@@ -20,6 +20,7 @@ import io.github.kuucheen.bettergithub.feature.gists.graphql.UnstarGistMutation
 import io.github.kuucheen.bettergithub.feature.gists.graphql.fragment.RevisionFile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -147,13 +148,13 @@ class GistModel(
     fun fork(onForked: (name: String) -> Unit) = action(FORK) {
         val fork = github.post<GistResponse>("/gists/$name/forks")
         changes.publish(GistChange.Saved)
-        onForked(fork.id)
+        if (viewModelScope.isActive) onForked(fork.id)
     }
 
     fun delete(onDeleted: () -> Unit) = action(DELETE) {
         github.delete("/gists/$name")
         changes.publish(GistChange.Deleted(name))
-        onDeleted()
+        if (viewModelScope.isActive) onDeleted()
     }
 
     /** Hands the complete text of [file] to [use], loading the rest first if necessary. */

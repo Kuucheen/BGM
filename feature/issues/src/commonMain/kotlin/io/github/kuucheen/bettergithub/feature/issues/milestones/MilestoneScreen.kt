@@ -8,7 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -40,7 +40,7 @@ fun MilestoneScreen(repo: RepoId, number: Int, model: MilestoneModel = koinViewM
     val header = rememberRepoHeader(repo)
     val state by model.milestone.state.collectAsStateWithLifecycle()
     val running by model.running.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     val askToDelete = rememberMilestoneDeletion { model.delete(onDone = navigator::back) }
     val milestone = state.valueOrNull
     ShowMessages(model)

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kuucheen.bettergithub.core.common.relativeTime
@@ -63,23 +64,18 @@ fun EnvironmentSecretsScreen(repo: RepoId, environment: String, variables: Boole
     SettingsSection.Environments.path,
 )
 
-private sealed interface SecretDialog {
-    data object Create : SecretDialog
-
-    data class Change(val entry: SecretEntry) : SecretDialog
-
-    data class Delete(val entry: SecretEntry) : SecretDialog
-}
-
 @Composable
 private fun SecretStorePage(
     repo: RepoId, store: SecretStore, title: String, webPath: String, tabs: @Composable ColumnScope.() -> Unit = {},
 ) {
     val model: SecretsModel = koinViewModel(key = store.path) { parametersOf(repo, store) }
     val inherited by model.inherited.state.collectAsStateWithLifecycle()
-    var dialog by remember(store) { mutableStateOf<SecretDialog?>(null) }
+    val draft by model.draft.collectAsStateWithLifecycle()
+    val running by model.running.collectAsStateWithLifecycle()
+    var deleting by remember(store) { mutableStateOf<SecretEntry?>(null) }
     val thing = if (store.holdsVariables) "variable" else "secret"
-    SettingsPage(title, repo, webPath, model, actions = { IconButton(Octicons.Plus16, "New $thing", { dialog = SecretDialog.Create }) }) {
+    val create = { model.edit(EntryDraft(null)) }
+    SettingsPage(title, repo, webPath, model, actions = { IconButton(Octicons.Plus16, "New $thing", create) }) {
         tabs()
         PagedList(
             pager = model.entries,
@@ -92,22 +88,17 @@ private fun SecretStorePage(
                         "Secrets are encrypted before they leave this device and are used for sensitive data."
                     },
                     icon = if (store.holdsVariables) Octicons.Note24 else Octicons.KeyAsterisk24,
-                ) { Button("New $thing", { dialog = SecretDialog.Create }, variant = ButtonVariant.Primary) }
+                ) { Button("New $thing", create, variant = ButtonVariant.Primary) }
             },
-        ) { entry -> SecretRow(entry, thing, { dialog = SecretDialog.Change(entry) }, { dialog = SecretDialog.Delete(entry) }) }
+        ) { entry -> SecretRow(entry, thing, { model.edit(EntryDraft(entry)) }, { deleting = entry }) }
     }
-    val close = { dialog = null }
-    when (val current = dialog) {
-        null -> Unit
-        SecretDialog.Create -> EntryDialog("New $thing", thing, null, close) { name, value ->
-            if (store.holdsVariables) model.createVariable(name, value) else model.saveSecret(name, value)
-        }
-        is SecretDialog.Change -> EntryDialog("Update $thing", thing, current.entry, close) { name, value ->
-            if (store.holdsVariables) model.changeVariable(current.entry, name, value) else model.saveSecret(name, value)
-        }
-        is SecretDialog.Delete -> ConfirmDialog(
-            "Delete ${current.entry.name}", "Workflows and others that use this $thing may fail. This can't be undone.", "Delete $thing",
-            { model.delete(current.entry) }, close, danger = true,
+    draft?.let { current ->
+        EntryDialog(current, thing, saving = SecretsModel.SAVE in running, onChange = model::edit) { model.save(current) }
+    }
+    deleting?.let { entry ->
+        ConfirmDialog(
+            "Delete ${entry.name}", "Workflows and others that use this $thing may fail. This can't be undone.", "Delete $thing",
+            { model.delete(entry) }, { deleting = null }, danger = true,
         )
     }
 }
@@ -154,41 +145,42 @@ private fun EntryRow(entry: SecretEntry, onClick: (() -> Unit)? = null, menu: (@
     }
 }
 
-/** The [entry] to change, or null for a new one. */
+/** Stays open until GitHub has what was typed. Calls [onChange] with null to close. */
 @Composable
-private fun EntryDialog(
-    title: String, thing: String, entry: SecretEntry?, onDismiss: () -> Unit, onSave: (name: String, value: String) -> Unit,
-) {
+private fun EntryDialog(draft: EntryDraft, thing: String, saving: Boolean, onChange: (EntryDraft?) -> Unit, onSave: () -> Unit) {
     val isSecret = thing == "secret"
-    var name by rememberSaveable { mutableStateOf(entry?.name.orEmpty()) }
-    // Not saveable, because Android writes saved state to disk and secrets must not end up there.
-    var value by remember { mutableStateOf(entry?.value.orEmpty()) }
-    val problem = nameProblem(name)
+    val isNew = draft.entry == null
+    val problem = nameProblem(draft.name)
+    val close = { onChange(null) }
     PrimerDialog(
-        title = title,
-        onDismiss = onDismiss,
+        title = if (isNew) "New $thing" else "Update $thing",
+        onDismiss = close,
         buttons = {
-            Button("Cancel", onDismiss)
+            Button("Cancel", close)
             Button(
-                if (entry == null) "Add $thing" else "Update $thing",
-                {
-                    onDismiss()
-                    onSave(name, value)
-                },
+                if (isNew) "Add $thing" else "Update $thing",
+                onSave,
                 variant = ButtonVariant.Primary,
-                enabled = name.isNotEmpty() && problem == null && value.isNotEmpty(),
+                enabled = draft.name.isNotEmpty() && problem == null && draft.value.isNotEmpty(),
+                loading = saving,
             )
         },
     ) {
         FormField("Name", required = true, error = problem) {
             // A secret can't be renamed, only stored again under another name.
-            TextInput(name, { name = it.uppercase() }, enabled = entry == null || !isSecret, monospace = true)
+            TextInput(
+                draft.name, { onChange(draft.copy(name = it.uppercase())) }, enabled = !saving && (isNew || !isSecret), monospace = true,
+            )
         }
         FormField(
             if (isSecret) "Secret" else "Value", required = true,
-            hint = if (entry != null && isSecret) "The current value can't be shown." else null,
+            hint = if (!isNew && isSecret) "The current value can't be shown." else null,
         ) {
-            TextInput(value, { value = it }, minLines = 3, maxLines = 8, monospace = true)
+            TextInput(
+                draft.value, { onChange(draft.copy(value = it)) }, enabled = !saving, minLines = 3, maxLines = 8, monospace = true,
+                // Keyboards learn what is typed unless they know that it is a password.
+                keyboardType = if (isSecret) KeyboardType.Password else KeyboardType.Text,
+            )
         }
     }
 }

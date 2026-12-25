@@ -35,7 +35,7 @@ fun eventText(build: EventTextBuilder.() -> Unit): List<EventText> = EventTextBu
 
 /** The facts all events have in common. */
 internal class EventSource(val id: String, val createdAt: Instant, val actor: ActorFields?) {
-    fun entry(change: TimelineChange) = TimelineEntry.Event(id, createdAt, actor?.toUi(), change)
+    fun entry(change: TimelineChange) = TimelineEntry.Event(id, createdAt, actor?.toUi() ?: ActorUi.Ghost, change)
 
     fun entry(
         icon: ImageVector,

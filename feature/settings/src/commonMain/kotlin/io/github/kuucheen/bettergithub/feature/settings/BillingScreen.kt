@@ -46,7 +46,7 @@ internal fun BillingScreen(model: BillingModel = koinViewModel()) {
         }
         MonthPicker(month, model)
         Divider()
-        LoadContent(model.usage, Modifier.weight(1f)) { products ->
+        LoadContent(model.usageOf(month), Modifier.weight(1f)) { products ->
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
                 Arrangement.spacedBy(16.dp),

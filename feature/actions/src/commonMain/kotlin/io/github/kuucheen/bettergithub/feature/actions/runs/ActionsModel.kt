@@ -44,13 +44,15 @@ class ActionsModel(repo: RepoId, workflowId: Long?, github: GitHubClient) : Scre
         runs.refresh(clear = true)
     }
 
-    /** Looks for new runs and changes of known ones. Problems are ignored, there will be a next time. */
-    suspend fun poll() {
+    /** Looks for new runs and changes of known ones. Problems are not shown, because there will be a next time. */
+    suspend fun poll(): Boolean {
         val filter = _filter.value
-        try {
+        return try {
             val latest = api.runs(filter, null).items
             if (filter == _filter.value) runs.update { shown -> if (shown.isEmpty()) shown else mergeRuns(shown, latest) }
+            true
         } catch (_: GitHubException) {
+            false
         }
     }
 

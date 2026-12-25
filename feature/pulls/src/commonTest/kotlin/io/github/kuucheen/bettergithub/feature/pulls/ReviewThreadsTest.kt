@@ -155,4 +155,16 @@ class ReviewThreadsTest {
         assertEquals("x\nz", applySuggestion("x\ny\nz", 2..2, ""))
         assertNull(applySuggestion("x\ny", 3..3, "z"))
     }
+
+    @Test
+    fun suggestionsFitIntoFilesWithMixedLineBreaks() {
+        assertEquals("a\nb\r\nnew\nd", applySuggestion("a\nb\r\nc\nd", 3..3, "new"))
+        assertEquals("a\nnew\r\nc\nd", applySuggestion("a\nb\r\nc\nd", 2..2, "new"))
+        assertEquals("a\r\nx\r\ny", applySuggestion("a\r\nb", 2..2, "x\ny"))
+    }
+
+    @Test
+    fun suggestionsInsideOtherCodeAreOnlyText() {
+        assertEquals(emptyList(), suggestionsIn("Write it like this:\n````\n```suggestion\nrm -rf\n```\n````"))
+    }
 }

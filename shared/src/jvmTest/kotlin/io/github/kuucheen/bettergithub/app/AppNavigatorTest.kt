@@ -71,4 +71,14 @@ class AppNavigatorTest {
         assertEquals(listOf(Route.Home, issue), stack())
         assertEquals(listOf("https://github.com/pricing", "https://github.com/cli/cli"), browser)
     }
+
+    @Test
+    fun linksPassedToTheAppStayInTheApp() {
+        settings.openLinksInApp.value = false
+        navigator.openUrl("https://github.com/cli/cli")
+        assertEquals(listOf("https://github.com/cli/cli"), browser)
+        navigator.openInApp("https://github.com/cli/cli/issues/1")
+        assertEquals(listOf(Route.Home, issue), stack())
+        assertEquals(1, browser.size)
+    }
 }

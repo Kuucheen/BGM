@@ -12,7 +12,9 @@ import io.github.kuucheen.bettergithub.core.data.DraftStore
 import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
 /**
@@ -83,6 +85,7 @@ class ComposerState internal constructor(
     /**
      * Runs [block] with the text and clears it afterwards. When [block] throws a `GitHubException`, the text stays and the
      * message is shown above the buttons. [action] tells several buttons apart: compare it with [sendingAction].
+     * What has begun is finished even if the user leaves the screen.
      */
     fun send(action: String = SEND, block: suspend (text: String) -> Unit) {
         if (isSending) return
@@ -90,10 +93,13 @@ class ComposerState internal constructor(
         error = null
         scope.launch {
             try {
-                block(text)
-                discard()
+                val sent = text
+                withContext(NonCancellable) { block(sent) }
+                // Another comment may have been quoted meanwhile.
+                if (text == sent) discard()
             } catch (e: GitHubException) {
                 error = e.message
+                expand()
             } finally {
                 sendingAction = null
             }

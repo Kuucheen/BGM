@@ -56,6 +56,16 @@ internal fun SettingsPage(project: Project, model: ProjectModel, onFields: () ->
     val admin = model.admin
     val navigator = LocalNavigator.current
     val running by model.running.collectAsStateWithLifecycle()
+    var publishing by remember { mutableStateOf(false) }
+    if (publishing) {
+        ConfirmDialog(
+            "Make this project public?",
+            "Everyone on the internet will be able to see it. Issues and pull requests of private repositories stay hidden.",
+            "Make public",
+            { admin.setPublic(true) },
+            { publishing = false },
+        )
+    }
     Column(Modifier.fillMaxSize()) {
         TopBar("Settings", subtitle = summary.title, onBack = onClose)
         Column(Modifier.fillMaxWidth().weight(1f).imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
@@ -70,7 +80,7 @@ internal fun SettingsPage(project: Project, model: ProjectModel, onFields: () ->
             SwitchRow(
                 "Public",
                 summary.isPublic,
-                admin::setPublic,
+                { if (it) publishing = true else admin.setPublic(false) },
                 description = "${if (summary.isPublic) "Everyone on the internet" else "Only people with access"} can see this project.",
                 icon = if (summary.isPublic) Octicons.Globe16 else Octicons.Lock16,
             )
@@ -101,7 +111,7 @@ private fun Details(project: Project, saving: Boolean, admin: ProjectAdmin) {
     var title by rememberSaveable { mutableStateOf(summary.title) }
     var description by rememberSaveable { mutableStateOf(summary.description.orEmpty()) }
     var readme by rememberSaveable { mutableStateOf(project.readme) }
-    val isChanged = title != summary.title || description != summary.description.orEmpty() || readme != project.readme
+    val isChanged = title.trim() != summary.title || description.trim() != summary.description.orEmpty() || readme != project.readme
     Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
         FormField("Project name", required = true) { TextInput(title, { title = it }, Modifier.fillMaxWidth()) }
         FormField("Short description") { TextInput(description, { description = it }, Modifier.fillMaxWidth(), maxLines = 4) }

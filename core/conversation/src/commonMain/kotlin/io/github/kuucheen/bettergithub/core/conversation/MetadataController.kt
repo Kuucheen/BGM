@@ -81,7 +81,7 @@ class MetadataController(
         val waiting = metadata.reviewers.filter { it.state == null }.associateBy { it.actor.id }
         val requested = reviewers.map { waiting[it.id] ?: ReviewerUi(it) }
         return change({ it.copy(reviewers = finished + requested) }, { it.copy(reviewers = metadata.reviewers) }) {
-            actions.setReviewRequests(metadata.subject.id, reviewers)
+            actions.changeReviewRequests(metadata.subject, waiting.values.map { it.actor }, reviewers)
         }
     }
 
@@ -90,9 +90,16 @@ class MetadataController(
         val (added, removed) = changes(metadata.linked.map { it.id }, linked.map { it.id })
         val id = metadata.subject.id
         val isPull = metadata.subject.kind == SubjectKind.PullRequest
-        return change({ it.copy(linked = linked) }, { it.copy(linked = metadata.linked) }) {
-            added.forEach { if (isPull) actions.link(it, id) else actions.link(id, it) }
-            removed.forEach { if (isPull) actions.unlink(it, id) else actions.unlink(id, it) }
+        val saved = metadata.linked.toMutableList()
+        return change({ it.copy(linked = linked) }, { it.copy(linked = saved) }) {
+            added.forEach { other ->
+                if (isPull) actions.link(other, id) else actions.link(id, other)
+                saved += linked.filter { it.id == other }
+            }
+            removed.forEach { other ->
+                if (isPull) actions.unlink(other, id) else actions.unlink(id, other)
+                saved.removeAll { it.id == other }
+            }
         }
     }
 

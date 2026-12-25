@@ -62,11 +62,13 @@ internal class AlertsModel(private val repo: RepoId, private val kind: AlertKind
         freshLoader { github.get("$path/$number/locations", "per_page" to 50) }
     }
 
-    fun close(number: Int, reason: ClosingReason, comment: String) = change(number, kind.stateChange(reason, comment))
+    fun close(number: Int, reason: ClosingReason, comment: String) =
+        change(number, kind.stateChange(reason, comment), "Alert closed")
 
-    fun reopen(number: Int) = change(number, kind.stateChange(null))
+    fun reopen(number: Int) = change(number, kind.stateChange(null), "Alert reopened")
 
-    private fun change(number: Int, body: JsonObject) = action("alert") {
+    private fun change(number: Int, body: JsonObject, done: String) = action("alert") {
+        val wasOpen = alert(number).state.value.valueOrNull?.isOpen
         val changed: Alert = when (kind) {
             AlertKind.Dependabot -> github.patch<DependabotAlert>("$path/$number", body)
             AlertKind.CodeScanning -> github.patch<CodeScanningAlert>("$path/$number", body)
@@ -75,7 +77,8 @@ internal class AlertsModel(private val repo: RepoId, private val kind: AlertKind
         alert(number).update { changed }
         // The list shows either open or closed alerts, and this one just moved to the other.
         alerts.update { list -> list.filterNot { it.number == number && it.isOpen != changed.isOpen } }
-        showMessage(if (changed.isOpen) "Alert reopened" else "Alert closed")
+        // Organizations can demand that somebody else approves this first.
+        showMessage(if (changed.isOpen == wasOpen) "GitHub didn't change the alert. Your organization may have to approve it." else done)
     }
 
     private suspend inline fun <reified T : Alert> page(cursor: String?): Page<Alert> = page(serializer<T>(), cursor)

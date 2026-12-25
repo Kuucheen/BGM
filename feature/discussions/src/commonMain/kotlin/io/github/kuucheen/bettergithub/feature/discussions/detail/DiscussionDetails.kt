@@ -99,8 +99,8 @@ internal fun DiscussionDetailsQuery.Repository.toDetails(): DiscussionDetails? {
         answer = data.answer?.replyFields?.toUi(),
         commentCount = data.comments.totalCount,
         permissions = DiscussionPermissions(
-            canClose = data.viewerCanClose,
-            canReopen = data.viewerCanReopen,
+            canClose = !data.closed && data.viewerCanClose,
+            canReopen = data.closed && data.viewerCanReopen,
             canEdit = data.viewerCanUpdate,
             canDelete = data.viewerCanDelete,
             canMaintain = canWrite,

@@ -69,11 +69,12 @@ fun AccessScreen(repo: RepoId, model: AccessModel = koinViewModel { parametersOf
     SettingsPage(
         if (repository?.isInOrganization == false) "Collaborators" else "Collaborators and teams",
         repo, "access", model,
-        actions = { IconButton(Octicons.PersonAdd16, "Add people or teams", { dialog = AccessDialog.Search }) },
+        // What can be granted depends on who owns the repository.
+        actions = { IconButton(Octicons.PersonAdd16, "Add people or teams", { dialog = AccessDialog.Search }, enabled = repository != null) },
     ) {
         PagedList(
             pager = model.collaborators,
-            key = Collaborator::login,
+            key = { "person:${it.login}" },
             header = {
                 if (repository != null) item(key = "visibility") { VisibilityNotice(repository.visibility) }
                 teamItems(teams.valueOrNull.orEmpty(), model) { dialog = it }
@@ -85,7 +86,7 @@ fun AccessScreen(repo: RepoId, model: AccessModel = koinViewModel { parametersOf
             },
             empty = {
                 Blankslate("You haven't invited any collaborators yet", icon = Octicons.People24) {
-                    Button("Add people", { dialog = AccessDialog.Search }, variant = ButtonVariant.Primary)
+                    Button("Add people", { dialog = AccessDialog.Search }, variant = ButtonVariant.Primary, enabled = repository != null)
                 }
             },
         ) { CollaboratorRow(it, isOwner = it.login == repo.owner, hasRoles, model) { dialog = it } }
