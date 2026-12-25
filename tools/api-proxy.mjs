@@ -11,6 +11,9 @@ import { createServer } from 'node:http'
 
 const port = Number(process.argv[2] ?? 8787)
 const keepFor = 15 * 60 * 1000
+// Addresses of uploaded images expire after five minutes.
+const keepSignedFor = 60 * 1000
+const signed = 'https://private-user-images.githubusercontent.com/'
 const answers = new Map()
 let running = 0
 const waiting = []
@@ -80,7 +83,8 @@ createServer((request, response) => {
     let answer = answers.get(key)
     if (!answer || answer.until < Date.now()) {
       try {
-        answer = { ...parse(await gh(request.method, request.url, accept, body)), until: Date.now() + keepFor }
+        const loaded = parse(await gh(request.method, request.url, accept, body))
+        answer = { ...loaded, until: Date.now() + (loaded.body.includes(signed) ? keepSignedFor : keepFor) }
         if (answer.status < 500 && answer.status !== 403 && answer.status !== 202) answers.set(key, answer)
       } catch (error) {
         answer = { status: 502, headers: {}, body: Buffer.from(JSON.stringify({ message: String(error) })) }
