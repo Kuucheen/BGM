@@ -2,6 +2,7 @@ package io.github.kuucheen.bettergithub.feature.issues.create
 
 import androidx.lifecycle.viewModelScope
 import io.github.kuucheen.bettergithub.core.conversation.LinkedSubject
+import io.github.kuucheen.bettergithub.core.conversation.form.explanations
 import io.github.kuucheen.bettergithub.core.data.DraftStore
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
@@ -16,8 +17,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class NewIssueModel(private val start: Route.NewIssue, private val github: GitHubClient, private val drafts: DraftStore) : ScreenModel() {
@@ -84,7 +85,7 @@ class NewIssueModel(private val start: Route.NewIssue, private val github: GitHu
     private fun prepareForm(form: IssueForm, draft: IssueDraft, options: NewIssueOptions) {
         viewModelScope.launch {
             try {
-                _rendered.value = api.render(form.explanations())
+                _rendered.value = api.render(form.elements.explanations())
                 if (options.canTriage) draft.extras = api.findExtras(form)
             } catch (_: GitHubException) {
                 // The form also works with plain explanations, and labels can still be chosen by hand.

@@ -23,6 +23,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.kuucheen.bettergithub.core.conversation.LinkedSubject
 import io.github.kuucheen.bettergithub.core.conversation.LinkedSubjectRow
+import io.github.kuucheen.bettergithub.core.conversation.form.FormFields
 import io.github.kuucheen.bettergithub.core.designsystem.ActionListItem
 import io.github.kuucheen.bettergithub.core.designsystem.Blankslate
 import io.github.kuucheen.bettergithub.core.designsystem.BorderBox
@@ -127,7 +128,7 @@ private fun IssueEditor(draft: IssueDraft, options: NewIssueOptions, model: NewI
                 MarkdownEditor(draft.body, draft::changeBody, placeholder = "Type your description here…", repo = repo, minLines = 10)
             }
         } else {
-            FormFields(form, draft, repo, rendered)
+            FormFields(form.elements, draft, repo, rendered)
         }
         if (options.canTriage) ExtrasCard(repo, draft.extras) { draft.extras = it }
     }

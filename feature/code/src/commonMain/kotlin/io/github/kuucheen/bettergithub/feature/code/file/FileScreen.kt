@@ -30,6 +30,7 @@ import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.feature.code.blame.Blame
 import io.github.kuucheen.bettergithub.feature.code.shared.Breadcrumbs
@@ -38,7 +39,6 @@ import io.github.kuucheen.bettergithub.feature.code.shared.FindBar
 import io.github.kuucheen.bettergithub.feature.code.shared.LatestCommit
 import io.github.kuucheen.bettergithub.feature.code.shared.Location
 import io.github.kuucheen.bettergithub.feature.code.shared.RefButton
-import io.github.kuucheen.bettergithub.feature.code.shared.rememberCopy
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -155,9 +155,9 @@ private fun SelectionBar(file: FileContent, text: String, lines: IntRange, onClo
         Divider(color = PrimerTheme.colors.border.default)
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(lineLabel(lines), Modifier.weight(1f), style = PrimerTheme.typography.titleSmall, maxLines = 1)
-            IconButton(Octicons.Copy16, "Copy lines", { copy(linesOf(text, lines), "the lines") }, iconSize = 16.dp)
+            IconButton(Octicons.Copy16, "Copy lines", { copy(linesOf(text, lines), "Copied the lines") }, iconSize = 16.dp)
             if (permalink != null) {
-                IconButton(Octicons.Link16, "Copy permalink", { copy(permalink, "the permalink") }, iconSize = 16.dp)
+                IconButton(Octicons.Link16, "Copy permalink", { copy(permalink, "Copied the permalink") }, iconSize = 16.dp)
                 if (hasIssues) {
                     IconButton(
                         Octicons.IssueOpened16,

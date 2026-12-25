@@ -2,6 +2,7 @@ package io.github.kuucheen.bettergithub.feature.discussions.create
 
 import androidx.compose.runtime.Immutable
 import io.github.kuucheen.bettergithub.core.conversation.MetadataActions
+import io.github.kuucheen.bettergithub.core.conversation.form.YamlException
 import io.github.kuucheen.bettergithub.core.conversation.graphql.RepoLabelsQuery
 import io.github.kuucheen.bettergithub.core.conversation.toUi
 import io.github.kuucheen.bettergithub.core.navigation.RepoId

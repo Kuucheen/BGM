@@ -39,6 +39,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.LoadContent
+import io.github.kuucheen.bettergithub.core.ui.OnBack
 import io.github.kuucheen.bettergithub.core.ui.Refreshable
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.feature.projects.board.Board
@@ -59,7 +60,6 @@ import io.github.kuucheen.bettergithub.feature.projects.settings.FieldsPage
 import io.github.kuucheen.bettergithub.feature.projects.settings.SettingsPage
 import io.github.kuucheen.bettergithub.feature.projects.settings.StatusUpdatesPage
 import io.github.kuucheen.bettergithub.feature.projects.settings.WorkflowsPage
-import io.github.kuucheen.bettergithub.feature.projects.shared.OnBack
 import io.github.kuucheen.bettergithub.feature.projects.shared.icon
 import io.github.kuucheen.bettergithub.feature.projects.table.Table
 import io.github.kuucheen.bettergithub.feature.projects.table.TableActions

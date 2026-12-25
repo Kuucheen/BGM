@@ -39,8 +39,8 @@ import io.github.kuucheen.bettergithub.core.ui.CheckIcon
 import io.github.kuucheen.bettergithub.core.ui.LoadMoreEffect
 import io.github.kuucheen.bettergithub.core.ui.Refreshable
 import io.github.kuucheen.bettergithub.core.ui.pagedItems
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.feature.pulls.list.GHOST
-import io.github.kuucheen.bettergithub.feature.pulls.shared.rememberCopy
 
 /** The commits of a pull request, oldest first and grouped by day. */
 @Composable
@@ -92,7 +92,7 @@ private fun CommitRow(repo: RepoId, entry: PullCommit, onShowChanges: () -> Unit
         ) { expanded = !expanded }.takeIf { entry.description.isNotEmpty() },
         MenuItem("Review these changes", Octicons.FileDiff16) { onShowChanges() },
         MenuItem("Browse files", Octicons.Code16) { navigator.navigate(Route.Tree(repo, commit.oid)) },
-        MenuItem("Copy full SHA", Octicons.Copy16) { copy(commit.oid, "the commit hash") },
+        MenuItem("Copy full SHA", Octicons.Copy16) { copy(commit.oid, "Copied the commit hash") },
     )
     ActionListItem(
         onClick = { navigator.navigate(Route.Commit(repo, commit.oid)) },

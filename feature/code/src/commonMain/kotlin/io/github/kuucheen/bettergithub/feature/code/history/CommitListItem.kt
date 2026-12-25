@@ -1,5 +1,6 @@
 package io.github.kuucheen.bettergithub.feature.code.history
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,8 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,7 +36,7 @@ import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.CheckIcon
 import io.github.kuucheen.bettergithub.core.ui.IconText
-import io.github.kuucheen.bettergithub.feature.code.shared.rememberCopy
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 
 /**
  * A commit in a list. The `…` button unfolds the rest of the message, a long press offers more.
@@ -121,8 +121,8 @@ private fun commitMenu(repo: RepoId, commit: CommitSummary, filePath: String?): 
             MenuItem("View file at this point", Octicons.FileCode16) { navigator.navigate(Route.File(repo, commit.sha, path)) }
         },
         MenuItem("Browse files", Octicons.Code16) { navigator.navigate(Route.Tree(repo, commit.sha)) },
-        MenuItem("Copy full SHA", Octicons.Copy16, startsGroup = true) { copy(commit.sha, "the commit hash") },
-        MenuItem("Copy message", Octicons.Copy16) { copy(commit.message, "the commit message") },
+        MenuItem("Copy full SHA", Octicons.Copy16, startsGroup = true) { copy(commit.sha, "Copied the commit hash") },
+        MenuItem("Copy message", Octicons.Copy16) { copy(commit.message, "Copied the commit message") },
         MenuItem("Share", Octicons.ShareAndroid16) { navigator.webUrl(Route.Commit(repo, commit.sha))?.let(navigator::share) },
     )
 }

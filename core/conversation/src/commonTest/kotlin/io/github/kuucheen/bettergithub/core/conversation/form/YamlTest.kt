@@ -1,4 +1,4 @@
-package io.github.kuucheen.bettergithub.feature.discussions.create
+package io.github.kuucheen.bettergithub.core.conversation.form
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

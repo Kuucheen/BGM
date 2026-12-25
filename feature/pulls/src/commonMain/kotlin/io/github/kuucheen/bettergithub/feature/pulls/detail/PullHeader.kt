@@ -38,7 +38,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
-import io.github.kuucheen.bettergithub.feature.pulls.shared.rememberCopy
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 
 /** Title, state, branches and size of a pull request. */
 @Composable
@@ -80,7 +80,7 @@ private fun BranchChip(label: String, repo: RepoId?, branch: String) {
     val navigator = LocalNavigator.current
     val copy = rememberCopy()
     val items = listOfNotNull(
-        MenuItem("Copy branch name", Octicons.Copy16) { copy(branch, "the branch name") },
+        MenuItem("Copy branch name", Octicons.Copy16) { copy(branch, "Copied the branch name") },
         repo?.let { MenuItem("Browse files", Octicons.Code16) { navigator.navigate(Route.Tree(it, branch)) } },
     )
     ActionMenu(items) { open -> BranchName(label, onClick = open) }

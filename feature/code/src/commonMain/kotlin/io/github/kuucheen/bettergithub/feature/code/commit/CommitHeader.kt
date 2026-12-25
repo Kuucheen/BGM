@@ -45,9 +45,9 @@ import io.github.kuucheen.bettergithub.core.ui.CheckIcon
 import io.github.kuucheen.bettergithub.core.ui.CheckState
 import io.github.kuucheen.bettergithub.core.ui.DetailRow
 import io.github.kuucheen.bettergithub.core.ui.UserLink
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.code.history.Person
-import io.github.kuucheen.bettergithub.feature.code.shared.rememberCopy
 import io.github.kuucheen.bettergithub.feature.code.shared.shortRef
 
 /** Everything about a commit except its changes. */
@@ -174,7 +174,7 @@ private fun Hashes(repo: RepoId, commit: CommitDetail) {
         )
         commit.parents.forEach { parent -> HashLink(parent) { navigator.navigate(Route.Commit(repo, parent)) } }
         Text("commit", style = PrimerTheme.typography.bodySmall, color = muted)
-        HashLink(commit.summary.sha) { copy(commit.summary.sha, "the commit hash") }
+        HashLink(commit.summary.sha) { copy(commit.summary.sha, "Copied the commit hash") }
     }
 }
 

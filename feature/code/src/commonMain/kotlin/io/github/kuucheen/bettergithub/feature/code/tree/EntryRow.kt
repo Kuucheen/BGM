@@ -21,7 +21,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.graphql.type.Submodule
-import io.github.kuucheen.bettergithub.feature.code.shared.rememberCopy
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 
 /** A file or folder. The line below its name says what the last commit that touched it was about. */
 @Composable
@@ -76,7 +76,7 @@ private fun entryMenu(folder: Folder, entry: FolderEntry): List<MenuItem> {
     }
     return listOf(
         MenuItem("History", Octicons.History16) { navigator.navigate(Route.Commits(repo, folder.location.ref, entry.path)) },
-        MenuItem("Copy path", Octicons.Copy16, startsGroup = true) { copy(entry.path, "the path") },
-        MenuItem("Copy permalink", Octicons.Link16) { navigator.webUrl(permalink)?.let { copy(it, "the permalink") } },
+        MenuItem("Copy path", Octicons.Copy16, startsGroup = true) { copy(entry.path, "Copied the path") },
+        MenuItem("Copy permalink", Octicons.Link16) { navigator.webUrl(permalink)?.let { copy(it, "Copied the permalink") } },
     )
 }

@@ -1,6 +1,7 @@
 package io.github.kuucheen.bettergithub.feature.discussions.create
 
 import androidx.lifecycle.viewModelScope
+import io.github.kuucheen.bettergithub.core.conversation.form.explanations
 import io.github.kuucheen.bettergithub.core.data.DraftStore
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
@@ -66,7 +67,7 @@ class NewDiscussionModel(start: Route.NewDiscussion, private val github: GitHubC
     private fun renderExplanations(form: DiscussionForm) {
         viewModelScope.launch {
             try {
-                _rendered.value = api.render(form.explanations())
+                _rendered.value = api.render(form.elements.explanations())
             } catch (_: GitHubException) {
                 // The form also works with plain explanations.
             }

@@ -36,6 +36,7 @@ import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.core.ui.PagedList
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.UserRow
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -101,7 +102,7 @@ private fun GistDetails.count(tab: GistTab): Int? = when (tab) {
 @Composable
 private fun GistMenu(gist: GistDetails, model: GistModel) {
     val navigator = LocalNavigator.current
-    val copy = rememberCopy(model)
+    val copy = rememberCopy()
     var askDelete by remember { mutableStateOf(false) }
     val items = buildList {
         if (gist.isMine) {

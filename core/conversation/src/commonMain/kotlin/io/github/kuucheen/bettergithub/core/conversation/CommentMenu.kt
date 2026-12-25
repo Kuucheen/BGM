@@ -16,6 +16,8 @@ import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Navigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.graphql.type.ReportedContentClassifiers
+import io.github.kuucheen.bettergithub.core.ui.Copy
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.ktor.http.encodeURLParameter
 
 private enum class CommentDialog { Hide, Delete }
@@ -64,7 +66,7 @@ private fun sharingItems(
     comment: CommentUi,
     conversation: Conversation,
     navigator: Navigator,
-    copy: (text: String, message: String) -> Unit,
+    copy: Copy,
 ): List<MenuItem> = buildList {
     add(MenuItem("Copy link", Octicons.Link16, startsGroup = isNotEmpty()) { copy(comment.url, "Link copied") })
     add(MenuItem("Copy Markdown", Octicons.Copy16, enabled = comment.body.isNotBlank()) { copy(comment.body, "Markdown copied") })

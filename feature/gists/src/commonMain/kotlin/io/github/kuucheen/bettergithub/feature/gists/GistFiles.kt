@@ -53,6 +53,7 @@ import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.ui.Loader
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import kotlinx.coroutines.launch
 
 /** The first tab of a gist: what it is about, followed by its files. */
@@ -177,7 +178,7 @@ private fun FileCard(file: GistFile, model: GistModel, onOpen: () -> Unit) {
 @Composable
 internal fun FileMenu(file: GistFile, model: GistModel, onOpen: (() -> Unit)?) {
     val navigator = LocalNavigator.current
-    val copy = rememberCopy(model)
+    val copy = rememberCopy()
     val items = buildList {
         if (file.text != null) {
             if (onOpen != null) add(MenuItem("View full screen", Octicons.ScreenFull16, onClick = onOpen))

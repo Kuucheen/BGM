@@ -20,9 +20,9 @@ import io.github.kuucheen.bettergithub.core.designsystem.TextInput
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
+import io.github.kuucheen.bettergithub.core.ui.FormPage
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.feature.copilot.shared.BranchPicker
-import io.github.kuucheen.bettergithub.feature.copilot.shared.FormPage
 import io.github.kuucheen.bettergithub.feature.copilot.shared.MenuField
 import io.github.kuucheen.bettergithub.feature.copilot.shared.MenuOption
 import io.github.kuucheen.bettergithub.feature.copilot.shared.RepositoryPicker

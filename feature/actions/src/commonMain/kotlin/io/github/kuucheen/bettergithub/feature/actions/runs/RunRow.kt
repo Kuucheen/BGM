@@ -31,6 +31,7 @@ import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.IconText
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.feature.actions.api.RunCommand
 import io.github.kuucheen.bettergithub.feature.actions.api.RunFilter
 import io.github.kuucheen.bettergithub.feature.actions.api.RunState
@@ -40,7 +41,6 @@ import io.github.kuucheen.bettergithub.feature.actions.api.duration
 import io.github.kuucheen.bettergithub.feature.actions.shared.RunCommandDialog
 import io.github.kuucheen.bettergithub.feature.actions.shared.RunStateIcon
 import io.github.kuucheen.bettergithub.feature.actions.shared.icon
-import io.github.kuucheen.bettergithub.feature.actions.shared.rememberCopy
 import io.github.kuucheen.bettergithub.feature.actions.shared.rememberNow
 
 @Composable

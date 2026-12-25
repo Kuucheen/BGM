@@ -19,6 +19,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.ProgressBar
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.ui.IconText
+import io.github.kuucheen.bettergithub.core.ui.formatDay
 import kotlin.math.roundToInt
 
 /** `Due by March 5, 2026`, `Past due by …`, `Closed …` or `No due date`, and when it was last changed. */

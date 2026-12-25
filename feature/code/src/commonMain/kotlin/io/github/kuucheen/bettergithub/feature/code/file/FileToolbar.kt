@@ -27,12 +27,12 @@ import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.ui.LoadContent
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.feature.code.push.FileEdit
 import io.github.kuucheen.bettergithub.feature.code.push.PushSheet
 import io.github.kuucheen.bettergithub.feature.code.push.afterPush
 import io.github.kuucheen.bettergithub.feature.code.shared.isSha
-import io.github.kuucheen.bettergithub.feature.code.shared.rememberCopy
 import org.koin.compose.koinInject
 
 /** The buttons and the menu in the top bar of a file. */
@@ -70,10 +70,10 @@ private fun readingItems(file: FileContent, view: FileViewState): List<MenuItem>
         ) { wrap.value = !wrapLines } else null,
         MenuItem("History", Octicons.History16) { navigator.navigate(Route.Commits(location.repo, location.ref, location.path)) },
         MenuItem("Contributors", Octicons.People16) { view.dialog = FileDialog.Contributors },
-        text?.let { MenuItem("Copy file", Octicons.Copy16, startsGroup = true) { copy(it, "the file") } },
-        MenuItem("Copy path", Octicons.RelFilePath16, startsGroup = text == null) { copy(location.path, "the path") },
+        text?.let { MenuItem("Copy file", Octicons.Copy16, startsGroup = true) { copy(it, "Copied the file") } },
+        MenuItem("Copy path", Octicons.RelFilePath16, startsGroup = text == null) { copy(location.path, "Copied the path") },
         MenuItem("Copy permalink", Octicons.Link16) {
-            navigator.webUrl(Route.File(location.repo, file.commit, location.path))?.let { copy(it, "the permalink") }
+            navigator.webUrl(Route.File(location.repo, file.commit, location.path))?.let { copy(it, "Copied the permalink") }
         },
     )
 }

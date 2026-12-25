@@ -74,11 +74,3 @@ internal class NewIssueApi(private val repo: RepoId, private val github: GitHubC
         val SEPARATOR_HTML = Regex("<p[^>]*>$SEPARATOR</p>")
     }
 }
-
-/** Everything in a form that is written in Markdown. */
-internal fun IssueForm.explanations(): List<String> = elements.flatMap { element ->
-    when (element) {
-        is FormElement.Markdown -> listOf(element.text)
-        is FormElement.Field -> listOf(element.description) + (element.input as? FormInput.Checkboxes)?.options.orEmpty().map { it.label }
-    }
-}.filter { it.isNotBlank() }.distinct()

@@ -43,12 +43,12 @@ import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.ui.PagedList
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.feature.actions.api.Cache
 import io.github.kuucheen.bettergithub.feature.actions.api.CacheOrder
 import io.github.kuucheen.bettergithub.feature.actions.details.MutedCaption
 import io.github.kuucheen.bettergithub.feature.actions.shared.BranchPanel
-import io.github.kuucheen.bettergithub.feature.actions.shared.rememberCopy
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 

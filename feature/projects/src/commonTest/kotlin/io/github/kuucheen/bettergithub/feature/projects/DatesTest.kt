@@ -9,7 +9,6 @@ import io.github.kuucheen.bettergithub.feature.projects.roadmap.Span
 import io.github.kuucheen.bettergithub.feature.projects.roadmap.Timeline
 import io.github.kuucheen.bettergithub.feature.projects.roadmap.span
 import io.github.kuucheen.bettergithub.feature.projects.settings.withNextIteration
-import io.github.kuucheen.bettergithub.feature.projects.shared.weeksOf
 import io.github.kuucheen.bettergithub.feature.projects.view.roadmapFields
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,14 +65,6 @@ class DatesTest {
         assertEquals(startField to dueField, roadmapFields(sampleFields, null, null))
         assertEquals(sprintField to sprintField, roadmapFields(listOf(sprintField, pointsField), null, null))
         assertEquals(sprintField, roadmapFields(sampleFields, "sprint", null).first)
-    }
-
-    @Test
-    fun weeksStartOnMonday() {
-        val weeks = weeksOf(LocalDate(2026, 3, 1))
-        assertEquals(6, weeks.size)
-        assertEquals(1, weeks.first().last()?.day)
-        assertTrue(weeks.all { it.size == 7 })
     }
 
     @Test

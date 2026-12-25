@@ -38,8 +38,8 @@ import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.LoadState
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.feature.actions.api.Workflow
-import io.github.kuucheen.bettergithub.feature.actions.shared.rememberCopy
 import kotlinx.serialization.json.add
 
 private const val ALL_WORKFLOWS = 0L

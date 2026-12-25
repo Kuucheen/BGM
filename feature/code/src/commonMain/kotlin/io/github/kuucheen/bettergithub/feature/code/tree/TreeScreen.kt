@@ -37,6 +37,7 @@ import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.feature.code.shared.Breadcrumbs
 import io.github.kuucheen.bettergithub.feature.code.shared.LatestCommit
@@ -44,7 +45,6 @@ import io.github.kuucheen.bettergithub.feature.code.shared.Location
 import io.github.kuucheen.bettergithub.feature.code.shared.RefButton
 import io.github.kuucheen.bettergithub.feature.code.shared.SubmoduleTarget
 import io.github.kuucheen.bettergithub.feature.code.shared.parentPath
-import io.github.kuucheen.bettergithub.feature.code.shared.rememberCopy
 import io.github.kuucheen.bettergithub.feature.code.shared.submoduleTarget
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -203,9 +203,9 @@ private fun folderMenu(folder: Folder): List<MenuItem> {
             "Copy path",
             Octicons.Copy16,
             startsGroup = true,
-        ) { copy(location.path, "the path") },
+        ) { copy(location.path, "Copied the path") },
         MenuItem("Copy permalink", Octicons.Link16, startsGroup = location.path.isEmpty()) {
-            navigator.webUrl(Route.Tree(location.repo, folder.commit, location.path))?.let { copy(it, "the permalink") }
+            navigator.webUrl(Route.Tree(location.repo, folder.commit, location.path))?.let { copy(it, "Copied the permalink") }
         },
         url?.let { MenuItem("Share", Octicons.ShareAndroid16, startsGroup = true) { navigator.share(it) } },
         url?.let { MenuItem("Open in browser", Octicons.LinkExternal16) { navigator.openInBrowser(it) } },

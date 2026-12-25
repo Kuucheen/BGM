@@ -35,6 +35,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.Octicon
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.feature.actions.api.Step
 import io.github.kuucheen.bettergithub.feature.actions.details.MutedCaption
 import io.github.kuucheen.bettergithub.feature.actions.log.FoldedLog
@@ -44,7 +45,6 @@ import io.github.kuucheen.bettergithub.feature.actions.log.LogSection
 import io.github.kuucheen.bettergithub.feature.actions.log.MAX_SHOWN_CHARACTERS
 import io.github.kuucheen.bettergithub.feature.actions.log.formatLogLine
 import io.github.kuucheen.bettergithub.feature.actions.log.parseAnsi
-import io.github.kuucheen.bettergithub.feature.actions.shared.rememberCopy
 import org.koin.compose.koinInject
 
 /** How lines are laid out. [columns] is the length of the longest line, for scrolling all of them together. */

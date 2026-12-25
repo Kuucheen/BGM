@@ -23,7 +23,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.network.graphql.type.IssueClosedStateReason
-import io.github.kuucheen.bettergithub.feature.issues.rememberCopy
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 

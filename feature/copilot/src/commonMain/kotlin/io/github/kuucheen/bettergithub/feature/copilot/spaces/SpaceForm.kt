@@ -9,7 +9,7 @@ import io.github.kuucheen.bettergithub.core.common.formatNumber
 import io.github.kuucheen.bettergithub.core.designsystem.CheckboxRow
 import io.github.kuucheen.bettergithub.core.designsystem.FormField
 import io.github.kuucheen.bettergithub.core.designsystem.TextInput
-import io.github.kuucheen.bettergithub.feature.copilot.shared.FormPage
+import io.github.kuucheen.bettergithub.core.ui.FormPage
 
 /** Creates or edits a Space. */
 @Composable

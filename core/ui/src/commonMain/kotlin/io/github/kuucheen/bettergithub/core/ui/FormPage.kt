@@ -1,4 +1,4 @@
-package io.github.kuucheen.bettergithub.feature.copilot.shared
+package io.github.kuucheen.bettergithub.core.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,13 +23,13 @@ import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 
 /** Lets the back gesture close a page that is part of a screen. */
 @Composable
-internal fun OnBack(onBack: () -> Unit) {
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onBack)
+fun OnBack(enabled: Boolean = true, onBack: () -> Unit) {
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = enabled, onBackCompleted = onBack)
 }
 
 /** A form that takes the place of the screen it belongs to, for input that is too long for a sheet. */
 @Composable
-internal fun FormPage(
+fun FormPage(
     title: String,
     submitText: String,
     onSubmit: () -> Unit,
@@ -39,7 +39,7 @@ internal fun FormPage(
     submitting: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    OnBack(onClose)
+    OnBack(onBack = onClose)
     Column(Modifier.fillMaxSize()) {
         TopBar(title, subtitle = subtitle, onBack = onClose, navigationIcon = Octicons.X24) {
             Button(

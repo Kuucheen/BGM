@@ -1,4 +1,4 @@
-package io.github.kuucheen.bettergithub.feature.issues.milestones
+package io.github.kuucheen.bettergithub.core.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,7 +40,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 
 /** `March 5, 2026`. */
-internal fun formatDay(date: LocalDate): String = "${date.month.title} ${date.day}, ${date.year}"
+fun formatDay(date: LocalDate): String = "${date.month.title} ${date.day}, ${date.year}"
 
 private val Enum<*>.title: String get() = name.lowercase().replaceFirstChar { it.uppercase() }
 
@@ -53,7 +53,7 @@ internal fun weeksOf(first: LocalDate): List<List<LocalDate?>> {
 
 /** One month of a calendar with arrows to the ones before and after it. */
 @Composable
-internal fun CalendarMonth(selected: LocalDate?, onSelect: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+fun CalendarMonth(selected: LocalDate?, onSelect: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     var month by remember { mutableStateOf((selected ?: today).let { LocalDate(it.year, it.month, 1) }) }
     BorderBox(modifier) {

@@ -33,11 +33,11 @@ import io.github.kuucheen.bettergithub.core.designsystem.SectionHeader
 import io.github.kuucheen.bettergithub.core.designsystem.SkeletonList
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.ui.LoadState
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.feature.actions.api.Annotation
 import io.github.kuucheen.bettergithub.feature.actions.api.AnnotationLevel
 import io.github.kuucheen.bettergithub.feature.actions.api.Artifact
 import io.github.kuucheen.bettergithub.feature.actions.api.duration
-import io.github.kuucheen.bettergithub.feature.actions.shared.rememberCopy
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.mapNotNull

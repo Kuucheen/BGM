@@ -15,13 +15,13 @@ import io.github.kuucheen.bettergithub.core.designsystem.MenuItem
 import io.github.kuucheen.bettergithub.core.designsystem.SubjectState
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.feature.pulls.list.chosen
 import io.github.kuucheen.bettergithub.feature.pulls.list.isOpen
 import io.github.kuucheen.bettergithub.feature.pulls.list.selected
 import io.github.kuucheen.bettergithub.feature.pulls.merge.MergeStatus
 import io.github.kuucheen.bettergithub.feature.pulls.merge.isFinished
 import io.github.kuucheen.bettergithub.feature.pulls.shared.BranchPicker
-import io.github.kuucheen.bettergithub.feature.pulls.shared.rememberCopy
 
 private enum class PullDialog { Title, Base }
 
@@ -67,8 +67,8 @@ private fun pullMenu(pull: PullDetail, models: PullModels, status: MergeStatus?,
             )
         }
         val command = "gh pr checkout ${pull.number}"
-        add(MenuItem("Copy checkout command", Octicons.Terminal16, startsGroup = true) { copy(command, "the command") })
-        add(MenuItem("Copy link", Octicons.Copy16) { copy(url, "the link") })
+        add(MenuItem("Copy checkout command", Octicons.Terminal16, startsGroup = true) { copy(command, "Copied the command") })
+        add(MenuItem("Copy link", Octicons.Copy16) { copy(url, "Copied the link") })
         add(MenuItem("Share", Octicons.ShareAndroid16) { navigator.share(url) })
         add(MenuItem("Open in browser", Octicons.LinkExternal16) { navigator.openInBrowser(url) })
     }

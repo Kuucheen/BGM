@@ -65,11 +65,11 @@ import io.github.kuucheen.bettergithub.core.ui.IconText
 import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.core.ui.RepoHeader
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.code.shared.RefButton
 import io.github.kuucheen.bettergithub.feature.code.shared.branchNameProblem
-import io.github.kuucheen.bettergithub.feature.code.shared.rememberCopy
 import io.github.kuucheen.bettergithub.feature.code.shared.suggestBranchName
 import kotlin.time.Clock
 import org.koin.compose.viewmodel.koinViewModel
@@ -240,7 +240,7 @@ private fun branchMenu(
             "Compare",
             Octicons.GitCompare16,
         ) { navigator.navigate(Route.Compare(repo, defaultBranch, branch.name)) },
-        MenuItem("Copy branch name", Octicons.Copy16) { copy(branch.name, "the branch name") },
+        MenuItem("Copy branch name", Octicons.Copy16) { copy(branch.name, "Copied the branch name") },
         navigator.webUrl(Route.Tree(repo, branch.name))?.let { MenuItem("Share", Octicons.ShareAndroid16) { navigator.share(it) } },
         if (mayRename) MenuItem("Rename branch", Octicons.Pencil16, startsGroup = true) { onDialog(BranchDialog.Rename(branch)) } else null,
         if (!isDefault && header?.canAdminister == true) {

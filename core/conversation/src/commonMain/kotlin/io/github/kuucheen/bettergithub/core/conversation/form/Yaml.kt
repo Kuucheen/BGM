@@ -1,4 +1,4 @@
-package io.github.kuucheen.bettergithub.feature.issues.create
+package io.github.kuucheen.bettergithub.core.conversation.form
 
 /** A value in a YAML document. */
 sealed interface Yaml {

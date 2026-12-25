@@ -1,4 +1,4 @@
-package io.github.kuucheen.bettergithub.feature.issues.milestones
+package io.github.kuucheen.bettergithub.core.ui
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -29,8 +29,8 @@ import io.github.kuucheen.bettergithub.core.designsystem.SegmentedControl
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.feature.repo.graphql.RepoOverviewQuery
-import io.github.kuucheen.bettergithub.feature.repo.rememberCopy
 
 internal enum class CloneProtocol(val title: String, val hint: String) {
     Https("HTTPS", "Clone using the web URL."),

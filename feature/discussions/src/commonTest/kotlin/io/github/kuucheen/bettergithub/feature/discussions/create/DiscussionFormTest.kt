@@ -1,5 +1,10 @@
 package io.github.kuucheen.bettergithub.feature.discussions.create
 
+import io.github.kuucheen.bettergithub.core.conversation.form.FormElement
+import io.github.kuucheen.bettergithub.core.conversation.form.FormValue
+import io.github.kuucheen.bettergithub.core.conversation.form.YamlException
+import io.github.kuucheen.bettergithub.core.conversation.form.errorFor
+import io.github.kuucheen.bettergithub.core.conversation.form.toBody
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -56,7 +61,7 @@ class DiscussionFormTest {
         """.trimIndent(),
     )
 
-    private fun field(id: String) = form.fields.first { it.id == id }
+    private fun field(id: String) = form.elements.filterIsInstance<FormElement.Field>().first { it.id == id }
 
     @Test
     fun readsTheHeader() {
@@ -68,7 +73,7 @@ class DiscussionFormTest {
 
     @Test
     fun writesAnswersLikeTheWebsite() {
-        val body = form.toBody(
+        val body = form.elements.toBody(
             mapOf(
                 "version" to FormValue.Text(" 2.0 "),
                 "logs" to FormValue.Text("$ run\nfailed\n"),
@@ -104,7 +109,7 @@ class DiscussionFormTest {
             """.trimIndent(),
             body,
         )
-        assertEquals("_No response_", form.toBody(emptyMap()).split("\n\n")[3])
+        assertEquals("_No response_", form.elements.toBody(emptyMap()).split("\n\n")[3])
     }
 
     @Test

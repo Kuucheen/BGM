@@ -45,6 +45,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.SectionHeader
 import io.github.kuucheen.bettergithub.core.designsystem.TextInput
 import io.github.kuucheen.bettergithub.core.designsystem.TopBar
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
+import io.github.kuucheen.bettergithub.core.ui.FormPage
 import io.github.kuucheen.bettergithub.feature.projects.model.FieldOption
 import io.github.kuucheen.bettergithub.feature.projects.model.FieldType
 import io.github.kuucheen.bettergithub.feature.projects.model.Iteration
@@ -55,7 +56,6 @@ import io.github.kuucheen.bettergithub.feature.projects.model.optionColors
 import io.github.kuucheen.bettergithub.feature.projects.model.today
 import io.github.kuucheen.bettergithub.feature.projects.project.ProjectAdmin
 import io.github.kuucheen.bettergithub.feature.projects.project.ProjectModel
-import io.github.kuucheen.bettergithub.feature.projects.shared.FormPage
 import io.github.kuucheen.bettergithub.feature.projects.shared.OptionDot
 import io.github.kuucheen.bettergithub.feature.projects.shared.icon
 import kotlinx.datetime.DateTimeUnit

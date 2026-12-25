@@ -38,8 +38,8 @@ import io.github.kuucheen.bettergithub.core.designsystem.style
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.network.graphql.type.IssueClosedStateReason
 import io.github.kuucheen.bettergithub.core.ui.icon
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.feature.issues.milestones.Milestone
-import io.github.kuucheen.bettergithub.feature.issues.rememberCopy
 
 private enum class IssuePicker { Labels, Assignees, Milestone }
 

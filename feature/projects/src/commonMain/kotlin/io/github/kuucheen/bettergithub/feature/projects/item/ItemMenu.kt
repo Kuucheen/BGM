@@ -11,13 +11,13 @@ import io.github.kuucheen.bettergithub.core.designsystem.KebabButton
 import io.github.kuucheen.bettergithub.core.designsystem.MenuItem
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.core.ui.route
 import io.github.kuucheen.bettergithub.feature.projects.model.ItemKind
 import io.github.kuucheen.bettergithub.feature.projects.model.Project
 import io.github.kuucheen.bettergithub.feature.projects.model.ProjectItem
 import io.github.kuucheen.bettergithub.feature.projects.project.ItemsController
 import io.github.kuucheen.bettergithub.feature.projects.shared.RepositoryPicker
-import io.github.kuucheen.bettergithub.feature.projects.shared.rememberCopy
 
 @Composable
 internal fun ItemMenu(item: ProjectItem, project: Project, items: ItemsController, onEditTitle: () -> Unit, onDismiss: () -> Unit) {

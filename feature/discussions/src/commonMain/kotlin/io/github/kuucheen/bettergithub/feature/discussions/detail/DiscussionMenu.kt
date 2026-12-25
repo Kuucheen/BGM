@@ -18,9 +18,9 @@ import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.GitHubException
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.feature.discussions.CategoryUi
 import io.github.kuucheen.bettergithub.feature.discussions.list.CategoryPanel
-import io.github.kuucheen.bettergithub.feature.discussions.rememberCopy
 
 private enum class DiscussionDialog { Title, Category, Labels, Lock, Delete }
 

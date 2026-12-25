@@ -44,6 +44,7 @@ import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.network.Page
 import io.github.kuucheen.bettergithub.core.network.graphql.type.CreateProjectV2StatusUpdateInput
 import io.github.kuucheen.bettergithub.core.network.graphql.type.UpdateProjectV2StatusUpdateInput
+import io.github.kuucheen.bettergithub.core.ui.FormPage
 import io.github.kuucheen.bettergithub.core.ui.IconText
 import io.github.kuucheen.bettergithub.core.ui.PagedList
 import io.github.kuucheen.bettergithub.core.ui.Pager
@@ -60,7 +61,6 @@ import io.github.kuucheen.bettergithub.feature.projects.model.ProjectStatus
 import io.github.kuucheen.bettergithub.feature.projects.model.formatDay
 import io.github.kuucheen.bettergithub.feature.projects.model.status
 import io.github.kuucheen.bettergithub.feature.projects.shared.DateSheet
-import io.github.kuucheen.bettergithub.feature.projects.shared.FormPage
 import io.github.kuucheen.bettergithub.feature.projects.shared.ProjectStatusLabel
 import io.github.kuucheen.bettergithub.feature.projects.shared.icon
 import io.github.kuucheen.bettergithub.feature.projects.shared.projectStatuses

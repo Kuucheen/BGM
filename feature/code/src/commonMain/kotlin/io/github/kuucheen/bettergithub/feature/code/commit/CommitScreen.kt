@@ -36,12 +36,12 @@ import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.core.ui.LoadMoreEffect
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.pagedItems
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.feature.code.diff.CountingScope
 import io.github.kuucheen.bettergithub.feature.code.diff.DiffHeader
 import io.github.kuucheen.bettergithub.feature.code.diff.lineAt
 import io.github.kuucheen.bettergithub.feature.code.diff.positionOf
 import io.github.kuucheen.bettergithub.feature.code.diff.rememberDiffFilesState
-import io.github.kuucheen.bettergithub.feature.code.shared.rememberCopy
 import io.github.kuucheen.bettergithub.feature.code.shared.shortRef
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -173,10 +173,10 @@ private fun commitMenu(repo: RepoId, commit: CommitDetail): List<MenuItem> {
     return listOfNotNull(
         MenuItem("Browse files", Octicons.Code16) { navigator.navigate(Route.Tree(repo, sha)) },
         MenuItem("History up to here", Octicons.History16) { navigator.navigate(Route.Commits(repo, sha)) },
-        MenuItem("Copy full SHA", Octicons.Copy16, startsGroup = true) { copy(sha, "the commit hash") },
-        MenuItem("Copy message", Octicons.Copy16) { copy(commit.summary.message, "the commit message") },
+        MenuItem("Copy full SHA", Octicons.Copy16, startsGroup = true) { copy(sha, "Copied the commit hash") },
+        MenuItem("Copy message", Octicons.Copy16) { copy(commit.summary.message, "Copied the commit message") },
         MenuItem("Copy revert command", Octicons.Undo16, description = "GitHub can only revert pull requests") {
-            copy(if (commit.parents.size > 1) "git revert -m 1 $sha" else "git revert $sha", "the command")
+            copy(if (commit.parents.size > 1) "git revert -m 1 $sha" else "git revert $sha", "Copied the command")
         },
         url?.let { MenuItem("View patch", Octicons.Diff16, startsGroup = true) { navigator.openInBrowser("$it.patch") } },
         url?.let { MenuItem("Share", Octicons.ShareAndroid16) { navigator.share(it) } },

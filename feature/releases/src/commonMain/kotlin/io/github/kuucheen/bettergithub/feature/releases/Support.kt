@@ -5,11 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.kuucheen.bettergithub.core.designsystem.LocalToaster
 import io.github.kuucheen.bettergithub.core.designsystem.SelectPanel
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
@@ -26,21 +23,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-
-/** Puts text on the clipboard and says so. */
-@Composable
-internal fun rememberCopy(): (String) -> Unit {
-    // The replacement, LocalClipboard, can't create entries in shared code yet.
-    @Suppress("DEPRECATION")
-    val clipboard = LocalClipboardManager.current
-    val toaster = LocalToaster.current
-    return remember(clipboard, toaster) {
-        { text ->
-            clipboard.setText(AnnotatedString(text))
-            toaster.show("Copied")
-        }
-    }
-}
 
 /** GitHub can sort tags by date, but branches only by name. */
 enum class RefKind(internal val prefix: String, internal val order: RefOrder) {

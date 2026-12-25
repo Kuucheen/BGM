@@ -1,14 +1,13 @@
 package io.github.kuucheen.bettergithub.feature.issues.create
 
 import io.github.kuucheen.bettergithub.core.conversation.LabelUi
-import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
+import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.feature.issues.FakeGitHub
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 
 class NewIssueApiTest {
@@ -45,15 +44,5 @@ class NewIssueApiTest {
         assertContains(html.getValue("One"), "<p>One</p>")
         assertContains(html.getValue("Two"), "<p>Two</p>")
         assertEquals(1, github.requests.size)
-    }
-
-    @Test
-    fun restoresChoicesOnlyIfTheOptionsStillExist() {
-        val field = FormElement.Field(
-            "os", "OS", "", required = false, FormValue.Choice(emptySet()), FormInput.Dropdown(listOf("Linux", "macOS"), true),
-        )
-        assertEquals("0,1", FormValue.Choice(setOf(1, 0)).encode())
-        assertEquals(FormValue.Choice(setOf(1)), field.decode("1,7"))
-        assertNull(field.decode(""))
     }
 }

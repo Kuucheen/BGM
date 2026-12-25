@@ -19,6 +19,8 @@ import io.github.kuucheen.bettergithub.core.designsystem.ButtonVariant
 import io.github.kuucheen.bettergithub.core.designsystem.FormField
 import io.github.kuucheen.bettergithub.core.designsystem.TextInput
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
+import io.github.kuucheen.bettergithub.core.ui.CalendarMonth
+import io.github.kuucheen.bettergithub.core.ui.formatDay
 
 /** The form for a new milestone, or for changing [milestone]. */
 @Composable

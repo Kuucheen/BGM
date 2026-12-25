@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import io.github.kuucheen.bettergithub.core.conversation.form.FormFields
 import io.github.kuucheen.bettergithub.core.designsystem.ActionListItem
 import io.github.kuucheen.bettergithub.core.designsystem.Banner
 import io.github.kuucheen.bettergithub.core.designsystem.Blankslate
@@ -144,7 +145,7 @@ private fun DiscussionEditor(draft: DiscussionDraft, model: NewDiscussionModel) 
                 MarkdownEditor(draft.body, draft::changeBody, placeholder = placeholder, repo = repo, minLines = 10)
             }
         } else {
-            FormFields(draft.form, draft, repo, rendered)
+            FormFields(draft.form.elements, draft, repo, rendered)
         }
         if (draft.category.isAnswerable) {
             Banner(

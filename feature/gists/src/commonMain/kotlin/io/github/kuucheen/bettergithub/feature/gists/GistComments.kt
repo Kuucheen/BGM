@@ -58,6 +58,7 @@ import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.PagedList
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
+import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -190,7 +191,7 @@ private fun CommentMenu(
     onEdit: () -> Unit,
     onDeleted: () -> Unit,
 ) {
-    val copy = rememberCopy(model)
+    val copy = rememberCopy()
     var askDelete by remember { mutableStateOf(false) }
     val items = buildList {
         add(MenuItem("Copy link", Octicons.Link16) { copy("${gist.webUrl}#gistcomment-${comment.id}", "Link copied") })

@@ -1,4 +1,4 @@
-package io.github.kuucheen.bettergithub.feature.issues.create
+package io.github.kuucheen.bettergithub.core.conversation.form
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,13 +33,13 @@ import io.github.kuucheen.bettergithub.core.markup.GitHubHtml
 import io.github.kuucheen.bettergithub.core.markup.MarkdownEditor
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 
-/** The questions of an issue form. [rendered] has the HTML for the explanations as soon as GitHub has sent it. */
+/** The questions of a form. [rendered] has the HTML for the [explanations] as soon as GitHub has sent it. */
 @Composable
-internal fun FormFields(form: IssueForm, draft: IssueDraft, repo: RepoId, rendered: Map<String, String>) {
-    val firstError = form.fields.firstOrNull { draft.errorFor(it) != null }
+fun FormFields(elements: List<FormElement>, draft: FormDraft, repo: RepoId, rendered: Map<String, String>) {
+    val firstError = draft.firstError
     val errorPosition = remember { BringIntoViewRequester() }
     LaunchedEffect(draft.attempts) { if (firstError != null) errorPosition.bringIntoView() }
-    form.elements.forEach { element ->
+    elements.forEach { element ->
         when (element) {
             is FormElement.Markdown -> Explanation(element.text, repo, rendered)
             is FormElement.Field -> FormField(
