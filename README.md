@@ -10,6 +10,14 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Kuucheen/BGM/releases/latest"><img src="https://img.shields.io/github/v/release/Kuucheen/BGM?style=flat&label=release" alt="Latest release"></a>
+  <a href="#installing"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat&logo=android&logoColor=white" alt="Android 8.0 or later"></a>
+  <a href="#installing"><img src="https://img.shields.io/badge/iOS-16%2B-0A84FF?style=flat&logo=apple&logoColor=white" alt="iOS 16 or later"></a>
+  <a href="#development"><img src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?style=flat&logo=kotlin&logoColor=white" alt="Built with Kotlin Multiplatform"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Kuucheen/BGM?style=flat" alt="MIT license"></a>
+</p>
+
+<p align="center">
   <a href="#installing">Install</a> ·
   <a href="#building">Build</a> ·
   <a href="#signing-in">Sign in</a> ·
