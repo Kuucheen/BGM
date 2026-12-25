@@ -9,9 +9,13 @@ final class ScreenTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testSignIn() {
+    /// Without the proxy only an account from an earlier start can be there.
+    func testStaysSignedIn() {
+        open("https://github.com/cli/cli")
+        app.terminate()
+        app.launchEnvironment = [:]
         app.launch()
-        capture("sign-in")
+        capture("still-signed-in")
     }
 
     func testRepository() {

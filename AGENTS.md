@@ -96,3 +96,10 @@ adb shell am broadcast -n io.github.kuucheen.bettergithub.debug/io.github.kuuche
 The iOS app needs a Mac. `iosApp/screenshots.sh <folder>` starts it in a simulator, signs in through the proxy and takes pictures.
 Pull requests that touch `iosApp` or `iosMain` do that on GitHub, see the artifact `ios-screenshots`. macOS runners use up ten times
 the minutes of others, so check with `compileIos` first.
+
+## Releases
+
+Publish a release on GitHub with a tag such as `v1.2.3`. `.github/workflows/build.yml` then builds both apps with that version and
+adds the `.apk` and the `.ipa` to the release, which takes about 20 minutes. The `.apk` is signed with the key in the secrets
+`ANDROID_KEYSTORE` (the file in Base64, with the alias `release`) and `ANDROID_KEYSTORE_PASSWORD`. Android refuses updates that are
+signed with another key.

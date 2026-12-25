@@ -56,7 +56,7 @@ jobs:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          [[ -n $KEYSTORE && -n $PASSWORD ]] || { echo "::error::The secrets with the signing key are missing, see README.md"; exit 1; }
+          [[ -n $KEYSTORE && -n $PASSWORD ]] || { echo "::error::The secrets with the signing key are missing, see AGENTS.md"; exit 1; }
           base64 -d <<< "$KEYSTORE" > release.jks
           printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=release\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > keystore.properties
       - run: ./gradlew --console=plain :androidApp:assembleRelease "-Pbgm.version=$VERSION" "-Pbgm.build=$GITHUB_RUN_NUMBER"
