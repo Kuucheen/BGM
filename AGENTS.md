@@ -1,6 +1,6 @@
 # Working on Better GitHub Mobile
 
-A GitHub client for Android that aims to do everything github.com does, in GitHub's own design. It is written with
+A native GitHub client that aims to do everything github.com does, in GitHub's own design. It is written with
 Kotlin Multiplatform and Compose Multiplatform so that an iOS app can follow: everything except `androidApp` is shared.
 
 ## Modules
