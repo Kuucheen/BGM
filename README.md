@@ -2,31 +2,29 @@
   <img src="docs/banner.png" alt="BGM (Better GitHub Mobile) showing insights, a gist, and repository settings">
 </p>
 
-<h1 align="center">BGM</h1>
+<h3 align="center">An unofficial GitHub app for Android and iOS</h3>
 
 <p align="center">
-  Better GitHub Mobile: an unofficial GitHub app for Android and iOS,<br>
-  built to match github.com using GitHub's own <a href="https://primer.style">Primer</a> design system.
+  Built to match github.com, using GitHub's own <a href="https://primer.style">Primer</a> design system.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Kuucheen/BGM/releases/latest"><img src="https://img.shields.io/github/v/release/Kuucheen/BGM?style=flat&label=release" alt="Latest release"></a>
-  <a href="#installing"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat&logo=android&logoColor=white" alt="Android 8.0 or later"></a>
-  <a href="#installing"><img src="https://img.shields.io/badge/iOS-16%2B-0A84FF?style=flat&logo=apple&logoColor=white" alt="iOS 16 or later"></a>
-  <a href="#development"><img src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?style=flat&logo=kotlin&logoColor=white" alt="Built with Kotlin Multiplatform"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Kuucheen/BGM?style=flat" alt="MIT license"></a>
+  <a href="#installing"><img src="https://img.shields.io/badge/Android_8.0%2B-151b23?style=for-the-badge&logo=android&logoColor=3DDC84" alt="Android 8.0 or later"></a>
+  <a href="#installing"><img src="https://img.shields.io/badge/iOS_16%2B-151b23?style=for-the-badge&logo=apple&logoColor=white" alt="iOS 16 or later"></a>
+  <a href="#development"><img src="https://img.shields.io/badge/Kotlin_Multiplatform-151b23?style=for-the-badge&logo=kotlin&logoColor=A97BFF" alt="Built with Kotlin Multiplatform"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/MIT_license-151b23?style=for-the-badge" alt="MIT license"></a>
 </p>
 
 <p align="center">
-  <a href="#installing">Install</a> ·
-  <a href="#building">Build</a> ·
-  <a href="#signing-in">Sign in</a> ·
-  <a href="#development">Develop</a>
+  <a href="#installing"><b>Install</b></a> &nbsp;·&nbsp;
+  <a href="#signing-in"><b>Sign in</b></a> &nbsp;·&nbsp;
+  <a href="#building"><b>Build</b></a> &nbsp;·&nbsp;
+  <a href="#development"><b>Develop</b></a>
 </p>
 
-Built with Kotlin Multiplatform and Compose Multiplatform so Android and iOS share the same core app behind a thin native shell.
-
-This is an independent project and is not affiliated with, endorsed by, or supported by GitHub.
+<p align="center">
+  <sub>An independent project, not affiliated with, endorsed by, or supported by GitHub.</sub>
+</p>
 
 ## Features
 
@@ -175,6 +173,8 @@ Tokens are stored encrypted using the Android Keystore on Android and the Keycha
 GitHub host associated with each account. The app contains no analytics or tracking.
 
 ## Development
+
+BGM is built with Kotlin Multiplatform and Compose Multiplatform, so Android and iOS share the same core app behind a thin native shell.
 
 See [AGENTS.md](AGENTS.md) for the module structure, project guidelines, and testing workflow. Live-data screen tests run through
 `node tools/api-proxy.mjs`, a local read-only proxy backed by your GitHub CLI (`gh`) sign-in.
