@@ -1,13 +1,14 @@
 # Working on Better GitHub Mobile
 
 A native GitHub client that aims to do everything github.com does, in GitHub's own design. It is written with
-Kotlin Multiplatform and Compose Multiplatform so that an iOS app can follow: everything except `androidApp` is shared.
+Kotlin Multiplatform and Compose Multiplatform for Android and iOS: everything except `androidApp` and `iosApp` is shared.
 
 ## Modules
 
 | Module | What is in it |
 |---|---|
 | `androidApp` | The Android app: activity, manifest, icon, background work |
+| `iosApp` | The iOS app: Xcode project, icon, scripts. Its Kotlin part is in `shared/src/iosMain` |
 | `shared` | The app itself: navigation, tabs, theme, list of features (`Features.kt`) |
 | `core/common` | Formatting of numbers, dates and sizes |
 | `core/network` | `GitHubClient` for GraphQL and REST, errors, response cache, GitHub's GraphQL schema |
@@ -48,8 +49,8 @@ Kotlin Multiplatform and Compose Multiplatform so that an iOS app can follow: ev
 
 ## READMEs
 
-READMEs, wiki pages, release notes and Markdown files (`rememberReadme`) have to look exactly like on github.com. Android shows them
-in a `WebView` with GitHub's own stylesheet; the code is in `core/markup/…/web`, and the page in
+READMEs, wiki pages, release notes and Markdown files (`rememberReadme`) have to look exactly like on github.com. The apps show them
+in a `WebView` or `WKWebView` with GitHub's own stylesheet; the code is in `core/markup/…/web`, and the page in
 `core/markup/src/commonMain/composeResources/files/readme`. Comments (`GitHubHtml`) are drawn natively, which also is the fallback
 where there is no browser. `markdown.css` and `formulas.js` are generated: `cd tools/readme && npm install && npm run generate`.
 
@@ -74,6 +75,7 @@ KDoc on public API of `core` modules. No unused code, no `TODO`, no placeholders
 tools/build.sh :feature:social:compileKotlinJvm     # fastest check while working
 tools/build.sh :feature:social:jvmTest              # tests, including screenshots
 tools/build.sh :androidApp:assembleDebug            # the app
+tools/build.sh compileIos -Pbgm.enableIos=true      # everything for iOS, also works without a Mac
 ```
 
 Always use `tools/build.sh`; it runs one build at a time, because several at once need more memory than most machines have,
@@ -90,3 +92,7 @@ on GitHub that way:
 adb reverse tcp:8787 tcp:8787
 adb shell am broadcast -n io.github.kuucheen.bettergithub.debug/io.github.kuucheen.bettergithub.ProxySignInReceiver
 ```
+
+The iOS app needs a Mac. `iosApp/screenshots.sh <folder>` starts it in a simulator, signs in through the proxy and takes pictures.
+Pull requests that touch `iosApp` or `iosMain` do that on GitHub, see the artifact `ios-screenshots`. macOS runners use up ten times
+the minutes of others, so check with `compileIos` first.

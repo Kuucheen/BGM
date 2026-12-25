@@ -10,12 +10,13 @@
 </p>
 
 <p align="center">
+  <a href="#installing">Install</a> ·
   <a href="#building">Build</a> ·
   <a href="#signing-in">Sign in</a> ·
   <a href="#development">Develop</a>
 </p>
 
-It is written with Kotlin Multiplatform and Compose Multiplatform, so that an iOS app can share everything but a thin shell.
+It runs on Android and iOS. Both apps are written with Kotlin Multiplatform and Compose Multiplatform and share everything but a thin shell.
 
 This is an independent project. It is not made, endorsed or supported by GitHub.
 
@@ -36,7 +37,23 @@ This is an independent project. It is not made, endorsed or supported by GitHub.
 What GitHub offers no API for opens in the browser, and the app says so. Examples are Copilot Chat, resolving merge conflicts,
 achievements and pinning discussions.
 
+## Installing
+
+Every [release](https://github.com/Kuucheen/BGM/releases) has a file for each system.
+
+**Android** (8.0 or later): download the `.apk`, open it, and allow installing apps from there.
+
+**iOS** (16 or later): the `.ipa` isn't signed, so a tool has to sign it with your own Apple account while installing it. Use
+[SideStore](https://sidestore.io), [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io). With a free account the app
+stops opening after 7 days unless the tool refreshes it.
+
+Because Apple only lets an app open links to its own website, links to github.com can't open in the iOS app directly. Replace
+`https` with `bettergithub`, for example in a shortcut: `bettergithub://github.com/owner/repo`. iOS also decides itself how often the
+app may look for new notifications, so they can arrive late.
+
 ## Building
+
+### Android
 
 You need a JDK (built and tested with version 25) and the Android SDK (platform 37).
 
@@ -47,6 +64,22 @@ You need a JDK (built and tested with version 25) and the Android SDK (platform 
 
 For a signed release, create `keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, then run
 `./gradlew :androidApp:assembleRelease`.
+
+### iOS
+
+You need a Mac with Xcode 26 and a JDK. Open `iosApp/BetterGitHub.xcodeproj`, choose your team under *Signing & Capabilities* and run
+the app, or build the file for sideloading:
+
+```sh
+iosApp/build-ipa.sh BetterGitHubMobile.ipa
+```
+
+### Releases
+
+Publish a release on GitHub with a tag such as `v1.2.3`. The [workflow](.github/workflows/build.yml) then builds both apps with that
+version and adds them to the release, which takes a while. It signs the `.apk` with the key in the secrets `ANDROID_KEYSTORE`
+(the file in Base64, with the alias `release`) and `ANDROID_KEYSTORE_PASSWORD`. Keep a copy of that key: Android refuses updates that
+are signed with another one.
 
 ## Signing in
 
@@ -111,18 +144,13 @@ The client ID in `gradle.properties` belongs to this project. If you publish you
 
 ### How tokens are kept
 
-Tokens are encrypted with a key from the Android Keystore, are excluded from backups, and are only sent to the GitHub server of
+Tokens are encrypted with a key from the Android Keystore or kept in the Keychain of iOS, are excluded from backups, and are only sent to the GitHub server of
 their account. The app has no analytics.
 
 ## Development
 
 [AGENTS.md](AGENTS.md) explains the modules, the rules and how to test. Tests with real data run through `node tools/api-proxy.mjs`,
 a read-only proxy that uses your GitHub CLI sign-in.
-
-### iOS
-
-All shared code avoids Android and JVM APIs. `./gradlew compileIos -Pbgm.enableIos=true` checks that it compiles for iOS. Still missing
-are an Xcode project, `SecureStore` with the Keychain, `FileActions`, and notifications in the background.
 
 ## Licenses
 
