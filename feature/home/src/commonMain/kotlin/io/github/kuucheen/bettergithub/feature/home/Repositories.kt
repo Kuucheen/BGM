@@ -5,6 +5,7 @@ import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.ui.RepoSummary
+import io.github.kuucheen.bettergithub.feature.home.graphql.RepositoryByNameQuery
 import io.github.kuucheen.bettergithub.feature.home.graphql.RepositoryDetailsQuery
 import io.github.kuucheen.bettergithub.feature.home.graphql.fragment.RepositoryInfo
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,17 +56,30 @@ internal class RepoDetailsStore(private val github: GitHubClient) {
                     val found = response.value.search.nodes.orEmpty().mapNotNull { it?.repositoryInfo?.toDetails() }
                     _details.update { known -> known + found.associateBy { it.summary.repo.key } }
                 }
+                names.filter { it !in _details.value }.take(MAX_RENAMED).forEach { loadRenamed(it) }
             } catch (_: GitHubException) {
                 requested -= names.toSet()
             }
         }
     }
 
-    fun change(repo: RepoId, change: (RepoDetails) -> RepoDetails) =
-        _details.update { known -> known[repo.key]?.let { known + (repo.key to change(it)) } ?: known }
+    private suspend fun loadRenamed(name: String) {
+        val repo = RepoId.parse(name) ?: return
+        try {
+            github.cachedQuery(RepositoryByNameQuery(repo.owner, repo.name)).collect { response ->
+                response.value.repository?.repositoryInfo?.toDetails()?.let { found -> _details.update { it + (name to found) } }
+            }
+        } catch (_: GitHubException.NotFound) {
+            // Deleted or private by now.
+        }
+    }
+
+    fun change(id: String, change: (RepoDetails) -> RepoDetails) =
+        _details.update { known -> known.mapValues { (_, details) -> if (details.id == id) change(details) else details } }
 
     private companion object {
         const val MAX_PER_REQUEST = 100
+        const val MAX_RENAMED = 5
     }
 }
 

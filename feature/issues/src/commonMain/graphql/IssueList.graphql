@@ -1,0 +1,143 @@
+query SearchIssues($query: String!, $after: String) {
+  search(type: ISSUE_ADVANCED, first: 25, query: $query, after: $after) {
+    issueCount
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...ListIssue
+      ...ListPull
+    }
+  }
+}
+
+query CountIssues($open: String!, $closed: String!) {
+  open: search(type: ISSUE_ADVANCED, first: 1, query: $open) {
+    issueCount
+  }
+  closed: search(type: ISSUE_ADVANCED, first: 1, query: $closed) {
+    issueCount
+  }
+}
+
+query PinnedIssues($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    viewerCanCreateIssues
+    pinnedIssues(first: 3) {
+      nodes {
+        id
+        issue {
+          ...ListIssue
+        }
+      }
+    }
+  }
+}
+
+fragment ListIssue on Issue {
+  ...IssueReference
+  createdAt
+  closedAt
+  viewerCanClose
+  viewerCanReopen
+  viewerCanLabel
+  viewerCanAssign
+  viewerCanSetMilestone
+  author {
+    ...ActorFields
+  }
+  labels(first: 20, orderBy: { field: NAME, direction: ASC }) {
+    nodes {
+      ...LabelFields
+    }
+  }
+  assignedActors(first: 10) {
+    nodes {
+      ...ActorFields
+    }
+  }
+  milestone {
+    ...MilestoneFields
+  }
+  issueType {
+    ...IssueTypeFields
+  }
+  comments {
+    totalCount
+  }
+  subIssuesSummary {
+    total
+    completed
+  }
+  closedByPullRequestsReferences(first: 1, includeClosedPrs: true) {
+    totalCount
+  }
+}
+
+fragment ListPull on PullRequest {
+  ...PullReference
+  createdAt
+  closedAt
+  author {
+    ...ActorFields
+  }
+  labels(first: 20, orderBy: { field: NAME, direction: ASC }) {
+    nodes {
+      ...LabelFields
+    }
+  }
+  assignedActors(first: 10) {
+    nodes {
+      ...ActorFields
+    }
+  }
+  comments {
+    totalCount
+  }
+}
+
+mutation CloseIssue($id: ID!, $reason: IssueClosedStateReason!, $duplicateOf: ID) {
+  closeIssue(input: { issueId: $id, stateReason: $reason, duplicateIssueId: $duplicateOf }) {
+    clientMutationId
+  }
+}
+
+mutation ReopenIssue($id: ID!) {
+  reopenIssue(input: { issueId: $id }) {
+    clientMutationId
+  }
+}
+
+# The repositories and organizations the lists across all of GitHub can be narrowed down to.
+query MyRepositories {
+  viewer {
+    id
+    login
+    topRepositories(first: 50, orderBy: { field: UPDATED_AT, direction: DESC }) {
+      nodes {
+        id
+        nameWithOwner
+        owner {
+          avatarUrl(size: 64)
+        }
+      }
+    }
+  }
+}
+
+query MyOrganizations {
+  viewer {
+    id
+    login
+    organizations(first: 100) {
+      nodes {
+        id
+        login
+        name
+        avatarUrl(size: 64)
+      }
+    }
+  }
+}

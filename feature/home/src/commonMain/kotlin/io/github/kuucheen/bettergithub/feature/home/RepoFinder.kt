@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,6 +103,7 @@ private fun OwnRepositoriesQuery.Data.toSummaries() =
 fun RepoPickerSheet(title: String, onPick: (RepoId) -> Unit, onDismiss: () -> Unit, model: RepoFinderModel = koinViewModel()) {
     val query by model.query.collectAsStateWithLifecycle()
     val found by model.found.collectAsStateWithLifecycle()
+    LaunchedEffect(model) { model.setQuery("") }
     BottomSheet(onDismiss, title, scrollable = false) {
         SearchInput(query, model::setQuery, Modifier.padding(16.dp), placeholder = "Find a repository")
         Divider()
@@ -119,6 +121,7 @@ fun FavoritesSheet(home: HomeModel, onDismiss: () -> Unit, finder: RepoFinderMod
     val favorites by home.favorites.collectAsStateWithLifecycle()
     val details by home.details.collectAsStateWithLifecycle()
     val favoriteKeys = favorites.map { it.key }.toSet()
+    LaunchedEffect(finder) { finder.setQuery("") }
     BottomSheet(onDismiss, "Favorites", scrollable = false) {
         SearchInput(query, finder::setQuery, Modifier.padding(16.dp), placeholder = "Find a repository to add")
         Divider()

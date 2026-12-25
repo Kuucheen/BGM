@@ -1,4 +1,7 @@
 <resources>
     <color name="background">#FFFFFF</color>
     <color name="icon_background">#0D1117</color>
+    <color name="accent">#0969DA</color>
+    <!-- Launchers put these icons on a light circle in both modes. -->
+    <color name="shortcut_icon">#1F2328</color>
 </resources>

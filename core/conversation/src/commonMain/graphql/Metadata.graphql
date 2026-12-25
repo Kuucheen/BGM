@@ -115,14 +115,14 @@ fragment ReviewerFields on RequestedReviewer {
   ...ActorFields
   ... on Team {
     id
-    name
+    teamName: name
     combinedSlug
     url
     teamAvatarUrl: avatarUrl(size: 100)
   }
   ... on EnterpriseTeam {
     id
-    name
+    teamName: name
     combinedSlug
   }
 }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.fold
 
 /** The state of the merge box and everything its buttons do. */
 class MergeModel(private val repo: RepoId, private val number: Int, private val github: GitHubClient) : ScreenModel() {

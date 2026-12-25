@@ -1,0 +1,30 @@
+query PullViewedFiles($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    id
+    pullRequest(number: $number) {
+      id
+      files(first: 100, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          path
+          viewerViewedState
+        }
+      }
+    }
+  }
+}
+
+mutation MarkFileViewed($pullId: ID!, $path: String!) {
+  markFileAsViewed(input: { pullRequestId: $pullId, path: $path }) {
+    clientMutationId
+  }
+}
+
+mutation UnmarkFileViewed($pullId: ID!, $path: String!) {
+  unmarkFileAsViewed(input: { pullRequestId: $pullId, path: $path }) {
+    clientMutationId
+  }
+}

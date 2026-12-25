@@ -3,9 +3,6 @@ query OrganizationAccess($org: String!) {
     login
   }
   organization(login: $org) {
-    id
-    name
-    avatarUrl
     viewerIsAMember
     viewerCanAdminister
     viewerCanCreateTeams
@@ -66,18 +63,13 @@ query TeamDetails($org: String!, $slug: String!) {
     viewerCanAdminister
     team(slug: $slug) {
       ...TeamFields
-      databaseId
       notificationSetting
       viewerCanAdminister
       parentTeam {
-        databaseId
         name
         slug
       }
       repositories {
-        totalCount
-      }
-      projectsV2 {
         totalCount
       }
       reviewRequestDelegationEnabled
@@ -128,14 +120,6 @@ query TeamRepositories($org: String!, $slug: String!, $query: String, $after: St
   }
 }
 
-mutation UpdateReviewAssignment($input: UpdateTeamReviewAssignmentInput!) {
-  updateTeamReviewAssignment(input: $input) {
-    team {
-      id
-    }
-  }
-}
-
 fragment TeamFields on Team {
   id
   databaseId
@@ -143,7 +127,6 @@ fragment TeamFields on Team {
   name
   description
   privacy
-  avatarUrl
   members {
     totalCount
   }

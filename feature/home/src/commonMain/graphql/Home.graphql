@@ -96,6 +96,13 @@ query RepositoryDetails($query: String!) {
   }
 }
 
+# Unlike the search, this also finds repositories that were renamed.
+query RepositoryByName($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    ...RepositoryInfo
+  }
+}
+
 query FindRepositories($query: String!) {
   search(query: $query, type: REPOSITORY, first: 20) {
     nodes {

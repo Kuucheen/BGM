@@ -31,13 +31,9 @@ data class InboxQuery(val terms: List<Term> = emptyList()) {
 
     fun has(qualifier: String, value: String) = Term(qualifier, value) in terms
 
-    fun toggle(qualifier: String, value: String): InboxQuery {
-        val term = Term(qualifier, value)
-        return InboxQuery(if (term in terms) terms - term else terms + term)
-    }
-
-    fun with(qualifier: String, values: Collection<String>): InboxQuery =
-        InboxQuery(terms.filterNot { it.qualifier == qualifier } + values.map { Term(qualifier, it) })
+    /** Replaces the values of [qualifier], or only those [among] a part of them. */
+    fun with(qualifier: String, values: Collection<String>, among: Collection<String>? = null): InboxQuery =
+        InboxQuery(terms.filterNot { it.qualifier == qualifier && (among == null || it.value in among) } + values.map { Term(qualifier, it) })
 
     fun values(qualifier: String): List<String> = terms.filter { it.qualifier == qualifier && !it.excluded }.map { it.value }
 
@@ -69,7 +65,7 @@ data class InboxQuery(val terms: List<Term> = emptyList()) {
     companion object {
         private val qualifiers = setOf("is", "reason", "repo", "org")
         private val states = setOf("unread", "read")
-        private val views = setOf("done", "saved")
+        internal val views = setOf("done", "saved")
         private val pattern = Regex("""(-?)(?:([a-zA-Z]+):)?(?:"([^"]*)"?|(\S+))""")
 
         fun parse(text: String): InboxQuery = InboxQuery(

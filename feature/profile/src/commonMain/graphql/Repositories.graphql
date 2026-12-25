@@ -126,20 +126,40 @@ query StarListDetails($id: ID!) {
   }
 }
 
-query StarListItemIds($id: ID!, $after: String) {
+"""
+GitHub doesn't tell which lists a repository is in, so this gets what is in the lists.
+"""
+query StarListMembers {
+  viewer {
+    lists(first: 100) {
+      nodes {
+        ...StarListFields
+        members: items(first: 100) {
+          ...StarListMemberPage
+        }
+      }
+    }
+  }
+}
+
+query MoreStarListMembers($id: ID!, $after: String) {
   node(id: $id) {
     ... on UserList {
       items(first: 100, after: $after) {
-        pageInfo {
-          hasNextPage
-          endCursor
-        }
-        nodes {
-          ... on Repository {
-            id
-          }
-        }
+        ...StarListMemberPage
       }
+    }
+  }
+}
+
+fragment StarListMemberPage on UserListItemsConnection {
+  pageInfo {
+    hasNextPage
+    endCursor
+  }
+  nodes {
+    ... on Repository {
+      id
     }
   }
 }
@@ -160,18 +180,18 @@ mutation RemoveStar($id: ID!) {
   }
 }
 
-mutation CreateStarList($input: CreateUserListInput!) {
-  createUserList(input: $input) {
+mutation CreateStarList($name: String!, $description: String, $isPrivate: Boolean!) {
+  createUserList(input: { name: $name, description: $description, isPrivate: $isPrivate }) {
     list {
       ...StarListFields
     }
   }
 }
 
-mutation UpdateStarList($input: UpdateUserListInput!) {
-  updateUserList(input: $input) {
+mutation UpdateStarList($id: ID!, $name: String!, $description: String!, $isPrivate: Boolean!) {
+  updateUserList(input: { listId: $id, name: $name, description: $description, isPrivate: $isPrivate }) {
     list {
-      ...StarListFields
+      id
     }
   }
 }
@@ -187,7 +207,7 @@ mutation DeleteStarList($id: ID!) {
 mutation SetStarLists($repoId: ID!, $listIds: [ID!]!) {
   updateUserListsForItem(input: { itemId: $repoId, listIds: $listIds }) {
     lists {
-      ...StarListFields
+      id
     }
   }
 }
@@ -195,7 +215,6 @@ mutation SetStarLists($repoId: ID!, $listIds: [ID!]!) {
 fragment StarListFields on UserList {
   id
   name
-  slug
   description
   isPrivate
   items {

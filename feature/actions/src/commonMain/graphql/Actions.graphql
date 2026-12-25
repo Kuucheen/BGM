@@ -1,0 +1,57 @@
+query BranchNames($owner: String!, $name: String!, $query: String) {
+  repository(owner: $owner, name: $name) {
+    refs(refPrefix: "refs/heads/", first: 50, query: $query, orderBy: { field: ALPHABETICAL, direction: ASC }) {
+      nodes {
+        name
+      }
+    }
+  }
+}
+
+query People($owner: String!, $name: String!, $query: String) {
+  repository(owner: $owner, name: $name) {
+    mentionableUsers(first: 30, query: $query) {
+      nodes {
+        login
+        name
+        avatarUrl
+      }
+    }
+  }
+}
+
+query RunAnnotations($suite: ID!, $type: CheckRunType!, $after: String) {
+  node(id: $suite) {
+    ... on CheckSuite {
+      id
+      checkRuns(first: 50, after: $after, filterBy: { checkType: $type }) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          id
+          detailsUrl
+          name
+          annotations(first: 20) {
+            totalCount
+            nodes {
+              annotationLevel
+              title
+              message
+              path
+              location {
+                start {
+                  line
+                }
+                end {
+                  line
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

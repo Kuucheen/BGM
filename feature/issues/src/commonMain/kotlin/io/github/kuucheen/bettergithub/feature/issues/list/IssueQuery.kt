@@ -1,6 +1,11 @@
 package io.github.kuucheen.bettergithub.feature.issues.list
 
+import io.github.kuucheen.bettergithub.core.designsystem.Label
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
+import io.github.kuucheen.bettergithub.core.navigation.WorkFilter
+import io.github.kuucheen.bettergithub.core.network.graphql.type.Assignee
+import io.github.kuucheen.bettergithub.core.network.graphql.type.Project
+import io.github.kuucheen.bettergithub.feature.issues.milestones.Milestone
 
 /** The filters offered as buttons above a list of issues, with their name in GitHub's search syntax. */
 enum class IssueFilter(val key: String, val title: String, val noneText: String?) {
@@ -67,6 +72,12 @@ data class IssueQuery(private val terms: List<String>) {
         return replace({ it.isQualifier("sort") }, if (isDefault) emptyList() else listOf("sort:${sort.key}-${if (descending) "desc" else "asc"}"))
     }
 
+    /** Which of the lists of the viewer's own issues this is, or null when the query asks for something else. */
+    val work: WorkFilter? get() = WORK_KEYS.entries.firstOrNull { (_, key) -> terms.any { it.equals("$key:@me", ignoreCase = true) } }?.key
+
+    fun withWork(work: WorkFilter): IssueQuery =
+        replace({ term -> WORK_KEYS.values.any { term.equals("$it:@me", ignoreCase = true) } }, listOf("${WORK_KEYS.getValue(work)}:@me"))
+
     /** What is sent to GitHub for the issues of [repo], or of all repositories when it is null. */
     fun toSearch(repo: RepoId?): String {
         val asksForIssues = terms.any { it.equals("is:issue", ignoreCase = true) || it.equals("type:issue", ignoreCase = true) }
@@ -88,8 +99,20 @@ data class IssueQuery(private val terms: List<String>) {
 
         /** What github.com shows when an issue list is opened. */
         val Default = parse("is:issue state:open")
+
+        /** What github.com shows for the viewer's own issues in all repositories. */
+        fun forWork(work: WorkFilter): IssueQuery = parse("is:issue state:open archived:false sort:updated-desc").withWork(work)
     }
 }
+
+/** Issues have no reviewers, so everything the viewer is involved in comes closest. */
+private val WORK_KEYS = mapOf(
+    WorkFilter.Assigned to "assignee",
+    WorkFilter.Created to "author",
+    WorkFilter.Mentioned to "mentions",
+    WorkFilter.Involved to "involves",
+    WorkFilter.ReviewRequested to "involves",
+)
 
 private fun String.isQualifier(key: String): Boolean = startsWith("$key:", ignoreCase = true)
 

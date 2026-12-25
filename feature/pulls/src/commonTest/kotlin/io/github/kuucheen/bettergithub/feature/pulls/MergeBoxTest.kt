@@ -2,6 +2,7 @@ package io.github.kuucheen.bettergithub.feature.pulls
 
 import io.github.kuucheen.bettergithub.core.designsystem.SubjectState
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
+import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.graphql.type.MergeStateStatus
 import io.github.kuucheen.bettergithub.core.network.graphql.type.MergeableState
 import io.github.kuucheen.bettergithub.core.network.graphql.type.PullRequestMergeMethod
@@ -22,12 +23,12 @@ import io.github.kuucheen.bettergithub.feature.pulls.merge.MergeTopic
 import io.github.kuucheen.bettergithub.feature.pulls.merge.ReviewStatus
 import io.github.kuucheen.bettergithub.feature.pulls.merge.RuleResponse
 import io.github.kuucheen.bettergithub.feature.pulls.merge.mergeBox
-import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.fold
 
 class MergeBoxTest {
     private val maintainer = MergePermissions(canMerge = true, canUpdate = true, canDisableAutoMerge = true)

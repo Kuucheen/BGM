@@ -1,0 +1,83 @@
+# Templates may come from the repository itself or from the `.github` repository of its owner. GitHub only resolves the ones
+# written in Markdown, so the files are read as well to find issue forms.
+query NewIssueOptions($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    isBlankIssuesEnabled
+    viewerPermission
+    viewerCanCreateIssues
+    securityPolicyUrl
+    isSecurityPolicyEnabled
+    contactLinks {
+      name
+      about
+      url
+    }
+    issueTemplates {
+      ...MarkdownTemplate
+    }
+    forms: object(expression: "HEAD:.github/ISSUE_TEMPLATE") {
+      ...TemplateFolder
+    }
+  }
+  defaults: repository(owner: $owner, name: ".github") {
+    id
+    forms: object(expression: "HEAD:.github/ISSUE_TEMPLATE") {
+      ...TemplateFolder
+    }
+    rootForms: object(expression: "HEAD:ISSUE_TEMPLATE") {
+      ...TemplateFolder
+    }
+  }
+}
+
+fragment MarkdownTemplate on IssueTemplate {
+  name
+  filename
+  about
+  title
+  body
+  type {
+    ...IssueTypeFields
+  }
+  labels(first: 50) {
+    nodes {
+      ...LabelFields
+    }
+  }
+  assignees(first: 20) {
+    nodes {
+      ...ActorFields
+    }
+  }
+}
+
+fragment TemplateFolder on GitObject {
+  ... on Tree {
+    entries {
+      name
+      object {
+        ... on Blob {
+          text
+        }
+      }
+    }
+  }
+}
+
+# Finds issues about the same thing, whatever words they use.
+query SimilarIssues($query: String!) {
+  search(type: ISSUE_SEMANTIC, first: 5, query: $query) {
+    nodes {
+      ...IssueReference
+    }
+  }
+}
+
+mutation CreateIssue($input: CreateIssueInput!) {
+  createIssue(input: $input) {
+    issue {
+      ...IssueReference
+    }
+  }
+}

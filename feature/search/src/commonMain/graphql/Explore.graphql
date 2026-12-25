@@ -1,0 +1,91 @@
+query StarredRepositories {
+  viewer {
+    starredRepositories(first: 60, orderBy: { field: STARRED_AT, direction: DESC }) {
+      nodes {
+        ...RepositoryName
+        owner {
+          avatarUrl
+        }
+        primaryLanguage {
+          name
+        }
+        repositoryTopics(first: 8) {
+          nodes {
+            topic {
+              name
+            }
+          }
+        }
+        latestRelease {
+          name
+          tagName
+          publishedAt
+          isPrerelease
+        }
+      }
+    }
+  }
+}
+
+query RecommendedRepositories($first: String!, $second: String!, $third: String!) {
+  first: search(query: $first, type: REPOSITORY, first: 10) {
+    nodes {
+      ...RepositoryInfo
+    }
+  }
+  second: search(query: $second, type: REPOSITORY, first: 10) {
+    nodes {
+      ...RepositoryInfo
+    }
+  }
+  third: search(query: $third, type: REPOSITORY, first: 10) {
+    nodes {
+      ...RepositoryInfo
+    }
+  }
+}
+
+# There is no API for collections. github.com makes them from the files of this repository.
+query Collections {
+  repository(owner: "github", name: "explore") {
+    object(expression: "HEAD:collections") {
+      ... on Tree {
+        entries {
+          name
+          object {
+            ... on Tree {
+              entries {
+                name
+                object {
+                  ... on Blob {
+                    text
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# The API only knows the names of topics. Everything else comes from the repository that github.com uses as well.
+query TopicPage($name: String!, $file: String!) {
+  topic(name: $name) {
+    id
+    name
+    stargazerCount
+    viewerHasStarred
+    relatedTopics(first: 10) {
+      name
+    }
+  }
+  repository(owner: "github", name: "explore") {
+    object(expression: $file) {
+      ... on Blob {
+        text
+      }
+    }
+  }
+}

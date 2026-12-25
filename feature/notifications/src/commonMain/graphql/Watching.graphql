@@ -1,0 +1,35 @@
+query WatchedRepositories($after: String) {
+  viewer {
+    watching(
+      first: 50
+      after: $after
+      ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
+      orderBy: { field: NAME, direction: ASC }
+    ) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        id
+        name
+        isPrivate
+        viewerSubscription
+        owner {
+          login
+          avatarUrl(size: 96)
+        }
+      }
+    }
+  }
+}
+
+mutation SetSubscription($id: ID!, $state: SubscriptionState!) {
+  updateSubscription(input: { subscribableId: $id, state: $state }) {
+    subscribable {
+      id
+      viewerSubscription
+    }
+  }
+}

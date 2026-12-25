@@ -1,0 +1,198 @@
+query IssueDetails($owner: String!, $name: String!, $number: Int!, $types: [IssueTimelineItemsItemType!]!, $withProjects: Boolean!) {
+  viewer {
+    login
+  }
+  repository(owner: $owner, name: $name) {
+    id
+    name
+    isArchived
+    hasDiscussionsEnabled
+    viewerPermission
+    viewerCanCreateIssues
+    owner {
+      login
+    }
+    issueOrPullRequest(number: $number) {
+      ... on PullRequest {
+        id
+        number
+      }
+      ... on Issue {
+        id
+        number
+        title
+        url
+        state
+        stateReason(enableDuplicate: true)
+        isPinned
+        viewerCanClose
+        viewerCanReopen
+        viewerCanUpdate
+        viewerCanDelete
+        ...CommentFields
+        ...IssueMetadata
+        ...IssueRelations
+        head: timelineItems(first: 30, itemTypes: $types) {
+          ...TimelinePage
+        }
+        tail: timelineItems(last: 30, itemTypes: $types) {
+          ...TimelinePage
+        }
+      }
+    }
+  }
+}
+
+fragment IssueRelations on Issue {
+  id
+  duplicateOf {
+    ...IssueReference
+  }
+  parent {
+    ...RelatedIssue
+  }
+  subIssues(first: 100) {
+    nodes {
+      ...RelatedIssue
+    }
+  }
+  blockedBy(first: 50) {
+    nodes {
+      ...RelatedIssue
+    }
+  }
+  blocking(first: 50) {
+    nodes {
+      ...RelatedIssue
+    }
+  }
+}
+
+fragment RelatedIssue on Issue {
+  ...IssueReference
+  subIssuesSummary {
+    total
+    completed
+  }
+}
+
+fragment TimelinePage on IssueTimelineItemsConnection {
+  totalCount
+  filteredCount
+  pageInfo {
+    hasNextPage
+    endCursor
+  }
+  nodes {
+    ...IssueTimelineItem
+  }
+}
+
+# The events after a cursor, or since a point in time for showing a linked comment.
+query IssueTimeline($id: ID!, $types: [IssueTimelineItemsItemType!]!, $after: String, $since: DateTime, $withProjects: Boolean!) {
+  node(id: $id) {
+    ... on Issue {
+      id
+      timelineItems(first: 60, itemTypes: $types, after: $after, since: $since) {
+        ...TimelinePage
+      }
+    }
+  }
+}
+
+query FindIssue($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    id
+    issue(number: $number) {
+      ...RelatedIssue
+    }
+  }
+}
+
+query FindIssues($query: String!) {
+  search(type: ISSUE_ADVANCED, first: 30, query: $query) {
+    nodes {
+      ...RelatedIssue
+    }
+  }
+}
+
+query FindRepositories($query: String!) {
+  search(type: REPOSITORY, first: 30, query: $query) {
+    nodes {
+      ... on Repository {
+        id
+        name
+        isPrivate
+        isArchived
+        hasIssuesEnabled
+        viewerPermission
+        owner {
+          login
+        }
+      }
+    }
+  }
+}
+
+mutation UpdateIssueTitle($id: ID!, $title: String!) {
+  updateIssue(input: { id: $id, title: $title }) {
+    clientMutationId
+  }
+}
+
+mutation PinIssue($id: ID!) {
+  pinIssue(input: { issueId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation UnpinIssue($id: ID!) {
+  unpinIssue(input: { issueId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation DeleteIssue($id: ID!) {
+  deleteIssue(input: { issueId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation TransferIssue($id: ID!, $repositoryId: ID!, $createLabels: Boolean!) {
+  transferIssue(input: { issueId: $id, repositoryId: $repositoryId, createLabelsIfMissing: $createLabels }) {
+    issue {
+      ...IssueReference
+    }
+  }
+}
+
+mutation AddSubIssue($parentId: ID!, $childId: ID!) {
+  addSubIssue(input: { issueId: $parentId, subIssueId: $childId, replaceParent: true }) {
+    clientMutationId
+  }
+}
+
+mutation RemoveSubIssue($parentId: ID!, $childId: ID!) {
+  removeSubIssue(input: { issueId: $parentId, subIssueId: $childId }) {
+    clientMutationId
+  }
+}
+
+mutation MoveSubIssue($parentId: ID!, $childId: ID!, $afterId: ID, $beforeId: ID) {
+  reprioritizeSubIssue(input: { issueId: $parentId, subIssueId: $childId, afterId: $afterId, beforeId: $beforeId }) {
+    clientMutationId
+  }
+}
+
+mutation AddBlockedBy($blockedId: ID!, $blockingId: ID!) {
+  addBlockedBy(input: { issueId: $blockedId, blockingIssueId: $blockingId }) {
+    clientMutationId
+  }
+}
+
+mutation RemoveBlockedBy($blockedId: ID!, $blockingId: ID!) {
+  removeBlockedBy(input: { issueId: $blockedId, blockingIssueId: $blockingId }) {
+    clientMutationId
+  }
+}

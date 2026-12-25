@@ -62,13 +62,13 @@ fragment TimelineItem on Node {
   }
   ... on PullRequestCommit {
     url
-    commit {
+    pushedCommit: commit {
       ...CommitReference
     }
   }
   ... on PullRequestCommitCommentThread {
     path
-    commit {
+    pushedCommit: commit {
       ...CommitReference
     }
     comments(first: 20) {
@@ -465,7 +465,7 @@ fragment TimelineItem on Node {
       ...ActorFields
     }
     blockDuration
-    subject {
+    blockedUser: subject {
       ...ActorFields
     }
   }

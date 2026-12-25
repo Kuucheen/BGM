@@ -40,6 +40,8 @@ data class ActivityState(
     val refreshing: Boolean = false,
     val endReached: Boolean = false,
     val error: GitHubException? = null,
+    /** How many events [items] was made from, including hidden ones. */
+    val eventCount: Int = 0,
 )
 
 /** The parts of a pull request that events don't contain. */
@@ -71,6 +73,7 @@ class ActivityModel(private val github: GitHubClient, private val settings: Home
             refreshing = (first as? LoadState.Loaded)?.refreshing == true,
             endReached = more.endReached,
             error = (first as? LoadState.Failed)?.error ?: more.error,
+            eventCount = events.size,
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, ActivityState())
 
@@ -93,7 +96,7 @@ class ActivityModel(private val github: GitHubClient, private val settings: Home
 
     fun retry() = if (latest.state.value is LoadState.Failed) latest.refresh() else older.retry()
 
-    /** Called when the end of the feed comes into view. */
+    /** Called whenever the end of the feed is in view. */
     fun loadMore() {
         if (state.value.loading || state.value.error != null) return
         if (olderWanted.value) older.loadMore() else olderWanted.value = true
@@ -122,7 +125,7 @@ class ActivityModel(private val github: GitHubClient, private val settings: Home
         val key = "star:${repo.id}"
         if (key in running.value) return
         val star = !repo.isStarred
-        fun apply(starred: Boolean) = detailsStore.change(repo.summary.repo) {
+        fun apply(starred: Boolean) = detailsStore.change(repo.id) {
             it.copy(isStarred = starred, summary = it.summary.copy(stars = it.summary.stars + if (starred) 1 else -1))
         }
         apply(star)

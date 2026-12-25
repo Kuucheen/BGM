@@ -1,0 +1,77 @@
+query NewPullSetup($owner: String!, $name: String!) {
+  viewer {
+    id
+    login
+  }
+  repository(owner: $owner, name: $name) {
+    id
+    viewerPermission
+    defaultBranchRef {
+      id
+      name
+    }
+    parent {
+      id
+      name
+      owner {
+        login
+      }
+      defaultBranchRef {
+        id
+        name
+      }
+    }
+    pullRequestTemplates {
+      filename
+      body
+    }
+    forks(first: 100, affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER], orderBy: { field: PUSHED_AT, direction: DESC }) {
+      nodes {
+        id
+        name
+        owner {
+          login
+        }
+        defaultBranchRef {
+          id
+          name
+        }
+      }
+    }
+  }
+}
+
+query HeadBranches($owner: String!, $name: String!, $query: String) {
+  repository(owner: $owner, name: $name) {
+    id
+    refs(first: 50, refPrefix: "refs/heads/", query: $query) {
+      nodes {
+        id
+        name
+      }
+    }
+  }
+}
+
+query ExistingPulls($owner: String!, $name: String!, $base: String!, $head: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    pullRequests(first: 10, baseRefName: $base, headRefName: $head, states: OPEN) {
+      nodes {
+        headRepositoryOwner {
+          login
+        }
+        ...PullReference
+      }
+    }
+  }
+}
+
+mutation CreatePull($input: CreatePullRequestInput!) {
+  createPullRequest(input: $input) {
+    pullRequest {
+      id
+      number
+    }
+  }
+}

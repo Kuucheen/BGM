@@ -2,6 +2,7 @@ package io.github.kuucheen.bettergithub.feature.pulls.merge
 
 import androidx.compose.runtime.Immutable
 import io.github.kuucheen.bettergithub.core.network.graphql.type.PullRequestMergeMethod
+import io.ktor.http.parameters
 import kotlinx.serialization.Serializable
 
 /** What a branch demands of pull requests, combined from its protection rule and all rulesets. */

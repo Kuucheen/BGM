@@ -22,9 +22,11 @@ import io.github.kuucheen.bettergithub.feature.pulls.graphql.ReopenPullMutation
 import io.github.kuucheen.bettergithub.feature.pulls.graphql.RestoreBranchMutation
 import io.github.kuucheen.bettergithub.feature.pulls.graphql.RevertPullMutation
 import io.github.kuucheen.bettergithub.feature.pulls.graphql.UpdatePullBranchMutation
+import io.ktor.client.request.get
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.put
 
 /** How the user wants to merge. A null [text] or [email] leaves the decision to GitHub. */
 data class MergeChoice(val method: PullRequestMergeMethod, val text: CommitText?, val email: String?)

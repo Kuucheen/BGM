@@ -24,6 +24,9 @@ class NotificationPreferences(settings: AppSettings) {
     val mutedCategories = settings.string("notifications_muted_categories", "")
     val mutedAccounts = settings.string("notifications_muted_accounts", "")
 
+    /** The user was asked in the inbox and doesn't want system notifications. */
+    val offerDeclined = settings.boolean("notifications_offer_declined", false)
+
     fun isMuted(accountId: String) = accountId in mutedAccounts.value.entries()
 
     fun wants(reason: Reason): Boolean =

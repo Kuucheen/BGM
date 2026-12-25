@@ -69,10 +69,12 @@ kotlin {
 
 dependencies {
     implementation(projects.shared)
+    implementation(projects.feature.notifications)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.browser)
     implementation(libs.androidx.splashscreen)
     implementation(libs.androidx.work)
     implementation(libs.koin.android)
     implementation(libs.coroutines.android)
+    implementation(libs.serialization.json)
 }

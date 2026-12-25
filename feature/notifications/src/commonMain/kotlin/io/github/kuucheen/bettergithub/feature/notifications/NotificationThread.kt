@@ -57,6 +57,8 @@ enum class SubjectType(val apiName: String, val title: String, vararg val queryN
     val isNumbered get() = this == Issue || this == PullRequest || this == Discussion
 
     companion object {
+        val allQueryNames: Set<String> = entries.flatMapTo(HashSet()) { it.queryNames.toList() }
+
         fun of(apiName: String) = entries.firstOrNull { it.apiName == apiName } ?: Other
     }
 }

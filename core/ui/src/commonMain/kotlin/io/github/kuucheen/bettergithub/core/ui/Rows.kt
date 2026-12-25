@@ -198,7 +198,7 @@ data class SubjectSummary(
     val isUnread: Boolean = false,
 )
 
-/** An issue or pull request in a list. [showRepo] adds `owner/name` for lists across repositories. */
+/** An issue or pull request in a list. [showRepo] adds `owner/name` for lists across repositories. [badges] stand in front of the labels. */
 @Composable
 fun SubjectRow(
     subject: SubjectSummary,
@@ -207,6 +207,7 @@ fun SubjectRow(
     showRepo: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onLabelClick: ((String) -> Unit)? = null,
+    badges: (@Composable () -> Unit)? = null,
     extra: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val muted = PrimerTheme.colors.foreground.muted
@@ -222,8 +223,9 @@ fun SubjectRow(
             Text(subject.title, Modifier.weight(1f, fill = false), style = PrimerTheme.typography.titleSmall)
             subject.checks?.let { CheckIcon(it, Modifier.padding(top = 3.dp), 14.dp) }
         }
-        if (subject.labels.isNotEmpty()) {
+        if (subject.labels.isNotEmpty() || badges != null) {
             FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(4.dp), Arrangement.spacedBy(4.dp)) {
+                badges?.invoke()
                 subject.labels.forEach { label -> IssueLabel(label.name, label.color, onClick = onLabelClick?.let { { it(label.name) } }) }
             }
         }

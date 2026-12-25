@@ -12,9 +12,14 @@ import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.feature.notifications.NotificationThread
 import io.github.kuucheen.bettergithub.feature.notifications.SubjectDetails
 import io.github.kuucheen.bettergithub.feature.notifications.THREADS_PER_PAGE
+import io.github.kuucheen.bettergithub.feature.notifications.background.NotificationPermission
+import io.github.kuucheen.bettergithub.feature.notifications.background.NotificationPlatform
+import io.github.kuucheen.bettergithub.feature.notifications.background.NotificationPreferences
 import io.github.kuucheen.bettergithub.feature.notifications.findRoute
 import io.github.kuucheen.bettergithub.feature.notifications.route
 import io.github.kuucheen.bettergithub.feature.notifications.subjectDetails
+import io.ktor.client.HttpClient
+import io.ktor.client.statement.HttpReceivePipeline
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -29,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -66,6 +72,8 @@ class InboxModel(
     private val triage: Triage,
     private val store: InboxStore,
     private val pollInterval: PollInterval,
+    private val platform: NotificationPlatform?,
+    private val preferences: NotificationPreferences,
     private val onSeen: (List<NotificationThread>) -> Unit,
     settings: AppSettings,
 ) : ScreenModel() {
@@ -98,6 +106,11 @@ class InboxModel(
 
     val customFilters: StateFlow<List<CustomFilter>> = store.filters.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val undoable: StateFlow<TriageStep?> = triage.undoable
+
+    /** True until the user decided whether the system may show notifications. */
+    val offersAlerts: StateFlow<Boolean> = combine(platform?.permission ?: flowOf(null), preferences.offerDeclined.flow) { permission, declined ->
+        permission == NotificationPermission.NotAsked && !declined
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val savedPage = store.saved.map { PagerState(it, loading = false, endReached = true) }
 
@@ -260,6 +273,15 @@ class InboxModel(
 
     // endregion
 
+    fun acceptAlerts() {
+        preferences.enabled.value = true
+        platform?.requestPermission()
+    }
+
+    fun declineAlerts() {
+        preferences.offerDeclined.value = true
+    }
+
     // region Triage
 
     fun open(thread: NotificationThread) {
@@ -288,7 +310,8 @@ class InboxModel(
     fun markEverythingRead() {
         clearSelection()
         opened.value = emptyList()
-        triage.perform(TriageStep(TriageAction.Read, state.value.loaded.filter { it.unread }, everything = true))
+        val listed = (state.value.loaded + unread.state.value.items).distinctBy { it.id }
+        triage.perform(TriageStep(TriageAction.Read, listed.filter { it.unread }, everything = true))
     }
 
     fun undo() = triage.undo()
@@ -325,10 +348,17 @@ class InboxModel(
     }
 }
 
-/** Remembers how long GitHub wants apps to wait between two looks at the notifications. */
-class PollInterval {
+/** Remembers how long GitHub wants apps to wait between two looks at the notifications, as told in every response. */
+class PollInterval(http: HttpClient) {
     var seconds = 60
+        private set
     var lastPoll: Instant = Clock.System.now()
+
+    init {
+        http.receivePipeline.intercept(HttpReceivePipeline.State) { response ->
+            response.headers["X-Poll-Interval"]?.toIntOrNull()?.let { seconds = it }
+        }
+    }
 
     fun untilNext(now: Instant) = (lastPoll + seconds.seconds - now).coerceAtLeast(2.seconds)
 }

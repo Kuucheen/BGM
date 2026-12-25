@@ -1,0 +1,123 @@
+query PullDetail($owner: String!, $name: String!, $number: Int!, $withProjects: Boolean!) {
+  viewer {
+    id
+    login
+  }
+  repository(owner: $owner, name: $name) {
+    id
+    pullRequest(number: $number) {
+      id
+      title
+      state
+      isDraft
+      isInMergeQueue
+      baseRefName
+      baseRefOid
+      headRefName
+      headRefOid
+      isCrossRepository
+      maintainerCanModify
+      viewerDidAuthor
+      viewerCanUpdate
+      viewerCanApplySuggestion
+      additions
+      deletions
+      changedFiles
+      mergedAt
+      commits {
+        totalCount
+      }
+      mergedBy {
+        ...ActorFields
+      }
+      headRepository {
+        id
+        name
+        owner {
+          login
+        }
+      }
+      stack {
+        id
+        size
+        entries(first: 30) {
+          nodes {
+            id
+            position
+            pullRequest {
+              ...PullReference
+            }
+          }
+        }
+      }
+      viewerLatestReview {
+        id
+        state
+        commit {
+          id
+          oid
+        }
+      }
+      ...CommentFields
+      ...PullMetadata
+    }
+  }
+}
+
+query PullTimeline(
+  $owner: String!
+  $name: String!
+  $number: Int!
+  $types: [PullRequestTimelineItemsItemType!]
+  $after: String
+  $withProjects: Boolean!
+) {
+  repository(owner: $owner, name: $name) {
+    id
+    pullRequest(number: $number) {
+      id
+      timelineItems(first: 60, after: $after, itemTypes: $types) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          ...PullTimelineItem
+        }
+      }
+    }
+  }
+}
+
+query PullCommits($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    id
+    pullRequest(number: $number) {
+      id
+      commits(first: 50, after: $after) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          commit {
+            messageBody
+            ...CommitReference
+          }
+        }
+      }
+    }
+  }
+}
+
+mutation UpdatePull($input: UpdatePullRequestInput!) {
+  updatePullRequest(input: $input) {
+    pullRequest {
+      id
+      title
+      baseRefName
+      maintainerCanModify
+    }
+  }
+}

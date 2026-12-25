@@ -74,6 +74,7 @@ class KmpLibraryPlugin : Plugin<Project> {
 class AndroidApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("com.android.application")
+        pluginManager.apply("org.jetbrains.kotlin.plugin.serialization")
         pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
     }
 }

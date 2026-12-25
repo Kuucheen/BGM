@@ -1,4 +1,7 @@
 query Profile($login: String!) {
+  viewer {
+    login
+  }
   repositoryOwner(login: $login) {
     ...PersonProfile
     ...OrganizationProfile
@@ -208,10 +211,21 @@ mutation UnfollowOrganization($id: ID!) {
   }
 }
 
-mutation ChangeStatus($input: ChangeUserStatusInput!) {
-  changeUserStatus(input: $input) {
+"""
+Without any values this clears the status.
+"""
+mutation ChangeStatus($emoji: String, $message: String, $busy: Boolean, $expiresAt: DateTime, $organizationId: ID) {
+  changeUserStatus(
+    input: {
+      emoji: $emoji
+      message: $message
+      limitedAvailability: $busy
+      expiresAt: $expiresAt
+      organizationId: $organizationId
+    }
+  ) {
     status {
-      ...StatusFields
+      id
     }
   }
 }

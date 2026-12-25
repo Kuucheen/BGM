@@ -1,4 +1,4 @@
-package io.github.kuucheen.bettergithub.feature.profile.repos
+package io.github.kuucheen.bettergithub.feature.profile.stars
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
@@ -12,6 +12,8 @@ import io.github.kuucheen.bettergithub.feature.profile.LocalList
 import io.github.kuucheen.bettergithub.feature.profile.RepoItem
 import io.github.kuucheen.bettergithub.feature.profile.graphql.StarListRepositoriesQuery
 import io.github.kuucheen.bettergithub.feature.profile.graphql.StarredRepositoriesQuery
+import io.github.kuucheen.bettergithub.feature.profile.repos.LanguageOption
+import io.github.kuucheen.bettergithub.feature.profile.repos.TYPING_DELAY
 import io.github.kuucheen.bettergithub.feature.profile.setStarred
 import io.github.kuucheen.bettergithub.feature.profile.toItem
 import kotlinx.coroutines.flow.MutableStateFlow

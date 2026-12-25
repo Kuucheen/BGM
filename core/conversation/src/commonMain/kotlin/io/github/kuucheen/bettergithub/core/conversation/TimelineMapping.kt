@@ -46,13 +46,13 @@ private class TimelineMapper(private val number: Int, private val kind: SubjectK
             )
         }
         onPullRequestCommit?.let {
-            val commit = it.commit.commitReference.toUi()
+            val commit = it.pushedCommit.commitReference.toUi()
             return TimelineEntry.Commits(id, commit.committedAt, listOf(commit))
         }
         onPullRequestCommitCommentThread?.let { thread ->
             val comments = thread.comments.nodes.orEmpty().mapNotNull { it?.commentFields?.toUi() }
             val first = comments.firstOrNull() ?: return null
-            return TimelineEntry.CommitThread(id, first.createdAt, thread.commit.commitReference.toUi(), thread.path, comments)
+            return TimelineEntry.CommitThread(id, first.createdAt, thread.pushedCommit.commitReference.toUi(), thread.path, comments)
         }
         return null
     }
@@ -179,7 +179,7 @@ private class TimelineMapper(private val number: Int, private val kind: SubjectK
         }
         onUserBlockedEvent?.let {
             return source(it.createdAt, it.actor?.actorFields).entry(Octicons.CircleSlash16) {
-                text("blocked "); actor(it.subject?.actorFields?.toUi() ?: ActorUi.Ghost); text(it.blockDuration.suffix)
+                text("blocked "); actor(it.blockedUser?.actorFields?.toUi() ?: ActorUi.Ghost); text(it.blockDuration.suffix)
             }
         }
         onTransferredEvent?.let {

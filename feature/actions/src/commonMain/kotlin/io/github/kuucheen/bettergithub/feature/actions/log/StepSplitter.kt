@@ -2,6 +2,7 @@ package io.github.kuucheen.bettergithub.feature.actions.log
 
 import io.github.kuucheen.bettergithub.feature.actions.api.RunState
 import io.github.kuucheen.bettergithub.feature.actions.api.Step
+import io.github.kuucheen.bettergithub.feature.actions.workflow.text
 
 /** The part of [text] that belongs to one step. Its lines are counted from 0. */
 class LogSection(private val text: LogText, private val first: Int, val lineCount: Int) {
@@ -16,6 +17,9 @@ class LogSection(private val text: LogText, private val first: Int, val lineCoun
         if (line == 0 || text.startsEntry(first + line)) text.entry(first + line) - text.entry(first) + 1 else null
 
     val lastNumber: Int get() = if (lineCount == 0) 0 else text.entry(first + lineCount - 1) - text.entry(first) + 1
+
+    /** Length of the longest line in bytes. */
+    val maxLength: Int by lazy { (first until first + lineCount).maxOfOrNull(text::length) ?: 0 }
 
     fun bytes(): ByteArray = text.bytes(first until first + lineCount)
 }

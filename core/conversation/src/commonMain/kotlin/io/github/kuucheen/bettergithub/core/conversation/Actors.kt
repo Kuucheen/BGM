@@ -46,8 +46,8 @@ fun ActorFields.toUi() = ActorUi(
 
 /** The person or team, or null for a kind of reviewer this version of the app doesn't know. */
 fun ReviewerFields.toUi(): ActorUi? = actorFields?.toUi()
-    ?: onTeam?.let { ActorUi(it.id, it.combinedSlug, it.name, it.teamAvatarUrl, it.url, ActorKind.Team) }
-    ?: onEnterpriseTeam?.let { ActorUi(it.id, it.combinedSlug, it.name, null, "", ActorKind.Team) }
+    ?: onTeam?.let { ActorUi(it.id, it.combinedSlug, it.teamName, it.teamAvatarUrl, it.url, ActorKind.Team) }
+    ?: onEnterpriseTeam?.let { ActorUi(it.id, it.combinedSlug, it.teamName, null, "", ActorKind.Team) }
 
 /** Opens the profile of a person, or the page of a bot or team. */
 fun Navigator.openActor(actor: ActorUi) = when (actor.kind) {

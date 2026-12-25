@@ -18,6 +18,9 @@ data class Workflow(val id: Long, val nodeId: String, val name: String, val path
 }
 
 @Serializable
+data class WorkflowPage(val totalCount: Int, val workflows: List<Workflow>)
+
+@Serializable
 data class Actor(val login: String, val avatarUrl: String? = null) {
     val isBot: Boolean get() = login.endsWith("[bot]")
 }
@@ -57,6 +60,7 @@ data class WorkflowRun(
     val createdAt: Instant,
     val updatedAt: Instant,
     val runStartedAt: Instant? = null,
+    val checkSuiteNodeId: String? = null,
 ) {
     val state: RunState get() = RunState.of(status, conclusion)
     val isActive: Boolean get() = !state.isFinished
@@ -107,6 +111,9 @@ data class Job(
     val state: RunState get() = RunState.of(status, conclusion)
 }
 
+@Serializable
+data class JobPage(val totalCount: Int, val jobs: List<Job>)
+
 /** How long something took, or has been running until [now]. Null when it hasn't started or was skipped. */
 fun duration(state: RunState, startedAt: Instant?, completedAt: Instant?, now: Instant = Clock.System.now()): Duration? = when {
     startedAt == null || state == RunState.Skipped -> null
@@ -130,6 +137,9 @@ data class Artifact(
     val expiresAt: Instant? = null,
     val digest: String? = null,
 )
+
+@Serializable
+data class ArtifactPage(val totalCount: Int, val artifacts: List<Artifact>)
 
 @Serializable
 data class EnvironmentRef(val id: Long, val name: String)

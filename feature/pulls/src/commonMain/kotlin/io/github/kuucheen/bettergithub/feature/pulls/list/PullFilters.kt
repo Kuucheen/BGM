@@ -1,5 +1,7 @@
 package io.github.kuucheen.bettergithub.feature.pulls.list
 
+import kotlinx.coroutines.flow.fold
+
 /** A choice in one of the filter menus: what the user reads and the terms it stands for. */
 data class FilterOption(val title: String, val term: String)
 

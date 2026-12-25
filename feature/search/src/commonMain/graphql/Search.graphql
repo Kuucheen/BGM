@@ -1,0 +1,244 @@
+query SearchCounts($text: String!, $issues: String!, $pulls: String!, $users: String!, $organizations: String!) {
+  repositories: search(query: $text, type: REPOSITORY, first: 0) {
+    repositoryCount
+  }
+  issues: search(query: $issues, type: ISSUE_ADVANCED, first: 0) {
+    issueCount
+  }
+  pulls: search(query: $pulls, type: ISSUE_ADVANCED, first: 0) {
+    issueCount
+  }
+  discussions: search(query: $text, type: DISCUSSION, first: 0) {
+    discussionCount
+  }
+  users: search(query: $users, type: USER, first: 0) {
+    userCount
+  }
+  organizations: search(query: $organizations, type: USER, first: 0) {
+    userCount
+  }
+}
+
+query SearchRepositories($query: String!, $first: Int!, $after: String) {
+  search(query: $query, type: REPOSITORY, first: $first, after: $after) {
+    repositoryCount
+    pageInfo {
+      ...NextPage
+    }
+    nodes {
+      ...RepositoryInfo
+    }
+  }
+}
+
+query SearchIssues($query: String!, $first: Int!, $after: String) {
+  search(query: $query, type: ISSUE_ADVANCED, first: $first, after: $after) {
+    issueCount
+    pageInfo {
+      ...NextPage
+    }
+    edges {
+      textMatches {
+        ...Match
+      }
+      node {
+        ...IssueInfo
+        ...PullInfo
+      }
+    }
+  }
+}
+
+query SearchDiscussions($query: String!, $after: String) {
+  search(query: $query, type: DISCUSSION, first: 30, after: $after) {
+    discussionCount
+    pageInfo {
+      ...NextPage
+    }
+    edges {
+      textMatches {
+        ...Match
+      }
+      node {
+        ... on Discussion {
+          number
+          title
+          createdAt
+          isAnswered
+          author {
+            login
+          }
+          category {
+            name
+          }
+          comments {
+            totalCount
+          }
+          repository {
+            ...RepositoryName
+          }
+        }
+      }
+    }
+  }
+}
+
+query SearchUsers($query: String!, $after: String) {
+  search(query: $query, type: USER, first: 30, after: $after) {
+    userCount
+    pageInfo {
+      ...NextPage
+    }
+    nodes {
+      ...PersonInfo
+    }
+  }
+}
+
+query Suggestions($repositories: String!, $own: String!, $people: String!) {
+  own: search(query: $own, type: REPOSITORY, first: 4) {
+    nodes {
+      ...RepositoryInfo
+    }
+  }
+  repositories: search(query: $repositories, type: REPOSITORY, first: 6) {
+    nodes {
+      ...RepositoryInfo
+    }
+  }
+  people: search(query: $people, type: USER, first: 5) {
+    nodes {
+      ...PersonInfo
+    }
+  }
+}
+
+query NumberedSubject($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issueOrPullRequest(number: $number) {
+      ... on Issue {
+        title
+      }
+      ... on PullRequest {
+        title
+      }
+    }
+  }
+}
+
+fragment NextPage on PageInfo {
+  hasNextPage
+  endCursor
+}
+
+fragment Match on TextMatch {
+  property
+  fragment
+  highlights {
+    beginIndice
+    endIndice
+  }
+}
+
+fragment RepositoryName on Repository {
+  name
+  owner {
+    login
+  }
+}
+
+fragment RepositoryInfo on Repository {
+  id
+  name
+  description
+  isPrivate
+  isArchived
+  isFork
+  stargazerCount
+  viewerHasStarred
+  forkCount
+  pushedAt
+  owner {
+    login
+    avatarUrl
+  }
+  primaryLanguage {
+    name
+    color
+  }
+}
+
+fragment IssueInfo on Issue {
+  number
+  title
+  state
+  stateReason
+  createdAt
+  author {
+    login
+  }
+  comments {
+    totalCount
+  }
+  labels(first: 6) {
+    nodes {
+      name
+      color
+    }
+  }
+  repository {
+    ...RepositoryName
+  }
+}
+
+fragment PullInfo on PullRequest {
+  number
+  title
+  pullState: state
+  isDraft
+  createdAt
+  author {
+    login
+  }
+  comments {
+    totalCount
+  }
+  labels(first: 6) {
+    nodes {
+      name
+      color
+    }
+  }
+  repository {
+    ...RepositoryName
+  }
+}
+
+fragment PersonInfo on SearchResultItem {
+  ... on User {
+    login
+    name
+    avatarUrl
+    bio
+    location
+  }
+  ... on Organization {
+    login
+    name
+    avatarUrl
+    description
+    location
+  }
+}
+
+mutation Star($id: ID!) {
+  addStar(input: { starrableId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation Unstar($id: ID!) {
+  removeStar(input: { starrableId: $id }) {
+    clientMutationId
+  }
+}

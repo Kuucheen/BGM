@@ -1,7 +1,11 @@
 package io.github.kuucheen.bettergithub.feature.actions.log
 
+import androidx.compose.material3.Text
+
 /** What the runner marks a line as with commands such as `##[error]`. */
-enum class LineKind { Text, Group, EndGroup, Error, Warning, Notice, Command, Debug }
+enum class LineKind(val prefix: String = "") {
+    Text, Group, EndGroup, Error("Error: "), Warning("Warning: "), Notice("Notice: "), Command, Debug
+}
 
 /** One line of a log without its marker. [text] can still contain ANSI escape codes. */
 class LogLine(val kind: LineKind, val text: String, val timestamp: String?)
@@ -47,6 +51,9 @@ class LogText private constructor(
             timestamp = if (stamp == 0) null else bytes.decodeToString(start, content - 1),
         )
     }
+
+    /** Length in bytes including the timestamp, which is an upper limit for the number of characters. */
+    fun length(line: Int): Int = end(line) - starts[line]
 
     /** The bytes of some lines, exactly as GitHub sent them. */
     fun bytes(lines: IntRange): ByteArray =

@@ -1,0 +1,127 @@
+query PullThreads($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    id
+    pullRequest(number: $number) {
+      id
+      reviews(first: 1, states: [PENDING]) {
+        nodes {
+          id
+          body
+        }
+      }
+      reviewThreads(first: 50, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          ...ReviewThreadItem
+        }
+      }
+    }
+  }
+}
+
+fragment ReviewThreadItem on PullRequestReviewThread {
+  id
+  path
+  subjectType
+  diffSide
+  startDiffSide
+  line
+  startLine
+  originalLine
+  originalStartLine
+  isResolved
+  isOutdated
+  resolvedBy {
+    login
+  }
+  viewerCanReply
+  viewerCanResolve
+  viewerCanUnresolve
+  comments(first: 50) {
+    totalCount
+    nodes {
+      ...ReviewThreadComment
+    }
+  }
+}
+
+fragment ReviewThreadComment on PullRequestReviewComment {
+  ...CommentFields
+  state
+  diffHunk
+  pullRequestReview {
+    id
+  }
+}
+
+mutation StartReview($pullId: ID!, $headOid: GitObjectID!) {
+  addPullRequestReview(input: { pullRequestId: $pullId, commitOID: $headOid }) {
+    pullRequestReview {
+      id
+    }
+  }
+}
+
+mutation AddReview($pullId: ID!, $headOid: GitObjectID!, $event: PullRequestReviewEvent!, $body: String) {
+  addPullRequestReview(input: { pullRequestId: $pullId, commitOID: $headOid, event: $event, body: $body }) {
+    clientMutationId
+  }
+}
+
+mutation AddReviewThread($input: AddPullRequestReviewThreadInput!) {
+  addPullRequestReviewThread(input: $input) {
+    thread {
+      ...ReviewThreadItem
+    }
+  }
+}
+
+mutation ReplyToThread($threadId: ID!, $reviewId: ID, $body: String!) {
+  addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $threadId, pullRequestReviewId: $reviewId, body: $body }) {
+    comment {
+      ...ReviewThreadComment
+    }
+  }
+}
+
+mutation SubmitReview($reviewId: ID!, $event: PullRequestReviewEvent!, $body: String) {
+  submitPullRequestReview(input: { pullRequestReviewId: $reviewId, event: $event, body: $body }) {
+    clientMutationId
+  }
+}
+
+mutation DiscardReview($reviewId: ID!) {
+  deletePullRequestReview(input: { pullRequestReviewId: $reviewId }) {
+    clientMutationId
+  }
+}
+
+mutation DismissReview($reviewId: ID!, $message: String!) {
+  dismissPullRequestReview(input: { pullRequestReviewId: $reviewId, message: $message }) {
+    clientMutationId
+  }
+}
+
+mutation ResolveThread($threadId: ID!) {
+  resolveReviewThread(input: { threadId: $threadId }) {
+    clientMutationId
+  }
+}
+
+mutation UnresolveThread($threadId: ID!) {
+  unresolveReviewThread(input: { threadId: $threadId }) {
+    clientMutationId
+  }
+}
+
+mutation CommitSuggestion($input: CreateCommitOnBranchInput!) {
+  createCommitOnBranch(input: $input) {
+    commit {
+      id
+      oid
+    }
+  }
+}

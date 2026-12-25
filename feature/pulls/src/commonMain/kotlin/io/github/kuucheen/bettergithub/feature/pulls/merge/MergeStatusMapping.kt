@@ -7,6 +7,7 @@ import io.github.kuucheen.bettergithub.core.network.graphql.type.PullRequestMerg
 import io.github.kuucheen.bettergithub.core.network.graphql.type.PullRequestReviewState
 import io.github.kuucheen.bettergithub.core.network.graphql.type.RepositoryPermission
 import io.github.kuucheen.bettergithub.feature.pulls.graphql.PullMergeStatusQuery
+import io.ktor.client.request.request
 
 private val WRITE = setOf(RepositoryPermission.WRITE, RepositoryPermission.MAINTAIN, RepositoryPermission.ADMIN)
 

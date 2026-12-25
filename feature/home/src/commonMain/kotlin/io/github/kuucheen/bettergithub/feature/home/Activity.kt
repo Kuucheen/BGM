@@ -218,3 +218,15 @@ internal fun ActivityItem.actorNames(): String = when (actors.size) {
     3 -> "${actors[0].login}, ${actors[1].login} and 1 other"
     else -> "${actors[0].login}, ${actors[1].login} and ${actors.size - 2} others"
 }
+
+internal val pullStates = setOf(SubjectState.PullOpen, SubjectState.PullDraft, SubjectState.PullClosed, SubjectState.PullMerged, SubjectState.PullQueued)
+
+private val htmlComment = Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL)
+private val quotedLine = Regex("(?m)^>.*$")
+private val markdownImage = Regex("""!\[[^\]]*]\([^)]*\)""")
+private val markdownLink = Regex("""\[([^\]]+)]\([^)]*\)""")
+private val markdownSyntax = Regex("""[*`#]+|<[^>]+>""")
+
+/** The beginning of a Markdown comment as plain text, without what it quotes. */
+internal fun String.asPreview(): String = replace(htmlComment, "").replace(quotedLine, "").replace(markdownImage, "")
+    .replace(markdownLink, "$1").replace(markdownSyntax, "").lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() }
