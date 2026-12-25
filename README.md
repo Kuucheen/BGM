@@ -1,8 +1,21 @@
-# Better GitHub Mobile
+<p align="center">
+  <img src="docs/banner.png" alt="Better GitHub Mobile showing a README, a code review and workflow runs">
+</p>
 
-A native GitHub client for Android that aims to do everything github.com does, in GitHub's own
-[Primer](https://primer.style) design. It is written with Kotlin Multiplatform and Compose Multiplatform, so that an iOS app can
-share everything but a thin shell.
+<h1 align="center">Better GitHub Mobile</h1>
+
+<p align="center">
+  A native GitHub client for Android that aims to do everything github.com does,<br>
+  in GitHub's own <a href="https://primer.style">Primer</a> design.
+</p>
+
+<p align="center">
+  <a href="#building">Build</a> ·
+  <a href="#signing-in">Sign in</a> ·
+  <a href="#development">Develop</a>
+</p>
+
+It is written with Kotlin Multiplatform and Compose Multiplatform, so that an iOS app can share everything but a thin shell.
 
 This is an independent project. It is not made, endorsed or supported by GitHub.
 
@@ -10,6 +23,7 @@ This is an independent project. It is not made, endorsed or supported by GitHub.
 
 - **Home, inbox and search:** what needs your attention, activity, notifications with swipe actions and system alerts, search for
   repositories, code, issues, people and more, explore, trending and topics
+- **READMEs:** exactly like on github.com, with animations, diagrams, formulas and videos
 - **Code:** browse, edit and commit files, syntax highlighting, blame, history, branches, tags, comparing, images, tables, notebooks
 - **Issues and discussions:** filters, issue forms, sub-issues, relationships, labels, milestones, polls, answers
 - **Pull requests:** reviews with inline comments and suggestions, checks, merging, merge queue, auto-merge, stacked branches
@@ -111,5 +125,6 @@ are an Xcode project, `SecureStore` with the Keychain, `FileActions`, and notifi
 
 ## Licenses
 
-[Mona Sans](licenses/MonaSans-OFL.txt) is licensed under the SIL Open Font License, [Octicons](licenses/Octicons-MIT.txt) and Primer's
-design tokens under the MIT License. "GitHub" is a trademark of GitHub, Inc.
+[Mona Sans](licenses/MonaSans-OFL.txt) is licensed under the SIL Open Font License, [Octicons](licenses/Octicons-MIT.txt), Primer's
+design tokens and [github-markdown-css](licenses/github-markdown-css-MIT.txt) under the MIT License, and
+[MathJax](licenses/MathJax-Apache-2.0.txt) under the Apache License 2.0. "GitHub" is a trademark of GitHub, Inc.
