@@ -1,32 +1,20 @@
-<!-- A branch that is merged, in Primer's green and purple. -->
+<!-- A cat whose face is a merge: two branches meet, green for open and purple for merged. The drawing is also in docs/logo.svg. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M42,42 L42,66"
-        android:strokeWidth="5"
-        android:strokeColor="#F0F6FC"
-        android:strokeLineCap="round" />
+        android:fillColor="#F0F6FC"
+        android:pathData="M31 58V35.2C31 31.4 34.4 29.9 37.3 31.9L46.6 38.4C51.4 37.2 56.6 37.2 61.4 38.4L70.7 31.9C73.6 29.9 77 31.4 77 35.2V58C77 70.6 67.4 77.5 54 77.5S31 70.6 31 58Z" />
     <path
-        android:pathData="M42,42 C42,54 52,56 66,56"
-        android:strokeWidth="5"
-        android:strokeColor="#F0F6FC"
-        android:strokeLineCap="round" />
+        android:pathData="M44 54V58Q44 67 54 67Q64 67 64 58V54"
+        android:strokeWidth="3.2"
+        android:strokeColor="@color/icon_background" />
     <path
-        android:fillColor="#0D1117"
-        android:pathData="M42,37m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0"
-        android:strokeWidth="5"
-        android:strokeColor="#3FB950" />
+        android:fillColor="#1A7F37"
+        android:pathData="M39.7 54a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0ZM59.7 54a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0Z" />
     <path
-        android:fillColor="#0D1117"
-        android:pathData="M42,71m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0"
-        android:strokeWidth="5"
-        android:strokeColor="#F0F6FC" />
-    <path
-        android:fillColor="#0D1117"
-        android:pathData="M68,56m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0"
-        android:strokeWidth="5"
-        android:strokeColor="#AB7DF8" />
+        android:fillColor="#8250DF"
+        android:pathData="M49.7 67a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0Z" />
 </vector>
