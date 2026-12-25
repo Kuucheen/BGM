@@ -68,7 +68,7 @@ sealed interface Route : NavKey {
     @Serializable data object SocialAccounts : Route { override val webPath get() = "settings/profile" }
     @Serializable data object Invitations : Route { override val webPath get() = "settings/repositories" }
     @Serializable data object SavedReplies : Route { override val webPath get() = "settings/replies" }
-    @Serializable data object Billing : Route { override val webPath get() = "settings/billing" }
+    @Serializable data object Billing : Route { override val webPath get() = "settings/billing/summary" }
 
     // endregion
 

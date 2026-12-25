@@ -73,6 +73,7 @@ class GitHubLinksTest {
         assertRoute(Route.Insights(repo, "graphs/traffic"), "https://github.com/cli/cli/graphs/traffic")
         assertRoute(Route.RepoSettings(repo, "hooks/12"), "https://github.com/cli/cli/settings/hooks/12")
         assertRoute(Route.OrgSettings("cli", "secrets/actions"), "https://github.com/organizations/cli/settings/secrets/actions")
+        assertRoute(Route.Billing, "https://github.com/settings/billing/summary")
         assertRoute(Route.CopilotSpace("octocat", 2), "https://github.com/copilot/spaces/octocat/2")
     }
 
