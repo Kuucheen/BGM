@@ -52,6 +52,7 @@ class IosApp(version: String, oauthClientId: String) {
             val mode by koin.get<AppSettings>().colorMode.flow.collectAsStateWithLifecycle()
             // The system draws the clock, keyboards and sheets, which have to fit to the app.
             LaunchedEffect(mode) { controller.view.window?.overrideUserInterfaceStyle = mode.toInterfaceStyle() }
+            LaunchedEffect(Unit) { followAppIcon(koin.get()) }
             App(incomingUrl) { incomingUrl = null }
         }
         return controller

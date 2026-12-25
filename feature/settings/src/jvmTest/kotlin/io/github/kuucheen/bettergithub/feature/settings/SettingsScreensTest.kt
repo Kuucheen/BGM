@@ -1,7 +1,10 @@
 package io.github.kuucheen.bettergithub.feature.settings
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -59,6 +62,16 @@ class SettingsScreensTest {
     @Test fun code() = show(Route.Settings, "code") {
         compose.onNodeWithText("Code").performClick()
         waitForContent(settleMillis = 400)
+    }
+
+    @Test fun appIcon() = show(Route.Settings, "app-icon", light = true) {
+        compose.onNodeWithText("App icon").performClick()
+        waitForContent(settleMillis = 400)
+        compose.onNodeWithText("Indigo").performClick()
+        waitForContent(settleMillis = 200)
+        // The row behind the sheet shows the choice too.
+        compose.onNode(hasText("Indigo") and isSelectable()).assertIsSelected()
+        compose.onNode(hasText("Indigo") and hasText("App icon")).assertExists()
     }
 
     @Test fun rateLimit() = show(Route.Settings, "limits", light = true) {

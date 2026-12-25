@@ -12,11 +12,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import io.github.kuucheen.bettergithub.app.App
 import io.github.kuucheen.bettergithub.app.appColors
+import io.github.kuucheen.bettergithub.core.data.AccountManager
+import io.github.kuucheen.bettergithub.core.data.AppSettings
+import io.github.kuucheen.bettergithub.core.designsystem.generated.AppIcon
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 
 /** Every app can start this activity, so nothing in an intent may do more than open a page. */
 class MainActivity : ComponentActivity() {
+    private val settings: AppSettings by inject()
+    private val accounts: AccountManager by inject()
     private var incomingUrl by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,12 +40,22 @@ class MainActivity : ComponentActivity() {
             }
             App(incomingUrl) { incomingUrl = null }
         }
+        lifecycleScope.launch { settings.appIcon.flow.drop(1).collect { LauncherIcon.prepareChange(this@MainActivity) } }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         incomingUrl = intent.gitHubUrl()
+    }
+
+    /** Some devices close an app whose launcher icon changes, so this waits until nobody is looking at it. */
+    override fun onStop() {
+        super.onStop()
+        val icon = AppIcon.named(settings.appIcon.value)
+        if (isChangingConfigurations || icon == LauncherIcon.current(this)) return
+        LauncherIcon.change(this, icon)
+        AppShortcuts.update(this, accounts.state.value.active)
     }
 
     /** A link stays here until somebody has signed in, which can take the user to the browser and back. */

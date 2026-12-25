@@ -33,6 +33,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.LinkText
 import io.github.kuucheen.bettergithub.core.designsystem.Octicon
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.TopBar
+import io.github.kuucheen.bettergithub.core.designsystem.generated.AppIcon
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.network.GitHubHost
 
@@ -63,7 +64,7 @@ internal fun StartStep(state: SignInState, model: SignInModel, onBack: (() -> Un
 @Composable
 private fun Introduction() {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        AppMark(size = 88.dp)
+        AppMark(AppIcon.Default, size = 88.dp)
         Spacer(Modifier.height(24.dp))
         Text("Better GitHub Mobile", Modifier.semantics { heading() }, style = PrimerTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))

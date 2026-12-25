@@ -38,6 +38,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.ProgressBar
 import io.github.kuucheen.bettergithub.core.designsystem.SectionHeader
 import io.github.kuucheen.bettergithub.core.designsystem.SwitchRow
 import io.github.kuucheen.bettergithub.core.designsystem.TopBar
+import io.github.kuucheen.bettergithub.core.designsystem.generated.AppIcon
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
@@ -99,9 +100,12 @@ private fun AppGroup(settings: AppSettings, app: AppInfo) {
     val navigator = LocalNavigator.current
     val colorMode by settings.colorMode.flow.collectAsStateWithLifecycle()
     val openLinks by settings.openLinksInApp.flow.collectAsStateWithLifecycle()
+    val appIcon by settings.appIcon.flow.collectAsStateWithLifecycle()
     var editingCode by remember { mutableStateOf(false) }
+    var choosingIcon by remember { mutableStateOf(false) }
     SectionHeader("App")
     NavigationRow("Appearance", Octicons.Paintbrush16, { navigator.navigate(Route.Appearance) }, value = colorMode.title)
+    NavigationRow("App icon", Octicons.DeviceMobile16, { choosingIcon = true }, value = AppIcon.named(appIcon).name)
     NavigationRow("Code", Octicons.Code16, { editingCode = true })
     NavigationRow("Notifications", Octicons.Bell16, { navigator.navigate(Route.NotificationSettings) })
     SwitchRow(
@@ -120,6 +124,7 @@ private fun AppGroup(settings: AppSettings, app: AppInfo) {
         )
     }
     if (editingCode) CodeSettingsSheet(settings, onDismiss = { editingCode = false })
+    if (choosingIcon) AppIconSheet(settings, onDismiss = { choosingIcon = false })
 }
 
 @Composable
