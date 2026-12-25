@@ -88,8 +88,7 @@ class ProjectScreensTest {
         }
         // Holding the card at the right edge brings one column after the other.
         compose.onRoot().performTouchInput { moveTo(Offset(width - 10f, card.center.y)) }
-        repeat(40) { compose.mainClock.advanceTimeBy(16) }
-        waitForContent()
+        repeat(400) { compose.mainClock.advanceTimeBy(16) }
         screenshot("dragging")
         compose.onRoot().performTouchInput { up() }
         waitForContent()

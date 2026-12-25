@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.designsystem.Divider
 import io.github.kuucheen.bettergithub.core.designsystem.LinkText
+import io.github.kuucheen.bettergithub.core.designsystem.NO_LIGATURES
 import io.github.kuucheen.bettergithub.core.designsystem.Octicon
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons

@@ -61,7 +61,7 @@ enum class PrimerThemeName(val title: String, val isDark: Boolean) {
 }
 
 /** Code has to be shown as it is written: `!=` and `--flag`, not `≠` and `–flag`. */
-private const val NO_LIGATURES = "calt 0, liga 0"
+const val NO_LIGATURES = "calt 0, liga 0"
 
 /** Primer's type scale, slightly enlarged for reading at arm's length. */
 @Immutable

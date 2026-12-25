@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -28,13 +26,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -107,21 +109,21 @@ fun UnderlineNav(
     background: Color = PrimerTheme.colors.component.headerBg,
 ) {
     val colors = PrimerTheme.colors
+    val scroll = rememberScrollState()
+    var selectedPlace by remember { mutableStateOf<IntRange?>(null) }
+    LaunchedEffect(selectedPlace, scroll.viewportSize) {
+        // Not `bringIntoView`, which would also scroll the page these tabs are part of.
+        val place = selectedPlace ?: return@LaunchedEffect
+        val isVisible = place.first >= scroll.value && place.last <= scroll.value + scroll.viewportSize
+        if (!isVisible) scroll.animateScrollTo((place.first + place.last - scroll.viewportSize) / 2)
+    }
     Column(modifier.fillMaxWidth().background(background)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 8.dp)) {
             tabs.forEachIndexed { index, tab ->
                 val selected = index == selectedIndex
-                val requester = remember { BringIntoViewRequester() }
-                // In the first frame the tabs have no place yet, and counts that arrive later move them.
-                LaunchedEffect(selected, tabs) {
-                    if (selected) {
-                        withFrameNanos {}
-                        requester.bringIntoView()
-                    }
-                }
                 Column(
                     modifier = Modifier
-                        .bringIntoViewRequester(requester)
+                        .onPlaced { if (selected) selectedPlace = it.positionInParent().x.toInt().let { start -> start..start + it.size.width } }
                         .width(IntrinsicSize.Max)
                         .clickable(role = Role.Tab) { onSelect(index) }
                         .semantics { this.selected = selected },

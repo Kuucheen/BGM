@@ -35,6 +35,7 @@ import io.github.kuucheen.bettergithub.core.ui.IconText
 import io.github.kuucheen.bettergithub.core.ui.LabelInfo
 import io.github.kuucheen.bettergithub.core.ui.SubjectRow
 import io.github.kuucheen.bettergithub.core.ui.SubjectSummary
+import io.github.kuucheen.bettergithub.core.ui.titleText
 
 /** An issue in a list. [selected] is null unless the user is choosing several issues. */
 @Composable
@@ -90,7 +91,7 @@ internal fun PinnedIssues(issues: List<IssueItem>, onOpen: (IssueItem) -> Unit, 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StateIcon(issue.subject.state, Modifier.padding(top = 2.dp))
                         Text(
-                            issue.subject.title,
+                            titleText(issue.subject.title),
                             Modifier.weight(1f),
                             style = PrimerTheme.typography.titleSmall,
                             maxLines = 2,

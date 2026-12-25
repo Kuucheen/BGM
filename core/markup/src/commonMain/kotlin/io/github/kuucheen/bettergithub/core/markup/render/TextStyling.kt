@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.em
+import io.github.kuucheen.bettergithub.core.designsystem.NO_LIGATURES
 import io.github.kuucheen.bettergithub.core.designsystem.generated.PrimerColors
 import io.github.kuucheen.bettergithub.core.designsystem.generated.SyntaxColors
 import io.github.kuucheen.bettergithub.core.markup.html.InlineStyle
@@ -26,9 +27,6 @@ internal const val KEY_SCALE = 0.75f
 
 /** Space at both ends of inline code and keys, compared to their font size. */
 internal const val BOX_PADDING = 0.35f
-
-/** Keeps `-->` and the like as they were written. Without quotes, because Skia ignores quoted names. */
-internal const val NO_LIGATURES = "calt 0"
 
 /** The parts of a theme that text depends on. */
 @Immutable

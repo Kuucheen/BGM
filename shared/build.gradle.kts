@@ -37,6 +37,8 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(projects.core.testing)
+            implementation(libs.settings)
+            implementation(kotlin("reflect"))
         }
     }
 }

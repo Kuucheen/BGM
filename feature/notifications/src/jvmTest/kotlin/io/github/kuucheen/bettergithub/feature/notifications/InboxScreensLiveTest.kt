@@ -138,7 +138,7 @@ class InboxScreensLiveTest {
         val options = compose.onAllNodes(hasText("Repository"))
         options[options.fetchSemanticsNodes().size - 1].performClick()
         compose.waitForIdle()
-        compose.onNode(hasText(threads[1].subject.title)).performTouchInput { longClick() }
+        compose.onNode(hasText(threads[1].subject.title.replace("`", ""))).performTouchInput { longClick() }
         compose.onNode(hasText("1 selected")).assertExists()
         waitForContent(settleMillis = 300)
         screenshot("inbox-selection")

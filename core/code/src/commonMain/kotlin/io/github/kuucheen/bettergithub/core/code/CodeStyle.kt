@@ -31,16 +31,14 @@ import androidx.compose.ui.unit.sp
 import io.github.kuucheen.bettergithub.core.code.syntax.TokenList
 import io.github.kuucheen.bettergithub.core.code.syntax.TokenType
 import io.github.kuucheen.bettergithub.core.data.AppSettings
-import io.github.kuucheen.bettergithub.core.designsystem.generated.PrimerColors
+import io.github.kuucheen.bettergithub.core.designsystem.NO_LIGATURES
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
+import io.github.kuucheen.bettergithub.core.designsystem.generated.PrimerColors
 import kotlin.math.roundToInt
 import org.koin.compose.koinInject
 
 private val fontSizes = 8..24
 private const val LINE_HEIGHT = 1.6f
-
-/** Code has to show the characters that are really there, not `≠` for `!=`. Skia only understands this without quotes. */
-internal const val NO_LIGATURES = "calt 0, liga 0"
 
 /** How code looks, according to the theme and the settings of the app. */
 @Immutable
