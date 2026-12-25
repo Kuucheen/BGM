@@ -29,6 +29,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.StateIcon
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.ui.LoadState
+import io.github.kuucheen.bettergithub.core.ui.titleText
 
 private const val COLLAPSED_SIZE = 5
 
@@ -90,7 +91,7 @@ private fun AttentionRow(item: AttentionItem) {
         verticalAlignment = Alignment.Top,
     ) {
         Text("${item.repo} #${item.number}", style = typography.caption, color = muted, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-        Text(item.title, style = typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(titleText(item.title), style = typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
             Octicon(icon, null, tint = color, size = 14.dp)
             Text(item.reason.title, style = typography.caption, color = color, fontWeight = FontWeight.Medium, maxLines = 1)

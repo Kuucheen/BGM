@@ -25,6 +25,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.designsystem.style
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.GitHubException
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import org.koin.compose.koinInject
@@ -42,7 +43,7 @@ internal fun IssuePicker(title: String, issue: LinkedSubject, onDismiss: () -> U
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         StateIcon(found.subject.state, Modifier.padding(top = 2.dp))
         Column {
-            Text(found.subject.title, style = PrimerTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(titleText(found.subject.title), style = PrimerTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 "${found.subject.repo}#${found.subject.number}",
                 style = PrimerTheme.typography.caption,

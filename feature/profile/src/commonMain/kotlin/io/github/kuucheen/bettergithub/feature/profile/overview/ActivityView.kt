@@ -37,6 +37,7 @@ import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.LanguageDot
+import io.github.kuucheen.bettergithub.core.ui.titleText
 
 @Composable
 internal fun ActivityMonthView(month: ActivityMonth) {
@@ -128,7 +129,7 @@ private fun SubjectLine(kind: SubjectKind, subject: ActivitySubject) {
     ActivityRow(open) {
         StateIcon(subject.state)
         Column(Modifier.weight(1f)) {
-            Text(subject.title, style = PrimerTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(titleText(subject.title), style = PrimerTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val caption = PrimerTheme.typography.caption
                 Text("#${subject.number} · ${subject.at.formatDate()}", style = caption, color = PrimerTheme.colors.foreground.muted)

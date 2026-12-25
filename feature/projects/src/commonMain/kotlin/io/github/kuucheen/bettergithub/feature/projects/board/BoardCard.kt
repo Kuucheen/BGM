@@ -23,6 +23,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.PrimerShape
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.StateIcon
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.projects.model.FieldType
 import io.github.kuucheen.bettergithub.feature.projects.model.FieldValue
 import io.github.kuucheen.bettergithub.feature.projects.model.ItemKind
@@ -61,7 +62,7 @@ internal fun BoardCard(item: ProjectItem, fields: List<ProjectField>, modifier: 
             )
             AvatarStack(item.assignees.mapNotNull { it.avatarUrl })
         }
-        Text(item.title, style = PrimerTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        Text(titleText(item.title), style = PrimerTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
         val values = fields.mapNotNull { field -> item.valueOf(field)?.let { field to it } }
         if (values.isNotEmpty()) {
             FlowRow(

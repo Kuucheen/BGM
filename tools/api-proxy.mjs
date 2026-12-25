@@ -81,7 +81,7 @@ createServer((request, response) => {
     if (!answer || answer.until < Date.now()) {
       try {
         answer = { ...parse(await gh(request.method, request.url, accept, body)), until: Date.now() + keepFor }
-        if (answer.status < 500 && answer.status !== 403) answers.set(key, answer)
+        if (answer.status < 500 && answer.status !== 403 && answer.status !== 202) answers.set(key, answer)
       } catch (error) {
         answer = { status: 502, headers: {}, body: Buffer.from(JSON.stringify({ message: String(error) })) }
       }

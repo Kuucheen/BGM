@@ -45,9 +45,9 @@ import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.IconText
 import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.discussions.CategoryEmoji
 import io.github.kuucheen.bettergithub.feature.discussions.CategoryUi
-import io.github.kuucheen.bettergithub.feature.discussions.codeText
 import io.github.kuucheen.bettergithub.feature.discussions.list.DiscussionItem
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -192,7 +192,7 @@ private fun SimilarDiscussions(discussions: List<DiscussionItem>) {
                 leading = { CategoryEmoji(discussion.category.emoji) },
                 verticalAlignment = Alignment.Top,
             ) {
-                Text(codeText(discussion.title), style = PrimerTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(titleText(discussion.title), style = PrimerTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (discussion.isAnswered) IconText("Answered", Octicons.CheckCircleFill16, color = PrimerTheme.colors.foreground.success)
             }
         }

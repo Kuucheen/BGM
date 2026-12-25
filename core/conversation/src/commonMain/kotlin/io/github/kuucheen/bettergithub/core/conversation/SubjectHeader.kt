@@ -16,11 +16,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.designsystem.Button
@@ -33,8 +30,9 @@ import io.github.kuucheen.bettergithub.core.designsystem.StateLabel
 import io.github.kuucheen.bettergithub.core.designsystem.SubjectState
 import io.github.kuucheen.bettergithub.core.designsystem.TextInput
 import io.github.kuucheen.bettergithub.core.network.GitHubException
-import kotlinx.coroutines.launch
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import kotlin.time.Instant
+import kotlinx.coroutines.launch
 
 /**
  * The top of an issue, pull request or discussion: title, number, state and who opened it when.
@@ -60,13 +58,10 @@ fun SubjectHeader(
     Column(modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(12.dp)) {
         SelectionContainer {
             Text(
-                titleText(
-                    title,
-                    number,
-                    PrimerTheme.typography.mono,
-                    PrimerTheme.colors.foreground.muted,
-                    PrimerTheme.colors.background.neutralMuted,
-                ),
+                buildAnnotatedString {
+                    append(titleText(title))
+                    withStyle(SpanStyle(color = PrimerTheme.colors.foreground.muted)) { append(" #$number") }
+                },
                 style = PrimerTheme.typography.titleLarge,
             )
         }
@@ -87,25 +82,6 @@ fun SubjectHeader(
     }
 }
 
-private val CODE = Regex("`([^`]+)`")
-
-/** GitHub shows text between backticks in titles as code. */
-private fun titleText(
-    title: String,
-    number: Int,
-    mono: FontFamily,
-    muted: Color,
-    codeBackground: Color,
-): AnnotatedString = buildAnnotatedString {
-    var position = 0
-    CODE.findAll(title).forEach { match ->
-        append(title.substring(position, match.range.first))
-        withStyle(SpanStyle(fontFamily = mono, background = codeBackground)) { append(match.groupValues[1]) }
-        position = match.range.last + 1
-    }
-    append(title.substring(position))
-    withStyle(SpanStyle(color = muted)) { append(" #$number") }
-}
 
 /** Changes the title of an issue, pull request or discussion. [onSave] throws a `GitHubException` to keep the dialog open. */
 @Composable

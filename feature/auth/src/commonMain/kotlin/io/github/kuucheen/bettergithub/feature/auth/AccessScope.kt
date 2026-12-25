@@ -20,6 +20,7 @@ private val allScopes = listOf(
     AccessScope("write:packages", "Packages and restoring their versions"),
     AccessScope("delete:packages", "Deleting packages"),
     AccessScope("delete_repo", "Deleting repositories"),
+    AccessScope("admin:org_hook", "Webhooks of organizations"),
     AccessScope("admin:public_key", "SSH keys for Git access"),
     AccessScope("admin:ssh_signing_key", "SSH keys that sign commits"),
     AccessScope("admin:gpg_key", "GPG keys that sign commits"),

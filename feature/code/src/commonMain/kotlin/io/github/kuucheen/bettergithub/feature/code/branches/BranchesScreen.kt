@@ -66,6 +66,7 @@ import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.core.ui.RepoHeader
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.code.shared.RefButton
 import io.github.kuucheen.bettergithub.feature.code.shared.branchNameProblem
 import io.github.kuucheen.bettergithub.feature.code.shared.rememberCopy
@@ -190,7 +191,7 @@ private fun BranchRow(
             ) {
                 StateIcon(pull.state)
                 Text("#${pull.number}", style = PrimerTheme.typography.bodySmall, color = colors.foreground.muted)
-                Text(pull.title, style = PrimerTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(titleText(pull.title), style = PrimerTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

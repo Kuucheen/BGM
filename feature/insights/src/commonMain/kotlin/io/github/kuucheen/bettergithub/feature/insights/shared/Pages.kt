@@ -43,16 +43,18 @@ internal class PageStack<P : Any>(pages: List<P>) {
     }
 }
 
+/** Starts with [start], and with [target] on top if a link leads to a certain page. */
 @Composable
-internal inline fun <reified P : Any> rememberPageStack(start: P): PageStack<P> = rememberPageStack(start, serializer<P>())
+internal inline fun <reified P : Any> rememberPageStack(start: P, target: P? = null): PageStack<P> =
+    rememberPageStack(listOfNotNull(start, target.takeIf { it != start }), serializer<P>())
 
 @Composable
-internal fun <P : Any> rememberPageStack(start: P, serializer: KSerializer<P>): PageStack<P> = rememberSaveable(
+internal fun <P : Any> rememberPageStack(start: List<P>, serializer: KSerializer<P>): PageStack<P> = rememberSaveable(
     saver = listSaver(
         save = { stack -> stack.pages.map { Json.encodeToString(serializer, it) } },
         restore = { saved -> PageStack(saved.map { Json.decodeFromString(serializer, it) }) },
     ),
-) { PageStack(listOf(start)) }
+) { PageStack(start) }
 
 /** Shows the current page of [stack], with the same animations and back gesture as between the screens of the app. */
 @Composable

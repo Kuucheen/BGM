@@ -37,6 +37,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.Spinner
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.designsystem.style
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.notifications.Activity
 import io.github.kuucheen.bettergithub.feature.notifications.NotificationThread
 import io.github.kuucheen.bettergithub.feature.notifications.SubjectDetails
@@ -80,7 +81,7 @@ internal fun ThreadRow(
         ) {
             Origin(thread, style)
             Text(
-                thread.subject.title,
+                titleText(thread.subject.title),
                 Modifier.padding(top = 2.dp),
                 style = PrimerTheme.typography.titleSmall,
                 color = if (thread.unread) colors.foreground.default else colors.foreground.muted,

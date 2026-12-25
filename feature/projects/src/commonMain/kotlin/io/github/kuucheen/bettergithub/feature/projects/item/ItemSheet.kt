@@ -36,6 +36,7 @@ import io.github.kuucheen.bettergithub.core.markup.MarkdownEditor
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.ui.route
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.projects.api.ItemText
 import io.github.kuucheen.bettergithub.feature.projects.board.ItemIcon
 import io.github.kuucheen.bettergithub.feature.projects.model.FieldType
@@ -101,7 +102,7 @@ private fun Header(item: ProjectItem, project: Project, items: ItemsController, 
             )
             ItemMenu(item, project, items, onEditTitle, onDismiss)
         }
-        Text(item.title, Modifier.padding(end = 12.dp), style = PrimerTheme.typography.titleMedium)
+        Text(titleText(item.title), Modifier.padding(end = 12.dp), style = PrimerTheme.typography.titleMedium)
     }
 }
 

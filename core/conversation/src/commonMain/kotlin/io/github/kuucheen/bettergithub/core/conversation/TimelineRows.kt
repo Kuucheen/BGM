@@ -37,6 +37,7 @@ import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.graphql.type.PullRequestReviewState
 import io.github.kuucheen.bettergithub.core.ui.CheckIcon
+import io.github.kuucheen.bettergithub.core.ui.titleText
 
 /** An issue or pull request with its state. The repository is only named when it isn't [currentRepo]. */
 @Composable
@@ -56,16 +57,10 @@ fun LinkedSubjectRow(
     ) {
         StateIcon(subject.state)
         val reference = if (subject.repo == currentRepo) "#${subject.number}" else "${subject.repo}#${subject.number}"
-        Text(
-            buildAnnotatedString {
-                append(subject.title)
-                withStyle(SpanStyle(color = muted)) { append(" $reference") }
-            },
-            Modifier.weight(1f),
-            style = PrimerTheme.typography.bodyMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(Modifier.weight(1f)) {
+            Text(titleText(subject.title), style = PrimerTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(reference, style = PrimerTheme.typography.caption, color = muted, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+        }
         if (subject.isPrivate) Octicon(Octicons.Lock16, "Private", tint = muted)
         trailing?.invoke()
     }

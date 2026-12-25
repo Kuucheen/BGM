@@ -26,6 +26,7 @@ import io.github.kuucheen.bettergithub.core.ui.Pager
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.route
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.projects.api.ItemApi
 import io.github.kuucheen.bettergithub.feature.projects.board.ItemIcon
 import io.github.kuucheen.bettergithub.feature.projects.board.reference
@@ -87,7 +88,7 @@ internal fun ArchivePage(
                 leading = { ItemIcon(item) },
                 trailing = if (project.canUpdate) ({ ActionMenu(menu) { open -> KebabButton(open) } }) else null,
             ) {
-                Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(titleText(item.title), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(item.reference, style = PrimerTheme.typography.caption, color = PrimerTheme.colors.foreground.muted)
             }
         }

@@ -46,24 +46,33 @@ class AppNavigator(
     var tab by mutableStateOf(initialTab)
         private set
 
+    /** Whether the last change was to another tab. Pages slide in only within a tab. */
+    var switchedTab = false
+        private set
+
     private val stack get() = stacks.getValue(tab)
 
     val canGoBack get() = stack.size > 1 || tab != AppTab.Home
 
     /** Switches tabs. Selecting the current tab again leads back to its first screen. */
     fun selectTab(target: AppTab) {
-        if (target == tab) stack.removeRange(1, stack.size) else tab = target
+        switchedTab = target != tab
+        if (switchedTab) tab = target else stack.removeRange(1, stack.size)
     }
 
     override fun navigate(route: Route) {
         val target = AppTab.entries.firstOrNull { it.root == route }
         when {
             target != null -> {
+                switchedTab = target != tab
                 tab = target
                 stack.removeRange(1, stack.size)
             }
             // Tapping twice must not open a screen twice.
-            stack.last() != route -> stack.add(route)
+            stack.last() != route -> {
+                switchedTab = false
+                stack.add(route)
+            }
         }
     }
 
@@ -72,7 +81,8 @@ class AppNavigator(
     }
 
     override fun back() {
-        if (stack.size > 1) stack.removeAt(stack.lastIndex) else tab = AppTab.Home
+        switchedTab = stack.size == 1
+        if (switchedTab) tab = AppTab.Home else stack.removeAt(stack.lastIndex)
     }
 
     override fun openUrl(url: String) {

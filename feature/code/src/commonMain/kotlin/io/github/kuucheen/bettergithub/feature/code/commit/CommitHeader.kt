@@ -45,6 +45,7 @@ import io.github.kuucheen.bettergithub.core.ui.CheckIcon
 import io.github.kuucheen.bettergithub.core.ui.CheckState
 import io.github.kuucheen.bettergithub.core.ui.DetailRow
 import io.github.kuucheen.bettergithub.core.ui.UserLink
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.code.history.Person
 import io.github.kuucheen.bettergithub.feature.code.shared.rememberCopy
 import io.github.kuucheen.bettergithub.feature.code.shared.shortRef
@@ -57,7 +58,7 @@ fun CommitHeader(repo: RepoId, commit: CommitDetail, model: CommitModel) {
     val summary = commit.summary
     Column {
         Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(12.dp)) {
-            SelectionContainer { Text(summary.headline.ifEmpty { "(no message)" }, style = PrimerTheme.typography.titleMedium) }
+            SelectionContainer { Text(titleText(summary.headline.ifEmpty { "(no message)" }), style = PrimerTheme.typography.titleMedium) }
             if (summary.body.isNotEmpty()) GitHubHtml(commit.bodyHtml, Modifier.fillMaxWidth(), repo = repo, compact = true)
             Authors(commit)
             Origin(commit)
@@ -153,7 +154,7 @@ private fun Origin(commit: CommitDetail) {
                 Alignment.CenterVertically,
             ) {
                 StateIcon(pull.state)
-                Text(pull.title, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(titleText(pull.title), Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("#${pull.number}", color = PrimerTheme.colors.foreground.muted)
             }
         }

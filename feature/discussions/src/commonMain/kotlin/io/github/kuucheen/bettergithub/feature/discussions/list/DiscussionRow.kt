@@ -37,8 +37,8 @@ import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.ui.IconText
 import io.github.kuucheen.bettergithub.core.ui.parseHexColor
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.discussions.CategoryEmoji
-import io.github.kuucheen.bettergithub.feature.discussions.codeText
 
 /** A discussion in a list. [showRepo] adds `owner/name` for lists across repositories. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -64,7 +64,7 @@ internal fun DiscussionRow(
             val place = "${discussion.repo} #${discussion.number}"
             Text(place, style = PrimerTheme.typography.caption, color = muted, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
         }
-        Text(codeText(discussion.title), style = PrimerTheme.typography.titleSmall)
+        Text(titleText(discussion.title), style = PrimerTheme.typography.titleSmall)
         if (discussion.labels.isNotEmpty()) {
             FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(4.dp), Arrangement.spacedBy(4.dp)) {
                 discussion.labels.forEach { label -> IssueLabel(label.name, label.color, onClick = onLabelClick?.let { { it(label) } }) }
@@ -106,7 +106,7 @@ internal fun PinnedDiscussions(pinned: List<PinnedDiscussion>, onOpen: (Discussi
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CategoryEmoji(discussion.category.emoji, Modifier.padding(top = 2.dp))
                         Text(
-                            codeText(discussion.title),
+                            titleText(discussion.title),
                             Modifier.weight(1f),
                             style = PrimerTheme.typography.titleSmall,
                             maxLines = 2,

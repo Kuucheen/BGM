@@ -52,6 +52,7 @@ import io.github.kuucheen.bettergithub.core.ui.RepoRow
 import io.github.kuucheen.bettergithub.core.ui.RepoSummary
 import io.github.kuucheen.bettergithub.core.ui.UserRow
 import io.github.kuucheen.bettergithub.core.ui.UserSummary
+import io.github.kuucheen.bettergithub.core.ui.titleText
 
 private const val COLLAPSED_SUBJECTS = 3
 
@@ -192,7 +193,7 @@ private fun ConversationSubject(subject: ActivitySubject.Conversation, model: Ac
         },
         verticalAlignment = Alignment.Top,
     ) {
-        Text(subject.title ?: preview?.title ?: "Pull request #${subject.number}", style = PrimerTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(titleText(subject.title ?: preview?.title ?: "Pull request #${subject.number}"), style = PrimerTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             val caption = PrimerTheme.typography.caption
             Text("#${subject.number}", style = caption, color = colors.foreground.muted)

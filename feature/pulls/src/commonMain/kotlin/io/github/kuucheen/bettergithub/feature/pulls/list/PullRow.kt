@@ -26,6 +26,7 @@ import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.graphql.type.PullRequestReviewDecision
 import io.github.kuucheen.bettergithub.core.ui.CheckIcon
 import io.github.kuucheen.bettergithub.core.ui.IconText
+import io.github.kuucheen.bettergithub.core.ui.titleText
 
 /** A pull request in a list. [showRepo] adds `owner/name` for lists across repositories. */
 @Composable
@@ -39,7 +40,7 @@ fun PullRow(pull: PullSummary, modifier: Modifier = Modifier, showRepo: Boolean 
     ) {
         if (showRepo) MutedLine("${pull.repo}")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(pull.title, Modifier.weight(1f, fill = false), style = PrimerTheme.typography.titleSmall)
+            Text(titleText(pull.title), Modifier.weight(1f, fill = false), style = PrimerTheme.typography.titleSmall)
             pull.checks?.let { CheckIcon(it, Modifier.padding(top = 3.dp), 14.dp) }
         }
         MutedLine("#${pull.number} ${pull.description()}")

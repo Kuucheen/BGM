@@ -53,9 +53,21 @@ internal sealed interface SecurityPage {
     @Serializable data class Alert(val kind: AlertKind, val number: Int) : SecurityPage
 }
 
+/** The page behind the part of an address that follows `security/`. */
+internal fun securityPageOf(path: String): SecurityPage? {
+    val (section, detail) = path.substringBefore('/') to path.substringAfter('/', "")
+    val alerts = AlertKind.entries.find { it.webPath == "security/$section" }
+    return when {
+        alerts != null -> detail.toIntOrNull()?.let { SecurityPage.Alert(alerts, it) } ?: SecurityPage.Alerts(alerts)
+        section == "policy" -> SecurityPage.Policy
+        section == "advisories" -> if (detail == "new") SecurityPage.Report(isDraft = false) else SecurityPage.Advisories
+        else -> null
+    }
+}
+
 @Composable
-internal fun SecurityScreen(repo: RepoId, model: SecurityModel = koinViewModel(key = "security:$repo") { parametersOf(repo) }) {
-    val stack = rememberPageStack<SecurityPage>(SecurityPage.Overview)
+internal fun SecurityScreen(repo: RepoId, page: String?, model: SecurityModel = koinViewModel(key = "security:$repo") { parametersOf(repo) }) {
+    val stack = rememberPageStack(SecurityPage.Overview, page?.let(::securityPageOf))
     val canWrite = rememberRepoHeader(repo)?.canWrite == true
     ShowMessages(model)
     PageHost(stack) { page ->

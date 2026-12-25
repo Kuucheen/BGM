@@ -54,6 +54,7 @@ import io.github.kuucheen.bettergithub.core.ui.IconText
 import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.UserLink
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.copilot.shared.PollWhileVisible
 import io.github.kuucheen.bettergithub.feature.copilot.shared.PullInfo
 import io.github.kuucheen.bettergithub.feature.copilot.shared.WebsiteRow
@@ -169,7 +170,7 @@ private fun PullCard(pull: PullInfo, onClick: () -> Unit) {
     val foreground = PrimerTheme.colors.foreground
     BorderBox {
         ActionListItem(onClick = onClick, verticalAlignment = Alignment.Top, leading = { StateIcon(pull.state, Modifier.padding(top = 2.dp)) }) {
-            Text(pull.title, style = PrimerTheme.typography.titleSmall)
+            Text(titleText(pull.title), style = PrimerTheme.typography.titleSmall)
             Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Text("#${pull.number} · ${pull.state.title}", Modifier.weight(1f), style = PrimerTheme.typography.caption, color = foreground.muted)
                 Text("+${formatNumber(pull.additions)}", style = PrimerTheme.typography.caption, color = foreground.success)

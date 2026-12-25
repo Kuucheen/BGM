@@ -26,7 +26,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.ProgressBar
 import io.github.kuucheen.bettergithub.core.designsystem.RadioButton
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
-import io.github.kuucheen.bettergithub.feature.discussions.codeText
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import kotlin.math.roundToInt
 
 /** A poll. The results are shown to people who have voted, can't vote, or ask for them. */
@@ -37,7 +37,7 @@ internal fun PollCard(poll: PollUi, isVoting: Boolean, onVote: (PollOptionUi) ->
     val mayVote = poll.canVote && !poll.hasVoted
     BorderBox(modifier) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
-            Text(codeText(poll.question), style = PrimerTheme.typography.titleSmall)
+            Text(titleText(poll.question), style = PrimerTheme.typography.titleSmall)
             if (showsResults || !mayVote) {
                 poll.options.forEach { PollResult(it, poll.votes) }
             } else {
@@ -51,7 +51,7 @@ internal fun PollCard(poll: PollUi, isVoting: Boolean, onVote: (PollOptionUi) ->
                             Alignment.CenterVertically,
                         ) {
                             RadioButton(option == chosen, null)
-                            Text(codeText(option.text), style = PrimerTheme.typography.bodyMedium)
+                            Text(titleText(option.text), style = PrimerTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -81,7 +81,7 @@ private fun PollResult(option: PollOptionUi, total: Int) {
             if (option.isChosen) {
                 Octicon(Octicons.CheckCircleFill16, "Your vote", Modifier.padding(top = 2.dp), tint = colors.foreground.accent)
             }
-            Text(codeText(option.text), Modifier.weight(1f), style = PrimerTheme.typography.bodyMedium)
+            Text(titleText(option.text), Modifier.weight(1f), style = PrimerTheme.typography.bodyMedium)
             Text("${(share * 100).roundToInt()}%", style = PrimerTheme.typography.bodyMedium, color = colors.foreground.muted)
         }
         ProgressBar(share, Modifier.fillMaxWidth(), color = colors.background.accentEmphasis)

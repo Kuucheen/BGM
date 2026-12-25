@@ -147,8 +147,11 @@ sealed interface Route : NavKey {
     @Serializable data class EditRelease(override val repo: RepoId, val tag: String? = null) : InRepo { override val webPath get() = if (tag != null) "$repo/releases/edit/$tag" else "$repo/releases/new" }
     @Serializable data class Deployments(override val repo: RepoId) : InRepo { override val webPath get() = "$repo/deployments" }
     @Serializable data class Wiki(override val repo: RepoId, val page: String? = null) : InRepo { override val webPath get() = if (page != null) "$repo/wiki/$page" else "$repo/wiki" }
-    @Serializable data class Insights(override val repo: RepoId) : InRepo { override val webPath get() = "$repo/pulse" }
-    @Serializable data class Security(override val repo: RepoId) : InRepo { override val webPath get() = "$repo/security" }
+    /** Statistics. [topic] is the address of one of them, such as `graphs/traffic`. */
+    @Serializable data class Insights(override val repo: RepoId, val topic: String? = null) : InRepo { override val webPath get() = "$repo/${topic ?: "pulse"}" }
+
+    /** [page] continues the address, such as `dependabot/5`. */
+    @Serializable data class Security(override val repo: RepoId, val page: String? = null) : InRepo { override val webPath get() = "$repo/security" + page?.let { "/$it" }.orEmpty() }
     @Serializable data class Advisory(override val repo: RepoId, val ghsaId: String) : InRepo { override val webPath get() = "$repo/security/advisories/$ghsaId" }
     @Serializable data class RepoSettings(override val repo: RepoId, val section: String? = null) : InRepo { override val webPath get() = "$repo/settings" }
 

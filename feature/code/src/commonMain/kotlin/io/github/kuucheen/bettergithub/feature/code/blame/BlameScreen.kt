@@ -47,6 +47,7 @@ import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.code.shared.Breadcrumbs
 import io.github.kuucheen.bettergithub.feature.code.shared.Location
 import io.github.kuucheen.bettergithub.feature.code.shared.RefButton
@@ -164,7 +165,7 @@ private fun BlameSheet(location: Location, range: BlameRange, onDismiss: () -> U
     }
     BottomSheet(onDismiss, if (range.first == range.last) "Line ${range.first}" else "Lines ${range.first}–${range.last}") {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-            Text(range.headline, style = PrimerTheme.typography.titleSmall)
+            Text(titleText(range.headline), style = PrimerTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(range.author?.avatarUrl, null)
                 Text(

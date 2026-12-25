@@ -29,16 +29,16 @@ import io.github.kuucheen.bettergithub.core.designsystem.StateLabel
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.network.graphql.type.DiscussionCloseReason
 import io.github.kuucheen.bettergithub.core.ui.IconText
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.discussions.CategoryEmoji
 import io.github.kuucheen.bettergithub.feature.discussions.CategoryUi
-import io.github.kuucheen.bettergithub.feature.discussions.codeText
 
 /** Title, state, category and labels. The author is next to the text right below. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DiscussionHeader(discussion: DiscussionDetails, onOpenCategory: () -> Unit) {
     val muted = PrimerTheme.colors.foreground.muted
-    val title = codeText(discussion.title)
+    val title = titleText(discussion.title)
     Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(12.dp)) {
         SelectionContainer {
             Text(

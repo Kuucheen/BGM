@@ -57,6 +57,25 @@ class GitHubLinksTest {
     }
 
     @Test
+    fun commentsOfPullRequests() {
+        assertRoute(Route.Pull(repo, 3, commentId = 7), "https://github.com/cli/cli/pull/3#issuecomment-7")
+        assertRoute(Route.Pull(repo, 3, commentId = 7), "https://github.com/cli/cli/pull/3#discussion_r7")
+        assertRoute(Route.Pull(repo, 3, commentId = 7), "https://github.com/cli/cli/pull/3#pullrequestreview-7")
+        assertRoute(Route.Pull(repo, 3, commentId = 7), "https://github.com/cli/cli/pull/3/files#r7")
+        assertRoute(Route.Pull(repo, 3, PullTab.Files), "https://github.com/cli/cli/pull/3/files#diff-a1b2")
+    }
+
+    @Test
+    fun pagesInsideOfScreens() {
+        assertRoute(Route.Security(repo, "dependabot/5"), "https://github.com/cli/cli/security/dependabot/5")
+        assertRoute(Route.Security(repo), "https://github.com/cli/cli/security")
+        assertRoute(Route.Insights(repo, "graphs/traffic"), "https://github.com/cli/cli/graphs/traffic")
+        assertRoute(Route.RepoSettings(repo, "hooks/12"), "https://github.com/cli/cli/settings/hooks/12")
+        assertRoute(Route.OrgSettings("cli", "secrets/actions"), "https://github.com/organizations/cli/settings/secrets/actions")
+        assertRoute(Route.CopilotSpace("octocat", 2), "https://github.com/copilot/spaces/octocat/2")
+    }
+
+    @Test
     fun everythingElseIsLeftToTheBrowser() {
         assertRoute(null, "https://example.com/cli/cli")
         assertRoute(null, "https://github.com/marketplace/actions/checkout")
@@ -71,6 +90,7 @@ class GitHubLinksTest {
             Route.Tree(repo, "trunk", "pkg"), Route.File(repo, "trunk", "go.mod", 3, 9), Route.Issue(repo, 1, 2),
             Route.Pull(repo, 3, PullTab.Checks), Route.Job(repo, 1, 2), Route.Release(repo, "v1"), Route.Team("github", "docs"),
             Route.Compare(repo, "a", "b"), Route.Milestone(repo, 3), Route.Search("a b&c", null), Route.Topic("kotlin"),
+            Route.Insights(repo, "network/dependencies"), Route.Security(repo, "policy"),
         ).forEach { assertRoute(it, "https://github.com/${it.webPath}") }
     }
 }

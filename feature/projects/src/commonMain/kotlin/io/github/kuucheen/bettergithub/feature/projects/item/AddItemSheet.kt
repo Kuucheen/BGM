@@ -25,6 +25,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.StateIcon
 import io.github.kuucheen.bettergithub.core.designsystem.TextInput
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
+import io.github.kuucheen.bettergithub.core.ui.titleText
 import io.github.kuucheen.bettergithub.feature.projects.graphql.FindByUrlQuery
 import io.github.kuucheen.bettergithub.feature.projects.graphql.FindContentQuery
 import io.github.kuucheen.bettergithub.feature.projects.model.LinkedRepo
@@ -72,7 +73,7 @@ internal fun AddItemSheet(project: Project, target: String?, onAdd: (NewItem) ->
                     onClick = { add(NewItem.Existing(subject.id)) },
                     leading = { StateIcon(subject.state) },
                 ) {
-                    Text(subject.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(titleText(subject.title), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(
                         "${subject.repo}#${subject.number}",
                         style = PrimerTheme.typography.caption,

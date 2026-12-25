@@ -220,7 +220,7 @@ fun SubjectRow(
     ) {
         if (showRepo) Text("${subject.repo} #${subject.number}", style = PrimerTheme.typography.caption, color = muted, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(subject.title, Modifier.weight(1f, fill = false), style = PrimerTheme.typography.titleSmall)
+            Text(titleText(subject.title), Modifier.weight(1f, fill = false), style = PrimerTheme.typography.titleSmall)
             subject.checks?.let { CheckIcon(it, Modifier.padding(top = 3.dp), 14.dp) }
         }
         if (subject.labels.isNotEmpty() || badges != null) {

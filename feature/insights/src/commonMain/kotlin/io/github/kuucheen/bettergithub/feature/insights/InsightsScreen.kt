@@ -87,8 +87,8 @@ internal class InsightsModel(private val repo: RepoId, private val github: GitHu
 }
 
 @Composable
-internal fun InsightsScreen(repo: RepoId) {
-    val stack = rememberPageStack(InsightsPage())
+internal fun InsightsScreen(repo: RepoId, topic: String?) {
+    val stack = rememberPageStack(InsightsPage(), InsightsPage(InsightsTopic.entries.find { it.webPath == topic }))
     PageHost(stack) { (topic) ->
         if (topic == null) {
             InsightsOverview(repo, { stack.open(InsightsPage(it)) })

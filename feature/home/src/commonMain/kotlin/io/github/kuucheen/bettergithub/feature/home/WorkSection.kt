@@ -1,5 +1,6 @@
 package io.github.kuucheen.bettergithub.feature.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.background
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +25,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.Divider
 import io.github.kuucheen.bettergithub.core.designsystem.Octicon
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
+import io.github.kuucheen.bettergithub.core.ui.titleText
 
 /** The entries of "My work" in two columns, so that all of them fit on the first screen. */
 @Composable
@@ -52,7 +53,7 @@ private fun WorkCell(item: WorkItem, count: Int?, modifier: Modifier, onClick: (
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Octicon(item.icon, null, tint = item.color)
-        Text(item.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(titleText(item.title), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (count != null) Text(formatCount(count), style = PrimerTheme.typography.bodySmall, color = PrimerTheme.colors.foreground.muted)
     }
 }

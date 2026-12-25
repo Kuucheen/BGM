@@ -41,8 +41,8 @@ val insightsFeature = Feature(
         viewModel { parameters -> MarkdownModel(parameters.get(), get()) }
     },
     entries = {
-        entry<Route.Insights> { InsightsScreen(it.repo) }
-        entry<Route.Security> { SecurityScreen(it.repo) }
+        entry<Route.Insights> { InsightsScreen(it.repo, it.topic) }
+        entry<Route.Security> { SecurityScreen(it.repo, it.page) }
         entry<Route.Advisory> { AdvisoryScreen(it.repo, it.ghsaId) }
     },
 )

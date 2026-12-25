@@ -64,6 +64,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.designsystem.generated.PrimerColors
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
+import io.github.kuucheen.bettergithub.core.network.createHttpClient
 import io.github.kuucheen.bettergithub.core.ui.createImageLoader
 import org.koin.compose.koinInject
 
@@ -87,7 +88,7 @@ fun appColors(settings: AppSettings = koinInject()): PrimerColors {
 /** The whole app. [incomingUrl] is a link the app was opened with; [onUrlHandled] is called once it is on screen. */
 @Composable
 fun App(incomingUrl: String? = null, onUrlHandled: () -> Unit = {}) {
-    setSingletonImageLoaderFactory { createImageLoader(it, io.github.kuucheen.bettergithub.core.network.createHttpClient()) }
+    setSingletonImageLoaderFactory { createImageLoader(it, createHttpClient()) }
     val accounts = koinInject<AccountManager>()
     val accountState by accounts.state.collectAsStateWithLifecycle()
     PrimerTheme(appColors()) {
@@ -159,7 +160,8 @@ private fun Screens(navigator: AppNavigator, modifier: Modifier = Modifier) {
             rememberDecoratedNavEntries(
                 backStack = stack,
                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-                entryProvider = provider,
+                // The same page may be open in several tabs. Each needs a state of its own.
+                entryProvider = { route -> provider(route).let { NavEntry(route, "$tab ${it.contentKey}", it.metadata) { _ -> it.Content() } } },
             )
         }
     }
@@ -168,8 +170,12 @@ private fun Screens(navigator: AppNavigator, modifier: Modifier = Modifier) {
     NavDisplay(
         entries = if (navigator.tab == AppTab.Home) home else home.take(1) + current,
         modifier = modifier,
-        transitionSpec = { slideInHorizontally { it / 6 } + fadeIn() togetherWith fadeOut() },
-        popTransitionSpec = { fadeIn() togetherWith slideOutHorizontally { it / 6 } + fadeOut() },
+        transitionSpec = {
+            if (navigator.switchedTab) fadeIn() togetherWith fadeOut() else slideInHorizontally { it / 6 } + fadeIn() togetherWith fadeOut()
+        },
+        popTransitionSpec = {
+            if (navigator.switchedTab) fadeIn() togetherWith fadeOut() else fadeIn() togetherWith slideOutHorizontally { it / 6 } + fadeOut()
+        },
         predictivePopTransitionSpec = { fadeIn() togetherWith slideOutHorizontally { it / 6 } + fadeOut() },
         onBack = navigator::back,
     )

@@ -31,7 +31,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.kuucheen.bettergithub.feature.insights.charts.ChartColors
 import io.github.kuucheen.bettergithub.core.common.formatNumber
 import io.github.kuucheen.bettergithub.core.common.plural
 import io.github.kuucheen.bettergithub.core.common.relativeTime
@@ -60,6 +59,8 @@ import io.github.kuucheen.bettergithub.core.ui.LoadContent
 import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
+import io.github.kuucheen.bettergithub.core.ui.titleText
+import io.github.kuucheen.bettergithub.feature.insights.charts.ChartColors
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -247,7 +248,7 @@ private fun LazyListScope.section(title: String, section: PulseSection, verb: St
             leading = { StateIcon(entry.state) },
             verticalAlignment = Alignment.Top,
         ) {
-            Text(entry.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(titleText(entry.title), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Subtitle("#${entry.number}${entry.author?.let { " by $it" }.orEmpty()} $verb ${entry.time.relativeTime()}")
         }
     }

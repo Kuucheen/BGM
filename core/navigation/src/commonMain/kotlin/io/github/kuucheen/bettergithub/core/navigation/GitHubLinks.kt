@@ -11,6 +11,9 @@ object GitHubLinks {
         "trending", "users", "watching", "assets", "user-attachments", "models",
     )
 
+    /** What the addresses of comments, inline comments and reviews start with, all behind `#`. */
+    private val pullCommentPrefixes = listOf("issuecomment-", "discussion_r", "pullrequestreview-")
+
     /**
      * The screen for [url], or null if only the website can show it. [host] is the current GitHub host.
      *
@@ -53,6 +56,7 @@ object GitHubLinks {
             first == "sponsors" && path.size == 2 -> Route.Sponsors(path[1])
             first == "topics" && path.size == 2 -> Route.Topic(path[1])
             first == "settings" -> parseSettings(path.getOrNull(1))
+            first == "copilot" -> parseCopilot(path)
             first == "search" -> Route.Search(query["q"].orEmpty(), searchType(query["type"]))
             path.size == 1 && first in reserved -> when (first) {
                 "notifications" -> Route.Inbox
@@ -91,9 +95,15 @@ object GitHubLinks {
             "packages" -> Route.Packages(org)
             "projects" -> path.getOrNull(3)?.toIntOrNull()?.let { Route.Project(org, it, isOrg = true, view = path.getOrNull(5)?.toIntOrNull()) }
                 ?: Route.UserProjects(org)
-            "settings" -> if (path.size <= 4) Route.OrgSettings(org) else null
+            "settings" -> Route.OrgSettings(org, path.drop(3).joinToString("/").ifEmpty { null })
             else -> null
         }
+    }
+
+    private fun parseCopilot(path: List<String>): Route? = when (path.getOrNull(1)) {
+        "agents" -> if (path.size == 2) Route.AgentTasks() else null
+        "spaces" -> path.getOrNull(3)?.toIntOrNull()?.let { Route.CopilotSpace(path[2], it) }
+        else -> null
     }
 
     private fun parseSettings(page: String?): Route? = when (page) {
@@ -105,6 +115,8 @@ object GitHubLinks {
         "keys" -> Route.Keys
         "blocked_users" -> Route.BlockedUsers
         "repositories" -> Route.Invitations
+        "replies" -> Route.SavedReplies
+        "billing" -> Route.Billing
         else -> null
     }
 
@@ -123,7 +135,7 @@ object GitHubLinks {
     private fun parseRepo(repo: RepoId, path: List<String>, query: Map<String, String>, fragment: String): Route? {
         val second = path.getOrNull(1)
         val remaining = path.drop(2).joinToString("/")
-        fun commentId(prefix: String) = fragment.substringAfter(prefix, "").takeWhile { it.isDigit() }.toLongOrNull()
+        fun commentId(prefix: String) = if (fragment.startsWith(prefix)) fragment.removePrefix(prefix).toLongOrNull() else null
         return when (path.firstOrNull()) {
             null -> Route.Repo(repo)
             "tree" -> if (second == null) Route.Repo(repo) else Route.Tree(repo, second.takeIf { it != "HEAD" }, remaining)
@@ -162,15 +174,17 @@ object GitHubLinks {
             "watchers" -> Route.Watchers(repo)
             "activity" -> Route.Activity(repo)
             "deployments" -> Route.Deployments(repo)
+            "agents" -> Route.AgentTasks(repo)
             "labels" -> second?.let { Route.Issues(repo, "is:open label:\"$it\"") } ?: Route.Labels(repo)
             "milestones" -> Route.Milestones(repo)
             "milestone" -> second?.toIntOrNull()?.let { Route.Milestone(repo, it) }
             "projects" -> Route.RepoProjects(repo)
             "packages" -> Route.Packages(repo.owner, repo.name)
             "wiki" -> Route.Wiki(repo, second)
-            "pulse", "graphs", "network" -> if (second == "contributors") Route.Contributors(repo) else Route.Insights(repo)
-            "security" -> if (second == "advisories" && remaining.startsWith("GHSA")) Route.Advisory(repo, remaining) else Route.Security(repo)
-            "settings" -> if (second == null) Route.RepoSettings(repo) else null
+            "pulse", "community", "graphs", "network" ->
+                if (second == "contributors") Route.Contributors(repo) else Route.Insights(repo, path.take(2).joinToString("/"))
+            "security" -> if (second == "advisories" && remaining.startsWith("GHSA")) Route.Advisory(repo, remaining) else Route.Security(repo, path.drop(1).joinToString("/").ifEmpty { null })
+            "settings" -> Route.RepoSettings(repo, path.drop(1).joinToString("/").ifEmpty { null })
             "releases" -> when (second) {
                 "tag" -> remaining.ifEmpty { null }?.let { Route.Release(repo, it) }
                 "latest" -> Route.Release(repo)
@@ -190,8 +204,8 @@ object GitHubLinks {
                 when (path.getOrNull(2)) {
                     "commits" -> path.getOrNull(3)?.let { Route.Commit(repo, it) } ?: Route.Pull(repo, number, PullTab.Commits)
                     "checks" -> Route.Pull(repo, number, PullTab.Checks)
-                    "files", "changes" -> Route.Pull(repo, number, PullTab.Files)
-                    else -> Route.Pull(repo, number, commentId = commentId("issuecomment-"))
+                    "files", "changes" -> commentId("r")?.let { Route.Pull(repo, number, commentId = it) } ?: Route.Pull(repo, number, PullTab.Files)
+                    else -> Route.Pull(repo, number, commentId = pullCommentPrefixes.firstNotNullOfOrNull(::commentId))
                 }
             }
             "actions" -> when (second) {
