@@ -67,7 +67,7 @@ private fun AppSummary(app: AppInfo, icon: AppIcon) {
         Alignment.CenterHorizontally,
     ) {
         AppMark(icon, size = 72.dp)
-        Text("Better GitHub Mobile", Modifier.padding(top = 12.dp), style = PrimerTheme.typography.titleLarge)
+        Text("BGM", Modifier.padding(top = 12.dp), style = PrimerTheme.typography.titleLarge)
         if (app.version.isNotEmpty()) Text("Version ${app.version}", color = muted)
         Text(
             "This is an unofficial client. It is not made or endorsed by GitHub.",

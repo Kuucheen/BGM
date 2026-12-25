@@ -62,7 +62,7 @@ jobs:
       - run: ./gradlew --console=plain :androidApp:assembleRelease "-Pbgm.version=$VERSION" "-Pbgm.build=$GITHUB_RUN_NUMBER"
         env:
           VERSION: ${{ needs.version.outputs.version }}
-      - run: mv androidApp/build/outputs/apk/release/androidApp-release.apk "BetterGitHubMobile-$VERSION.apk"
+      - run: mv androidApp/build/outputs/apk/release/androidApp-release.apk "BGM-$VERSION.apk"
         env:
           VERSION: ${{ needs.version.outputs.version }}
       - uses: actions/upload-artifact@v7
@@ -89,7 +89,7 @@ jobs:
         with:
           path: ~/.konan
           key: konan-${{ hashFiles('gradle/libs.versions.toml') }}
-      - run: iosApp/build-ipa.sh "BetterGitHubMobile-$VERSION.ipa" "$VERSION" "$GITHUB_RUN_NUMBER"
+      - run: iosApp/build-ipa.sh "BGM-$VERSION.ipa" "$VERSION" "$GITHUB_RUN_NUMBER"
         env:
           VERSION: ${{ needs.version.outputs.version }}
       - uses: actions/upload-artifact@v7

@@ -66,7 +66,7 @@ private fun Introduction() {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         AppMark(AppIcon.Default, size = 88.dp)
         Spacer(Modifier.height(24.dp))
-        Text("Better GitHub Mobile", Modifier.semantics { heading() }, style = PrimerTheme.typography.titleLarge)
+        Text("BGM", Modifier.semantics { heading() }, style = PrimerTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
             "Code, issues, pull requests, Actions and everything else from GitHub, made for your phone.",
