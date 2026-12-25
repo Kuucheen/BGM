@@ -36,15 +36,65 @@ For a signed release, create `keystore.properties` with `storeFile`, `storePassw
 
 ## Signing in
 
-**With a personal access token:** works without any setup. The app links to a page on github.com with the right scopes selected.
+### With a personal access token
 
-**With GitHub in the browser:** needs an OAuth app of your own. Create one under *Settings → Developer settings → OAuth Apps*, turn on
-*Enable Device Flow*, and set its client ID. The option is hidden until then.
+Works without any setup. Use a **classic** token. A fine-grained token works too, but never for notifications, packages, your own
+projects, or repositories of others that you contribute to.
+
+1. In the app, tap *Sign in with a token*, then *Create token on github.com*. On a computer, open
+   [this page](https://github.com/settings/tokens/new?scopes=repo,workflow,notifications,user,admin:org,gist,project,write:packages,delete:packages,delete_repo,admin:org_hook,admin:public_key,admin:ssh_signing_key,admin:gpg_key,admin:repo_hook,codespace,read:audit_log,copilot&description=Better%20GitHub%20Mobile)
+   instead. Both have everything the app needs already ticked.
+2. Choose under *Expiration* how long the token should last. When it expires, create a new one and replace it in the app under
+   *Settings → Accounts*.
+3. Press *Generate token* at the bottom and copy the token, which starts with `ghp_`. GitHub shows it only once.
+4. Paste it into the app and tap *Sign in*.
+5. If an organization uses SAML single sign-on, press *Configure SSO* next to the token on
+   [github.com/settings/tokens](https://github.com/settings/tokens) and authorize it for that organization.
+
+If you get there by hand, it is *Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token →
+Generate new token (classic)*. Tick these scopes:
+
+| Scope | What the app needs it for |
+|---|---|
+| `repo` | Repositories: code, issues, pull requests, settings |
+| `workflow` | Editing GitHub Actions workflow files |
+| `notifications` | Your inbox and the repositories you watch |
+| `user` | Your profile, emails, follows, blocked users and billing |
+| `admin:org` | Organizations: members, teams, invitations, settings |
+| `gist` | Creating and editing gists |
+| `project` | Project boards |
+| `write:packages` | Packages and restoring their versions |
+| `delete:packages` | Deleting packages |
+| `delete_repo` | Deleting repositories |
+| `admin:org_hook` | Webhooks of organizations |
+| `admin:public_key` | SSH keys for Git access |
+| `admin:ssh_signing_key` | SSH keys that sign commits |
+| `admin:gpg_key` | GPG keys that sign commits |
+| `admin:repo_hook` | Webhooks of repositories |
+| `codespace` | Codespaces |
+| `read:audit_log` | Audit logs of organizations |
+| `copilot` | Copilot settings |
+
+You can leave out what you don't want the app to do, such as `delete_repo`. The app then tells you what won't work. Treat the token like
+a password: whoever has it can do all of this in your name.
+
+### With GitHub in the browser
+
+Needs an OAuth app, which whoever builds the app registers once. Everyone who installs that build can then sign in with their own
+account.
+
+1. Open [github.com/settings/applications/new](https://github.com/settings/applications/new) (*Settings → Developer settings → OAuth
+   Apps → New OAuth app*). Any name, homepage and callback URL will do, since the app doesn't use the callback.
+2. Tick *Enable Device Flow* and register the app.
+3. Copy the client ID, set it as below, and build again. The client ID isn't secret, and the app needs no client secret.
 
 ```properties
 # gradle.properties, or ~/.gradle/gradle.properties
 bgm.oauthClientId=Ov23li…
 ```
+
+The option is hidden until then. Organizations can restrict OAuth apps; an owner then has to approve yours before it can reach their
+private data.
 
 Tokens are encrypted with a key from the Android Keystore, are excluded from backups, and are only sent to the GitHub server of
 their account. The app has no analytics.
