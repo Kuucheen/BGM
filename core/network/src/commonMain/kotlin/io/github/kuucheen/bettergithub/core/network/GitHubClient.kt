@@ -293,7 +293,7 @@ class GitHubClient(
         val stored = cache.read(session.cacheId, key)
         val response = send(session, HttpMethod.Get, url(path), accept) {
             parameters(parameters)
-            stored?.etag?.let { header(HttpHeaders.IfNoneMatch, it.substringBefore(ETAG_SEPARATOR)) }
+            stored?.takeUnless { SIGNED_FILE in it.body }?.etag?.let { header(HttpHeaders.IfNoneMatch, it.substringBefore(ETAG_SEPARATOR)) }
         }
         if (response.status.value == 304 && stored != null) {
             return RestResponse(stored.body, stored.etag?.substringAfter(ETAG_SEPARATOR, "")?.ifEmpty { null })
@@ -473,6 +473,12 @@ class GitHubClient(
         const val ACCEPT_STAR = "application/vnd.github.star+json"
         private const val API_VERSION = "2022-11-28"
         private const val ETAG_SEPARATOR = '\u001F'
+
+        /**
+         * Images and videos that were uploaded to GitHub have addresses that work for five minutes. GitHub says "not modified" when
+         * only they are new, so documents that contain them always have to be loaded again.
+         */
+        private const val SIGNED_FILE = "https://private-user-images.githubusercontent.com/"
         private val REPEATING_REDIRECTS = setOf(307, 308)
 
         /** How long GitHub asks to wait at least when it doesn't say anything else. */

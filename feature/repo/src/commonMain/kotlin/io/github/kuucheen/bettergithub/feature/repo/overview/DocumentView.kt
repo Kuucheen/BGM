@@ -32,10 +32,11 @@ import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.SkeletonBox
 import io.github.kuucheen.bettergithub.core.designsystem.UnderlineNav
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
-import io.github.kuucheen.bettergithub.core.markup.HtmlDocument
 import io.github.kuucheen.bettergithub.core.markup.HtmlHeading
-import io.github.kuucheen.bettergithub.core.markup.gitHubHtml
-import io.github.kuucheen.bettergithub.core.markup.rememberHtmlDocument
+import io.github.kuucheen.bettergithub.core.markup.Readme
+import io.github.kuucheen.bettergithub.core.markup.ReadmePlace
+import io.github.kuucheen.bettergithub.core.markup.readme
+import io.github.kuucheen.bettergithub.core.markup.rememberReadme
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.ErrorState
@@ -43,15 +44,20 @@ import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.feature.repo.graphql.RepoOverviewQuery
 
-/** The document below the tabs. [html] stays null until it is prepared for drawing. */
-internal class ShownDocument(val loader: Loader<RenderedDocument?>, val state: LoadState<RenderedDocument?>, val html: HtmlDocument?)
+/** The document below the tabs. [readme] stays null until it is prepared for drawing. */
+internal class ShownDocument(val loader: Loader<RenderedDocument?>, val state: LoadState<RenderedDocument?>, val readme: Readme?)
 
 @Composable
-internal fun rememberShownDocument(document: RepoDocument, ref: RepoRef?, model: RepoModel): ShownDocument {
+internal fun rememberShownDocument(
+    document: RepoDocument,
+    ref: RepoRef?,
+    model: RepoModel,
+    place: ReadmePlace,
+): ShownDocument {
     val loader = model.document(document, ref)
     val state by loader.state.collectAsStateWithLifecycle()
-    val html = state.valueOrNull?.let { rememberHtmlDocument(it.html, document.repo, ref?.name.takeIf { document.followsRef }, it.folder) }
-    return ShownDocument(loader, state, html)
+    val readme = state.valueOrNull?.let { rememberReadme(it.html, place, document.repo, ref?.name.takeIf { document.followsRef }, it.folder) }
+    return ShownDocument(loader, state, readme)
 }
 
 @Composable
@@ -59,9 +65,9 @@ internal fun DocumentTabs(
     documents: List<RepoDocument>,
     selected: RepoDocument,
     onSelect: (RepoDocument) -> Unit,
-    headings: List<HtmlHeading>,
-    onOpenHeading: (position: Int) -> Unit,
+    readme: Readme?,
 ) {
+    val headings = readme?.headings.orEmpty()
     var showsOutline by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().padding(bottom = 16.dp), Alignment.BottomStart) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -80,7 +86,7 @@ internal fun DocumentTabs(
     if (showsOutline) {
         Outline(headings, onDismiss = { showsOutline = false }) {
             showsOutline = false
-            onOpenHeading(it.position)
+            readme?.open(it)
         }
     }
 }
@@ -108,14 +114,13 @@ internal fun LazyListScope.document(
     repository: RepoOverviewQuery.Repository,
     ref: RepoRef?,
     canWrite: Boolean,
-    onOpenHeading: (position: Int) -> Unit,
 ) {
     val state = document.state
     when {
         state is LoadState.Failed -> item { ErrorState(state.error, document.loader::refresh) }
         state is LoadState.Loaded && state.value == null -> item { MissingReadme(repository, ref, canWrite) }
-        document.html == null -> item { DocumentPlaceholder() }
-        else -> gitHubHtml(document.html, onAnchorClick = onOpenHeading)
+        document.readme == null -> item { DocumentPlaceholder() }
+        else -> readme(document.readme)
     }
 }
 

@@ -31,8 +31,9 @@ internal class NaturalSizeSvgDecoder(private val source: ImageSource) : Decoder 
         val width = svg.width.takeIf { it > 0 } ?: box?.width ?: DEFAULT_WIDTH
         val height = svg.height.takeIf { it > 0 } ?: box?.let { width * it.height / it.width } ?: DEFAULT_HEIGHT
         if (box == null) svg.viewBox = Svg.ViewBox(0f, 0f, width, height)
-        svg.width("100%")
-        svg.height("100%")
+        // Not in percent, which on Android means the whole screen.
+        svg.width(width.toString())
+        svg.height(height.toString())
         return DecodeResult(svg.asImage(width.roundToInt().coerceAtLeast(1), height.roundToInt().coerceAtLeast(1)), isSampled = false)
     }
 
@@ -50,11 +51,14 @@ internal class NaturalSizeSvgDecoder(private val source: ImageSource) : Decoder 
     }
 }
 
-/** Loads images through the API, which also has those in private repositories. */
+/** Goes through the API, which also has the files of private repositories. */
+internal suspend fun GitHubClient.loadRepoFile(file: RepoFile): ByteArray =
+    getBytes("/repos/${file.repo}/contents/${file.path.replace(" ", "%20")}", "ref" to file.ref)
+
+/** Loads images with [loadRepoFile]. */
 internal class RepoFileFetcher(private val file: RepoFile, private val github: GitHubClient, private val options: Options) : Fetcher {
     override suspend fun fetch(): FetchResult {
-        val bytes = github.getBytes("/repos/${file.repo}/contents/${file.path.replace(" ", "%20")}", "ref" to file.ref)
-        return SourceFetchResult(ImageSource(Buffer().write(bytes), options.fileSystem), mimeType = null, DataSource.NETWORK)
+        return SourceFetchResult(ImageSource(Buffer().write(github.loadRepoFile(file)), options.fileSystem), mimeType = null, DataSource.NETWORK)
     }
 
     class Factory(private val github: GitHubClient) : Fetcher.Factory<RepoFile> {

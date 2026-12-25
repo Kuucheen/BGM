@@ -3,9 +3,10 @@
         <item name="android:windowBackground">@color/background</item>
     </style>
 
-    <style name="Theme.BetterGitHub.Starting" parent="Theme.SplashScreen">
+    <style name="Theme.BetterGitHub.Starting" parent="Theme.SplashScreen.IconBackground">
         <item name="windowSplashScreenBackground">@color/background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/icon_background</item>
         <item name="postSplashScreenTheme">@style/Theme.BetterGitHub</item>
     </style>
 </resources>

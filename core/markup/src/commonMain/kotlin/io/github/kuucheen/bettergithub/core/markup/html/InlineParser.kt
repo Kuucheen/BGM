@@ -130,8 +130,8 @@ internal class InlineParser(private val links: LinkResolver, private val onAncho
             lightUrl = url.takeUnless { source.endsWith("#gh-dark-mode-only") },
             darkUrl = url.takeUnless { source.endsWith("#gh-light-mode-only") },
             alt = element.attr("alt"),
-            width = imageLength(element.attr("width")),
-            height = imageLength(element.attr("height")),
+            width = imageLength(element.styleValue("width")) ?: imageLength(element.attr("width")),
+            height = imageLength(element.styleValue("height")) ?: imageLength(element.attr("height")),
             // GitHub links every image to itself, which here means showing it in full.
             link = link?.takeUnless { links.image(it) == url },
             float = when (element.attr("align")) {
@@ -150,6 +150,9 @@ internal class InlineParser(private val links: LinkResolver, private val onAncho
             ?.attr("srcset")?.trim()?.substringBefore(' ')?.trimEnd(',')?.ifEmpty { null }?.let(links::image)
         return image.copy(lightUrl = source("light") ?: image.lightUrl, darkUrl = source("dark") ?: image.darkUrl)
     }
+
+    private fun Element.styleValue(name: String): String =
+        attr("style").split(';').firstOrNull { it.substringBefore(':').trim() == name }?.substringAfter(':').orEmpty()
 
     private fun imageLength(value: String): ImageLength? {
         val number = value.trim().removeSuffix("%").removeSuffix("px").trim().toFloatOrNull()?.takeIf { it > 0 } ?: return null

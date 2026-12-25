@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,8 +38,9 @@ import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.SkeletonList
 import io.github.kuucheen.bettergithub.core.designsystem.TopBar
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
-import io.github.kuucheen.bettergithub.core.markup.gitHubHtml
-import io.github.kuucheen.bettergithub.core.markup.rememberHtmlDocument
+import io.github.kuucheen.bettergithub.core.markup.ReadmePlace
+import io.github.kuucheen.bettergithub.core.markup.readme
+import io.github.kuucheen.bettergithub.core.markup.rememberReadme
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
@@ -52,7 +52,6 @@ import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.rememberCopy
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.feature.releases.RefPanel
-import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -117,8 +116,7 @@ private fun ReleaseMenu(repo: RepoId, release: ReleaseInfo, model: ReleaseModel)
 @Composable
 private fun ReleaseContent(repo: RepoId, release: ReleaseInfo, model: ReleaseModel) {
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    val notes = rememberHtmlDocument(release.html, repo, release.tag)
+    val notes = rememberReadme(release.html, ReadmePlace(listState, entriesBefore = 1), repo, release.tag)
     LazyColumn(Modifier.fillMaxSize(), listState) {
         item(key = "heading") {
             Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(10.dp)) {
@@ -133,7 +131,7 @@ private fun ReleaseContent(repo: RepoId, release: ReleaseInfo, model: ReleaseMod
                 key = "notes",
             ) { Text("No release notes", Modifier.padding(horizontal = 16.dp), color = PrimerTheme.colors.foreground.muted) }
         } else if (notes != null) {
-            gitHubHtml(notes, onAnchorClick = { scope.launch { listState.animateScrollToItem(it + 1) } })
+            readme(notes)
         }
         if (release.contributors.isNotEmpty()) {
             item(key = "contributors") { Contributors(release, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }

@@ -41,6 +41,17 @@ class RequestsTest {
     }
 
     @Test
+    fun documentsWithUploadedImagesAreLoadedAgain() = runTest {
+        var signature = 1
+        val server = FakeServer { request ->
+            val image = """<img src="https://private-user-images.githubusercontent.com/1/2.png?jwt=${signature++}">"""
+            if (request.headers[HttpHeaders.IfNoneMatch] != null) reply("", 304) else reply(image, 200, HttpHeaders.ETag to "\"v1\"")
+        }
+        val (first, second) = List(2) { server.client.getText("/readme", accept = GitHubClient.ACCEPT_HTML) }
+        assertTrue("jwt=1" in first && "jwt=2" in second)
+    }
+
+    @Test
     fun anUnchangedPageStillKnowsTheNextOne() = runTest {
         val server = FakeServer { request ->
             if (request.headers[HttpHeaders.IfNoneMatch] != null) {

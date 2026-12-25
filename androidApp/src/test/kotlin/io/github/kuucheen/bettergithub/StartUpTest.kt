@@ -36,7 +36,8 @@ class StartUpTest {
     @Test
     fun showsHowToSignIn(): Unit = ActivityScenario.launch(MainActivity::class.java).use {
         compose.onNodeWithText("Better GitHub Mobile").assertIsDisplayed()
-        compose.onNodeWithText("Sign in with a token").performClick()
+        compose.onNodeWithText("Sign in with GitHub").assertIsDisplayed()
+        compose.onNodeWithText("Use a personal access token").performClick()
         compose.onNode(hasSetTextAction()).assertExists()
         it.recreate()
         compose.onNode(hasSetTextAction()).assertExists()
@@ -47,7 +48,7 @@ class StartUpTest {
         val link = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/cli/cli"))
             .setClass(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
         ActivityScenario.launch<MainActivity>(link).use {
-            compose.onNodeWithText("Sign in with a token").assertIsDisplayed()
+            compose.onNodeWithText("Sign in with GitHub").assertIsDisplayed()
         }
     }
 }

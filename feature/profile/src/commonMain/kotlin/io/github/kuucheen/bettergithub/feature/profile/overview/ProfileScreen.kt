@@ -33,8 +33,9 @@ import io.github.kuucheen.bettergithub.core.designsystem.SkeletonText
 import io.github.kuucheen.bettergithub.core.designsystem.TopBar
 import io.github.kuucheen.bettergithub.core.designsystem.UnderlineNav
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
-import io.github.kuucheen.bettergithub.core.markup.gitHubHtml
-import io.github.kuucheen.bettergithub.core.markup.rememberHtmlDocument
+import io.github.kuucheen.bettergithub.core.markup.ReadmePlace
+import io.github.kuucheen.bettergithub.core.markup.readme
+import io.github.kuucheen.bettergithub.core.markup.rememberReadme
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.ErrorState
@@ -87,7 +88,9 @@ private fun ProfileContent(profile: Profile, model: ProfileModel) {
     val navigator = LocalNavigator.current
     val listState = rememberLazyListState()
     val readme by model.readme.state.collectAsStateWithLifecycle()
-    val document = readme.valueOrNull?.let { rememberHtmlDocument(it.html, it.repo, path = it.path) }
+    val document = readme.valueOrNull?.let {
+        rememberReadme(it.html, ReadmePlace(listState, entriesBefore = 3), it.repo, path = it.path, onProfile = true)
+    }
     val tabs = profile.tabs()
     val showsActivity = !profile.isOrganization
     val activity = if (showsActivity) model.activity.state.collectAsStateWithLifecycle().value else null
@@ -109,7 +112,7 @@ private fun ProfileContent(profile: Profile, model: ProfileModel) {
         }
         if (document != null) {
             item(key = "readme") { ReadmeTitle(readme.valueOrNull!!, isOwn = profile.person?.isViewer == true) }
-            gitHubHtml(document)
+            readme(document)
         }
         item(key = "pinned") { PinnedSection(profile) }
         profile.organization?.let { organization ->

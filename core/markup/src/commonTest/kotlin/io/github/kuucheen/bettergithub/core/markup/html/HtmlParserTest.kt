@@ -128,6 +128,13 @@ class HtmlParserTest {
     }
 
     @Test
+    fun imagesGetTheirSizeFromTheirStyle() {
+        fun widthOf(style: String) = parseOne<Block.Paragraph>("""<p><img src="a.gif" width="9" style="$style"></p>""").images().single().width
+        assertEquals(ImageLength.Pixels(25f), widthOf("width: 25px; max-width: 100%;"))
+        assertEquals(ImageLength.Pixels(9f), widthOf("max-width: 100%;"))
+    }
+
+    @Test
     fun floatingImagesMoveInFrontOfTheText() {
         val parts = parseOne<Block.Paragraph>("""<p><img src="logo.png" align="right" width="50%"> Text <b>next</b> to it</p>""").parts
         val images = assertIs<TextPart.Images>(parts[0])
