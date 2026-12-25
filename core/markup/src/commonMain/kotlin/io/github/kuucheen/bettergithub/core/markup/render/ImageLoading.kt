@@ -17,6 +17,7 @@ import coil3.svg.width
 import io.github.kuucheen.bettergithub.core.markup.html.RepoFile
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import okio.Buffer
+import okio.use
 import kotlin.math.roundToInt
 
 /**

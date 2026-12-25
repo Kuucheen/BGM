@@ -14,6 +14,7 @@ kotlin {
         androidMain.dependencies { implementation(libs.ktor.okhttp) }
         jvmMain.dependencies { implementation(libs.ktor.okhttp) }
         commonTest.dependencies { implementation(libs.ktor.mock) }
-        findByName("iosMain")?.dependencies { implementation(libs.ktor.darwin) }
+        // Only there when the iOS targets are turned on.
+        matching { it.name == "iosMain" }.configureEach { dependencies { implementation(libs.ktor.darwin) } }
     }
 }

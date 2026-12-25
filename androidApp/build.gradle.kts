@@ -60,6 +60,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions.unitTests.isIncludeAndroidResources = true
+
     packaging.resources.excludes += "/META-INF/{AL2.0,LGPL2.1,versions/9/previous-compilation-data.bin}"
 }
 
@@ -77,4 +79,8 @@ dependencies {
     implementation(libs.koin.android)
     implementation(libs.coroutines.android)
     implementation(libs.serialization.json)
+    testImplementation(kotlin("test-junit"))
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.compose.ui.test)
+    testImplementation(libs.androidx.work.testing)
 }
