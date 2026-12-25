@@ -64,6 +64,13 @@ node tools/readme/compare.mjs dark                                          # or
 
 Uploaded images have addresses that expire after five minutes, so compare right after writing the pages.
 
+## App icon
+
+The user can choose the color of the app's icon (Settings → App icon). `tools/app-icons.mjs` holds the shape and the colors and writes
+everything that shows them: `AppIcon.kt`, the resources of the Android app, `Assets.xcassets` of the iOS app and `docs/logo.svg`. Never
+edit those by hand; change the script and run `node tools/app-icons.mjs` (needs Chrome). A new color also needs an `activity-alias` in
+`AndroidManifest.xml` and a line in `LauncherIcon.kt`. The icon in `docs/banner.png` has to be replaced by hand.
+
 ## Style
 
 Small functions and files with one topic. Names that need no comment; comments only say why something is unusual.

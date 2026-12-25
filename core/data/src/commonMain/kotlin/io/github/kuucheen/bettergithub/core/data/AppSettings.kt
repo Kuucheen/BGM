@@ -33,6 +33,9 @@ class AppSettings(private val settings: Settings) {
     val darkTheme = string("dark_theme", "Dark")
     val increaseContrast = boolean("increase_contrast", false)
 
+    /** Name of an `AppIcon` entry. The apps for Android and iOS watch it and change the icon on the home screen. */
+    val appIcon = string("app_icon", "Green")
+
     val codeWrapLines = boolean("code_wrap_lines", false)
     val codeShowLineNumbers = boolean("code_line_numbers", true)
     val codeFontSize = int("code_font_size", 12)

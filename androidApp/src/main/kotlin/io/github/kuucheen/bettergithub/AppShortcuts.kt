@@ -20,8 +20,11 @@ internal object AppShortcuts {
 
     fun update(context: Context, account: Account?) {
         if (account == null) return ShortcutManagerCompat.removeAllDynamicShortcuts(context)
+        // They belong to one launcher icon and disappear together with it.
+        val launcherEntry = LauncherIcon.entry(context, LauncherIcon.current(context))
         val shortcuts = Shortcut.entries.mapIndexed { index, shortcut ->
             ShortcutInfoCompat.Builder(context, shortcut.name)
+                .setActivity(launcherEntry)
                 .setShortLabel(shortcut.title)
                 .setIcon(IconCompat.createWithResource(context, shortcut.icon))
                 .setIntent(Intent(Intent.ACTION_VIEW, Uri.parse("${account.host.webUrl}/${shortcut.path}"), context, MainActivity::class.java))
