@@ -50,7 +50,7 @@ internal fun StartStep(state: SignInState, model: SignInModel, onBack: (() -> Un
                 Box(Modifier.weight(1f), Alignment.Center) { Introduction() }
                 SignInOptions(state, model)
                 Text(
-                    "This is an unofficial client. It is not made or endorsed by GitHub.",
+                    "This is an unofficial app. It is not made or endorsed by GitHub.",
                     modifier = Modifier.padding(top = 20.dp),
                     style = PrimerTheme.typography.caption,
                     color = PrimerTheme.colors.foreground.muted,

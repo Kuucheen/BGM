@@ -70,7 +70,7 @@ private fun AppSummary(app: AppInfo, icon: AppIcon) {
         Text("BGM", Modifier.padding(top = 12.dp), style = PrimerTheme.typography.titleLarge)
         if (app.version.isNotEmpty()) Text("Version ${app.version}", color = muted)
         Text(
-            "This is an unofficial client. It is not made or endorsed by GitHub.",
+            "This is an unofficial app. It is not made or endorsed by GitHub.",
             style = PrimerTheme.typography.bodySmall,
             color = muted,
             textAlign = TextAlign.Center,
