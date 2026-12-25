@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -30,8 +29,9 @@ import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.SkeletonBox
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.markup.GitHubHtml
-import io.github.kuucheen.bettergithub.core.markup.gitHubHtml
-import io.github.kuucheen.bettergithub.core.markup.rememberHtmlDocument
+import io.github.kuucheen.bettergithub.core.markup.ReadmePlace
+import io.github.kuucheen.bettergithub.core.markup.readme
+import io.github.kuucheen.bettergithub.core.markup.rememberReadme
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.RepoTab
@@ -50,7 +50,6 @@ import io.ktor.http.decodeURLPart
 import io.ktor.http.encodeURLPathPart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -130,8 +129,7 @@ private fun wikiMenu(repo: RepoId, web: String): List<MenuItem> {
 @Composable
 private fun WikiContent(repo: RepoId, name: String, page: WikiPage) {
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    val document = rememberHtmlDocument(page.html, repo)
+    val document = rememberReadme(page.html, ReadmePlace(listState, entriesBefore = 1), repo)
     LazyColumn(Modifier.fillMaxSize(), listState) {
         item {
             Text(
@@ -141,7 +139,7 @@ private fun WikiContent(repo: RepoId, name: String, page: WikiPage) {
             )
             Divider(Modifier.padding(bottom = 16.dp))
         }
-        if (document != null) gitHubHtml(document, onAnchorClick = { scope.launch { listState.animateScrollToItem(it + 1) } })
+        if (document != null) readme(document)
         item {
             page.sidebar?.let { sidebar ->
                 BorderBox(

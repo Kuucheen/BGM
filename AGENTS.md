@@ -15,7 +15,7 @@ Kotlin Multiplatform and Compose Multiplatform so that an iOS app can follow: ev
 | `core/navigation` | `Route` (every screen of the app), `Navigator`, translation of github.com links |
 | `core/designsystem` | Primer: colors, type, Octicons, components |
 | `core/ui` | `ScreenModel`, `Loader`, `Pager`, `PagedList`, `RepoScaffold`, `FormPage`, `titleText`, `rememberCopy`, `CalendarMonth`, rows for repositories, people and issues |
-| `core/markup` | GitHub flavored Markdown: rendering and editing |
+| `core/markup` | GitHub flavored Markdown: READMEs, comments and editing |
 | `core/code` | Source code and diffs with syntax highlighting |
 | `core/conversation` | What issues, pull requests and discussions share: comments, timeline, pickers, forms from `.github/ISSUE_TEMPLATE` |
 | `core/testing` | Runs screens in tests and takes screenshots |
@@ -46,6 +46,23 @@ Kotlin Multiplatform and Compose Multiplatform so that an iOS app can follow: ev
 - Pages GitHub has no API for open with `navigator.openInBrowser(…)`, labelled so the user knows it.
 - Never log or display tokens, and never write secret values anywhere but into the request that stores them.
 
+## READMEs
+
+READMEs, wiki pages, release notes and Markdown files (`rememberReadme`) have to look exactly like on github.com. Android shows them
+in a `WebView` with GitHub's own stylesheet; the code is in `core/markup/…/web`, and the page in
+`core/markup/src/commonMain/composeResources/files/readme`. Comments (`GitHubHtml`) are drawn natively, which also is the fallback
+where there is no browser. `markdown.css` and `formulas.js` are generated: `cd tools/readme && npm install && npm run generate`.
+
+After changing anything there, compare it with the website. Both are drawn in the same browser at the width of a phone, and only
+animations and videos may differ:
+
+```sh
+tools/build.sh :core:markup:jvmTest --tests '*ReadmePageLiveTest*' --rerun   # needs the proxy, see below
+node tools/readme/compare.mjs dark                                          # or light; pictures in core/markup/build/readmes
+```
+
+Uploaded images have addresses that expire after five minutes, so compare right after writing the pages.
+
 ## Style
 
 Small functions and files with one topic. Names that need no comment; comments only say why something is unusual.
@@ -65,3 +82,11 @@ and hides noise. Don't start emulators next to it unless you were asked to.
 Screen tests show real data. Start `node tools/api-proxy.mjs` first: it answers through the GitHub CLI you are signed in
 to and refuses everything that could change something. Then write tests like `SocialScreensLiveTest`, run them, and look at
 `build/screenshots/*.png`. They are skipped when the proxy isn't running. Logic is covered by ordinary tests in `commonTest`.
+
+To try the debug app on an emulator with real data but without a token, let it sign in through the proxy. Nothing can be changed
+on GitHub that way:
+
+```sh
+adb reverse tcp:8787 tcp:8787
+adb shell am broadcast -n io.github.kuucheen.bettergithub.debug/io.github.kuucheen.bettergithub.ProxySignInReceiver
+```

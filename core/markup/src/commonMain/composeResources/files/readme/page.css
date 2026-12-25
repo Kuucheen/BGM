@@ -1,0 +1,323 @@
+/* What github.com adds around its Markdown: the page, buttons on code, videos, diagrams and formulas. */
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  /* The app scrolls the page. Only tables and code scroll on their own. */
+  touch-action: pan-x;
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  background: var(--bgColor-default);
+  -webkit-tap-highlight-color: var(--app-pressed);
+}
+
+/* On profiles. */
+.markdown-body.is-small {
+  font-size: 14px;
+}
+
+.markdown-body {
+  max-width: 1012px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.markdown-body a {
+  text-decoration: underline;
+}
+
+.markdown-body a.anchor,
+.markdown-body a.user-mention,
+.markdown-body a.team-mention {
+  text-decoration: none;
+}
+
+.markdown-body a.user-mention,
+.markdown-body a.team-mention {
+  font-weight: var(--base-text-weight-semibold);
+  color: var(--fgColor-default);
+  white-space: nowrap;
+}
+
+.markdown-heading {
+  position: relative;
+}
+
+summary > .markdown-heading {
+  display: inline-block;
+}
+
+/* There is no pointer that could hover over a heading, so its link is always there. */
+.markdown-body .markdown-heading .anchor {
+  position: absolute;
+  top: 50%;
+  left: -28px;
+  display: flex;
+  float: none;
+  width: 28px;
+  height: 28px;
+  margin: auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transform: translateY(-50%);
+}
+
+.markdown-body .markdown-heading h1.heading-element + .anchor,
+.markdown-body .markdown-heading h2.heading-element + .anchor {
+  transform: translateY(calc(-50% - .3rem));
+}
+
+.markdown-body .markdown-heading .anchor .octicon {
+  color: var(--fgColor-default);
+}
+
+.markdown-body .markdown-heading .octicon-link {
+  visibility: visible;
+}
+
+.markdown-body hr {
+  height: 1px;
+  margin: 24px 0;
+  padding: 0;
+}
+
+/* A link around whole blocks. */
+.markdown-body a:has(> p, > div, > pre, > blockquote):not(:has(.snippet-clipboard-content, > pre)) {
+  width: fit-content;
+  overflow-wrap: anywhere;
+}
+
+/* GitHub wraps animated images in this. */
+animated-image {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.markdown-body > .markdown-heading:first-child > .heading-element {
+  margin-top: 0;
+}
+
+.markdown-body > .markdown-heading:last-child > .heading-element {
+  margin-bottom: 0;
+}
+
+/* Images made for the other half of the themes. */
+[data-color-mode="light"] img[src$="#gh-dark-mode-only"],
+[data-color-mode="dark"] img[src$="#gh-light-mode-only"] {
+  display: none;
+}
+
+.highlight,
+.snippet-clipboard-content {
+  position: relative;
+  display: flex;
+  margin-bottom: 16px;
+  overflow: auto;
+  justify-content: space-between;
+  background-color: var(--bgColor-muted);
+}
+
+pre,
+code {
+  tab-size: 4;
+}
+
+.markdown-body .highlight pre:has(+ .app-copy) {
+  min-height: 52px;
+}
+
+.markdown-body .highlight pre,
+.markdown-body .snippet-clipboard-content pre {
+  margin-bottom: 0;
+}
+
+.app-copy {
+  position: relative;
+  display: flex;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 8px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--fgColor-muted);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+
+.app-copy::before {
+  position: absolute;
+  inset: -8px;
+  content: "";
+}
+
+.app-copy:active {
+  background: var(--app-pressed);
+}
+
+.app-copy.is-done {
+  color: var(--fgColor-success);
+}
+
+.app-copy svg {
+  margin-right: 4px;
+  fill: currentColor;
+}
+
+/* Videos */
+details.details-reset {
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+}
+
+details.details-reset > summary {
+  padding: 8px 16px;
+  list-style: none;
+}
+
+details.details-reset > summary .m-1 {
+  margin: 4px;
+}
+
+details.details-reset > video {
+  display: block;
+  border-top: 1px solid var(--borderColor-default);
+  border-bottom-right-radius: 6px;
+  border-bottom-left-radius: 6px;
+}
+
+.dropdown-caret {
+  display: inline-block;
+  vertical-align: middle;
+  content: "";
+  border-style: solid;
+  border-width: 4px 4px 0;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+}
+
+.markdown-body video {
+  max-width: 100%;
+}
+
+/* Diagrams */
+.js-render-needs-enrichment {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.js-render-needs-enrichment pre {
+  margin-bottom: 0;
+}
+
+.app-drawing {
+  width: 100%;
+  overflow: hidden;
+  background: var(--bgColor-default);
+}
+
+.app-drawing iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.app-drawing-tools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+}
+
+.app-drawing-tools .app-copy {
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  background: var(--app-button-background);
+  border: 1px solid var(--app-button-border);
+}
+
+.app-drawing-tools .app-copy svg {
+  margin-right: 0;
+}
+
+/* Formulas */
+math-renderer {
+  max-width: 100%;
+  overflow: auto;
+}
+
+.js-inline-math {
+  overflow: auto hidden;
+  vertical-align: bottom;
+}
+
+.js-inline-math > math {
+  overflow: auto hidden;
+}
+
+.js-display-math {
+  display: block;
+}
+
+.js-display-math > math {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  overflow-x: auto;
+}
+
+math-renderer > math > mrow {
+  padding-right: 2px;
+  padding-left: 2px;
+}
+
+math-renderer > math > mrow > msubsup + msubsup {
+  position: absolute;
+}
+
+math-renderer [mathcolor="red"] { color: var(--display-red-fgColor); }
+math-renderer [mathcolor="blue"] { color: var(--display-blue-fgColor); }
+math-renderer [mathcolor="green"] { color: var(--display-green-fgColor); }
+math-renderer [mathcolor="orange"] { color: var(--display-orange-fgColor); }
+math-renderer [mathcolor="yellow"] { color: var(--display-yellow-fgColor); }
+math-renderer [mathcolor="purple"] { color: var(--display-purple-fgColor); }
+math-renderer [mathcolor="gray"] { color: var(--display-gray-fgColor); }
+
+/* Parts for screen readers and things that need the website. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.js-render-enrichment-loader,
+.markdown-body clipboard-copy {
+  display: none !important;
+}
+
+.position-relative {
+  position: relative;
+}
+
+.color-fg-muted {
+  color: var(--fgColor-muted);
+}

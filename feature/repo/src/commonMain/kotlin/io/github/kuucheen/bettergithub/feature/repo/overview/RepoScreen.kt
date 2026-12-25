@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kuucheen.bettergithub.core.designsystem.Divider
 import io.github.kuucheen.bettergithub.core.designsystem.MenuItem
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
+import io.github.kuucheen.bettergithub.core.markup.ReadmePlace
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.RepoTab
@@ -32,7 +32,6 @@ import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.feature.repo.graphql.RepoDetailsQuery
 import io.github.kuucheen.bettergithub.feature.repo.graphql.RepoOverviewQuery
-import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -104,13 +103,7 @@ private fun RepoContent(repository: RepoOverviewQuery.Repository, model: RepoMod
         }
         return
     }
-    val document = rememberShownDocument(selected, ref, model)
-    val scope = rememberCoroutineScope()
-    // The document is the last thing in the list, so everything else comes before its first entry.
-    val scrollTo = { position: Int ->
-        scope.launch { listState.animateScrollToItem(listState.layoutInfo.totalItemsCount - (document.html?.size ?: 0) - 1 + position) }
-        Unit
-    }
+    val document = rememberShownDocument(selected, ref, model, ReadmePlace(listState, entriesAfter = 1))
     LazyColumn(Modifier.fillMaxSize(), listState) {
         top(repository, details.valueOrNull, model)
         if (upstream != null) item(key = "fork") { ForkStatusBar(repository, upstream, model) }
@@ -118,9 +111,9 @@ private fun RepoContent(repository: RepoOverviewQuery.Repository, model: RepoMod
         item(key = "about") { AboutSection(repository, details.valueOrNull, model) }
         item(key = "documents") {
             Divider(Modifier.padding(top = 24.dp))
-            DocumentTabs(documents, selected, onSelect = { selectedTitle = it.title }, document.html?.headings.orEmpty(), scrollTo)
+            DocumentTabs(documents, selected, onSelect = { selectedTitle = it.title }, document.readme)
         }
-        document(document, repository, ref, canWrite, scrollTo)
+        document(document, repository, ref, canWrite)
         item(key = "end") { Spacer(Modifier.height(32.dp)) }
     }
 }

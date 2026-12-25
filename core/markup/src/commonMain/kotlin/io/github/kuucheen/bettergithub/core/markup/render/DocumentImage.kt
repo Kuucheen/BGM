@@ -61,12 +61,15 @@ internal fun ImageRow(part: TextPart.Images, align: Align, modifier: Modifier = 
 private fun Modifier.imageSize(image: InlineImage, natural: Size?) = layout { measurable, constraints ->
     val maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth.toDp().value else Float.MAX_VALUE
     val size = image.displaySize(natural, maxWidth)
-    val placeable = if (size == null) {
-        measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-    } else {
-        measurable.measure(Constraints.fixed(size.width.dp.roundToPx().coerceAtLeast(1), size.height.dp.roundToPx().coerceAtLeast(1)))
+    if (size == null) {
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
-    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    val width = size.width.dp.roundToPx().coerceAtLeast(1)
+    val height = size.height.dp.roundToPx().coerceAtLeast(1)
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    // Not the size of the placeable: when a table asks how wide its columns should be, that is the size of the file.
+    layout(width, height) { placeable.place(0, 0) }
 }
 
 /**

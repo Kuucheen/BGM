@@ -2,12 +2,13 @@ package io.github.kuucheen.bettergithub.feature.code.file
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,7 +25,9 @@ import io.github.kuucheen.bettergithub.core.designsystem.Button
 import io.github.kuucheen.bettergithub.core.designsystem.ButtonVariant
 import io.github.kuucheen.bettergithub.core.designsystem.Spinner
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
-import io.github.kuucheen.bettergithub.core.markup.GitHubHtml
+import io.github.kuucheen.bettergithub.core.markup.ReadmePlace
+import io.github.kuucheen.bettergithub.core.markup.readme
+import io.github.kuucheen.bettergithub.core.markup.rememberReadme
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Navigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
@@ -111,14 +114,10 @@ private fun Preview(model: FileModel, file: FileContent, text: String) {
         FileKind.Table -> TableView(remember(text) { parseCsv(text, if (fileExtension(file.name) == "tsv") '\t' else ',') })
         FileKind.Notebook -> PreviewContent(model.notebook) { NotebookView(it, location) }
         else -> PreviewContent(model.html) { html ->
-            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                GitHubHtml(
-                    html,
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    repo = location.repo,
-                    ref = file.ref,
-                    path = location.path.parentPath(),
-                )
+            val listState = rememberLazyListState()
+            val document = rememberReadme(html, ReadmePlace(listState), location.repo, file.ref, location.path.parentPath())
+            LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(vertical = 16.dp)) {
+                if (document != null) readme(document)
             }
         }
     }

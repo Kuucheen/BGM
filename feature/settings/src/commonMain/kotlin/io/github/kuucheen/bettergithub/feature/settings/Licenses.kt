@@ -8,6 +8,8 @@ internal class Library(val name: String, val license: String, val url: String)
 internal val bundledAssets = listOf(
     BundledAsset("Mona Sans", "GitHub", "SIL Open Font License 1.1", "MonaSans-OFL.txt"),
     BundledAsset("Octicons", "GitHub", "MIT License", "Octicons-MIT.txt"),
+    BundledAsset("github-markdown-css", "Sindre Sorhus", "MIT License", "github-markdown-css-MIT.txt"),
+    BundledAsset("MathJax", "The MathJax Consortium", "Apache License 2.0", "MathJax-Apache-2.0.txt"),
 )
 
 private const val APACHE = "Apache License 2.0"

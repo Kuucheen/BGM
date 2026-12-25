@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,7 +32,9 @@ import io.github.kuucheen.bettergithub.core.designsystem.Octicon
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.TopBar
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
-import io.github.kuucheen.bettergithub.core.markup.GitHubHtml
+import io.github.kuucheen.bettergithub.core.markup.ReadmePlace
+import io.github.kuucheen.bettergithub.core.markup.readme
+import io.github.kuucheen.bettergithub.core.markup.rememberReadme
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Navigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
@@ -81,7 +85,12 @@ private fun FolderContent(model: TreeModel, folder: Folder) {
     val host = koinInject<GitHubClient>().host.name
     val lastChanges by model.lastChanges.values.collectAsStateWithLifecycle()
     val readme by model.readme.state.collectAsStateWithLifecycle()
-    LazyColumn(Modifier.fillMaxSize()) {
+    val listState = rememberLazyListState()
+    val file = readme.valueOrNull
+    val document = file?.let {
+        rememberReadme(it.html, ReadmePlace(listState, entriesAfter = 1), folder.location.repo, folder.ref, it.path.parentPath())
+    }
+    LazyColumn(Modifier.fillMaxSize(), listState) {
         item(key = "location") { FolderBar(folder, model) }
         if (folder.isEmptyRepository) {
             item(key = "empty") { EmptyRepository(folder.location) }
@@ -99,7 +108,11 @@ private fun FolderContent(model: TreeModel, folder: Folder) {
             EntryRow(folder, entry, lastChanges[entry.path]) { navigator.open(folder.location, entry, host) }
             Divider()
         }
-        readme.valueOrNull?.let { item(key = "readme") { ReadmeSection(folder, it) } }
+        if (file != null) item(key = "readme") { ReadmeTitle(folder, file) }
+        if (document != null) {
+            readme(document)
+            item(key = "end") { Spacer(Modifier.height(24.dp)) }
+        }
     }
 }
 
@@ -158,7 +171,7 @@ private fun EmptyRepository(location: Location) {
 }
 
 @Composable
-private fun ReadmeSection(folder: Folder, readme: Readme) {
+private fun ReadmeTitle(folder: Folder, readme: Readme) {
     val navigator = LocalNavigator.current
     val location = folder.location
     Column {
@@ -176,14 +189,7 @@ private fun ReadmeSection(folder: Folder, readme: Readme) {
                 iconSize = 16.dp,
             )
         }
-        Divider()
-        GitHubHtml(
-            readme.html,
-            Modifier.fillMaxWidth().padding(16.dp),
-            repo = location.repo,
-            ref = folder.ref,
-            path = readme.path.parentPath(),
-        )
+        Divider(Modifier.padding(bottom = 16.dp))
     }
 }
 

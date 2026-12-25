@@ -7,12 +7,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.testing.ScreenTestScope
@@ -48,6 +50,14 @@ class GitHubHtmlTest {
             compose.onNodeWithText("Hidden").assertDoesNotExist()
             compose.onNodeWithText("More").performClick()
             compose.onNodeWithText("Hidden").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun imagesInTablesKeepTheirSize() {
+        val image = """<a href="https://example.com/"><img src="https://example.com/a.svg" alt="Minor" width="16" height="16"></a>"""
+        show({ GitHubHtml("<table><tr><td>$image</td><td>${"A long description. ".repeat(20)}</td></tr></table>") }) {
+            compose.onNodeWithContentDescription("Minor", useUnmergedTree = true).assertWidthIsEqualTo(16.dp)
         }
     }
 

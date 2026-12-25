@@ -4,6 +4,9 @@ plugins {
 }
 
 kotlin {
+    android {
+        androidResources.enable = true
+    }
     sourceSets.commonMain.dependencies {
         implementation(projects.core.common)
         implementation(projects.core.network)
@@ -19,4 +22,8 @@ kotlin {
     sourceSets.jvmTest.dependencies {
         implementation(projects.core.testing)
     }
+}
+
+compose.resources {
+    packageOfResClass = "io.github.kuucheen.bettergithub.core.markup.resources"
 }
