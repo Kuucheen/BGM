@@ -35,7 +35,7 @@ class StartUpTest {
 
     @Test
     fun showsHowToSignIn(): Unit = ActivityScenario.launch(MainActivity::class.java).use {
-        compose.onNodeWithText("Better GitHub Mobile").assertIsDisplayed()
+        compose.onNodeWithText("BGM").assertIsDisplayed()
         compose.onNodeWithText("Sign in with GitHub").assertIsDisplayed()
         compose.onNodeWithText("Use a personal access token").performClick()
         compose.onNode(hasSetTextAction()).assertExists()

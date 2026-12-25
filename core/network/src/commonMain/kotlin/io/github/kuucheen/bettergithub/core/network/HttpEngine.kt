@@ -17,7 +17,7 @@ fun createHttpClient(): HttpClient = platformHttpClient { configureForGitHub() }
 
 internal fun HttpClientConfig<*>.configureForGitHub() {
     followRedirects = true
-    install(UserAgent) { agent = "BetterGitHubMobile" }
+    install(UserAgent) { agent = "BGM" }
     install(HttpTimeout) {
         connectTimeoutMillis = 15_000
         socketTimeoutMillis = 30_000

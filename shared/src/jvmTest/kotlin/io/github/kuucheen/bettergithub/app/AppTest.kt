@@ -77,7 +77,7 @@ class AppTest {
     fun startsWithSignIn() = show(411, 891) {
         settle()
         screenshot("app-signed-out")
-        onNodeWithText("Better GitHub Mobile", substring = true).assertExists()
+        onNodeWithText("BGM", substring = true).assertExists()
     }
 
     @Test

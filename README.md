@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Better GitHub Mobile showing insights, a gist, and repository settings">
+  <img src="docs/banner.png" alt="BGM (Better GitHub Mobile) showing insights, a gist, and repository settings">
 </p>
 
-<h1 align="center">Better GitHub Mobile</h1>
+<h1 align="center">BGM</h1>
 
 <p align="center">
-  A native GitHub client built to match github.com,<br>
+  Better GitHub Mobile: a native GitHub client built to match github.com,<br>
   using GitHub's own <a href="https://primer.style">Primer</a> design system.
 </p>
 
@@ -88,7 +88,7 @@ Requires a Mac with Xcode 26 and a JDK. Open `iosApp/BetterGitHub.xcodeproj`, se
 run the app, or build an unsigned `.ipa` for sideloading:
 
 ```sh
-iosApp/build-ipa.sh BetterGitHubMobile.ipa
+iosApp/build-ipa.sh BGM.ipa
 ```
 
 ## Signing in
@@ -188,7 +188,7 @@ To verify that all shared modules compile for iOS without opening Xcode, run:
 
 ## License
 
-Better GitHub Mobile is available under the [MIT License](LICENSE). It includes third-party work under these licenses:
+BGM is available under the [MIT License](LICENSE). It includes third-party work under these licenses:
 
 - [Mona Sans](licenses/MonaSans-OFL.txt): SIL Open Font License
 - [Octicons](licenses/Octicons-MIT.txt), Primer design tokens, and [github-markdown-css](licenses/github-markdown-css-MIT.txt): MIT
