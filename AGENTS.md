@@ -14,10 +14,10 @@ Kotlin Multiplatform and Compose Multiplatform so that an iOS app can follow: ev
 | `core/data` | Accounts, tokens, settings, drafts, recent items, file downloads |
 | `core/navigation` | `Route` (every screen of the app), `Navigator`, translation of github.com links |
 | `core/designsystem` | Primer: colors, type, Octicons, components |
-| `core/ui` | `ScreenModel`, `Loader`, `Pager`, `PagedList`, `RepoScaffold`, rows for repositories, people and issues |
+| `core/ui` | `ScreenModel`, `Loader`, `Pager`, `PagedList`, `RepoScaffold`, `FormPage`, `titleText`, `rememberCopy`, `CalendarMonth`, rows for repositories, people and issues |
 | `core/markup` | GitHub flavored Markdown: rendering and editing |
 | `core/code` | Source code and diffs with syntax highlighting |
-| `core/conversation` | What issues, pull requests and discussions share: comments, timeline, pickers |
+| `core/conversation` | What issues, pull requests and discussions share: comments, timeline, pickers, forms from `.github/ISSUE_TEMPLATE` |
 | `core/testing` | Runs screens in tests and takes screenshots |
 | `feature/*` | One module per area. Features never depend on each other, only on `core` |
 
@@ -36,6 +36,7 @@ Kotlin Multiplatform and Compose Multiplatform so that an iOS app can follow: ev
     Fields that can be missing or null need a nullable type **and** a default value.
 - View models extend `ScreenModel`: `loader { github.cachedQuery(…) }` for one thing, `pager` for lists, `action { }` for
   changes. Update the screen immediately and undo that in `onError`; don't wait for a reload to show what the user did.
+  Actions with `onError` and the same key wait for each other, a second one without `onError` is ignored as a double tap.
 - Screens call `ShowMessages(model)` once, start with `RepoScaffold` (main tab of a repository) or `TopBar`, and handle
   loading, empty and error states. `LoadContent` and `PagedList` do that already.
 - Offer actions only to people who may do them: use GitHub's `viewerCan…` and `viewerPermission` fields,
@@ -58,7 +59,8 @@ tools/build.sh :feature:social:jvmTest              # tests, including screensho
 tools/build.sh :androidApp:assembleDebug            # the app
 ```
 
-Always use `tools/build.sh`; it limits how many builds run at once and hides noise.
+Always use `tools/build.sh`; it runs one build at a time, because several at once need more memory than most machines have,
+and hides noise. Don't start emulators next to it unless you were asked to.
 
 Screen tests show real data. Start `node tools/api-proxy.mjs` first: it answers through the GitHub CLI you are signed in
 to and refuses everything that could change something. Then write tests like `SocialScreensLiveTest`, run them, and look at
