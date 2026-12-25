@@ -1,0 +1,238 @@
+query ProjectItems($projectId: ID!, $states: [ProjectV2ItemArchivedState!]!, $after: String) {
+  node(id: $projectId) {
+    ... on ProjectV2 {
+      id
+      items(first: 100, archivedStates: $states, after: $after) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          ...ItemFields
+        }
+      }
+    }
+  }
+}
+
+# What people are assigned or labels an item has comes from its content, because connections inside the
+# values of fields would multiply the cost of this query.
+fragment ItemFields on ProjectV2Item {
+  id
+  type
+  createdAt
+  updatedAt
+  content {
+    __typename
+    ... on DraftIssue {
+      id
+      title
+      assignees(first: 10) {
+        nodes {
+          ...ActorFields
+        }
+      }
+    }
+    ... on Issue {
+      ...IssueReference
+      closedAt
+      viewerCanLabel
+      assignedActors(first: 10) {
+        nodes {
+          ...ActorFields
+        }
+      }
+      labels(first: 20) {
+        nodes {
+          ...LabelFields
+        }
+      }
+      milestone {
+        ...MilestoneFields
+      }
+      issueType {
+        ...IssueTypeFields
+      }
+      parent {
+        ...IssueReference
+      }
+      subIssuesSummary {
+        completed
+        total
+      }
+      closedByPullRequestsReferences(first: 5, includeClosedPrs: true) {
+        nodes {
+          ...PullReference
+        }
+      }
+    }
+    ... on PullRequest {
+      ...PullReference
+      closedAt
+      viewerCanLabel
+      assignedActors(first: 10) {
+        nodes {
+          ...ActorFields
+        }
+      }
+      labels(first: 20) {
+        nodes {
+          ...LabelFields
+        }
+      }
+      milestone {
+        ...MilestoneFields
+      }
+      reviewRequests(first: 10) {
+        nodes {
+          id
+          requestedReviewer {
+            ...ReviewerFields
+          }
+        }
+      }
+      latestReviews(first: 10) {
+        nodes {
+          id
+          author {
+            ...ActorFields
+          }
+        }
+      }
+    }
+  }
+  fieldValues(first: 50) {
+    nodes {
+      __typename
+      ... on ProjectV2ItemFieldTextValue {
+        text
+        field {
+          ...FieldId
+        }
+      }
+      ... on ProjectV2ItemFieldNumberValue {
+        number
+        field {
+          ...FieldId
+        }
+      }
+      ... on ProjectV2ItemFieldDateValue {
+        date
+        field {
+          ...FieldId
+        }
+      }
+      ... on ProjectV2ItemFieldSingleSelectValue {
+        optionId
+        field {
+          ...FieldId
+        }
+      }
+      ... on ProjectV2ItemFieldMultiSelectValue {
+        options {
+          id
+        }
+        field {
+          ...FieldId
+        }
+      }
+      ... on ProjectV2ItemFieldIterationValue {
+        iterationId
+        field {
+          ...FieldId
+        }
+      }
+      ... on ProjectV2ItemIssueFieldValue {
+        field {
+          ...FieldId
+        }
+        issueFieldValue {
+          __typename
+          ... on IssueFieldTextValue {
+            text: value
+          }
+          ... on IssueFieldNumberValue {
+            number: value
+          }
+          ... on IssueFieldDateValue {
+            date: value
+          }
+          ... on IssueFieldSingleSelectValue {
+            optionId
+          }
+          ... on IssueFieldMultiSelectValue {
+            options {
+              id
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# The text of an item is only loaded when it is opened.
+query ItemText($contentId: ID!) {
+  node(id: $contentId) {
+    __typename
+    ... on DraftIssue {
+      id
+      body
+      bodyHTML
+    }
+    ... on Issue {
+      id
+      body
+      bodyHTML
+    }
+    ... on PullRequest {
+      id
+      body
+      bodyHTML
+    }
+  }
+}
+
+query FindContent($query: String!) {
+  search(type: ISSUE, query: $query, first: 30) {
+    nodes {
+      ...SubjectReference
+    }
+  }
+}
+
+query FindPeople($query: String!) {
+  search(type: USER, query: $query, first: 20) {
+    nodes {
+      ... on User {
+        ...ActorFields
+      }
+    }
+  }
+}
+
+query FindRepositories($query: String!) {
+  search(type: REPOSITORY, query: $query, first: 20) {
+    nodes {
+      ... on Repository {
+        id
+        name
+        owner {
+          login
+        }
+        hasIssuesEnabled
+        viewerPermission
+      }
+    }
+  }
+}
+
+query FindByUrl($url: URI!) {
+  resource(url: $url) {
+    __typename
+    ... on Node {
+      ...SubjectReference
+    }
+  }
+}

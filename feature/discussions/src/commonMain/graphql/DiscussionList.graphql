@@ -1,0 +1,77 @@
+query SearchDiscussions($search: String!, $after: String) {
+  search(type: DISCUSSION, query: $search, first: 25, after: $after) {
+    discussionCount
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...ListDiscussion
+    }
+  }
+}
+
+query DiscussionOverview($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    isArchived
+    hasDiscussionsEnabled
+    discussionCategories(first: 100) {
+      nodes {
+        ...CategoryFields
+      }
+    }
+    pinnedDiscussions(first: 4) {
+      nodes {
+        id
+        gradientStopColors
+        discussion {
+          ...ListDiscussion
+        }
+      }
+    }
+  }
+}
+
+fragment CategoryFields on DiscussionCategory {
+  id
+  name
+  slug
+  emojiHTML
+  description
+  isAnswerable
+}
+
+fragment ListDiscussion on Discussion {
+  id
+  number
+  title
+  createdAt
+  closed
+  isAnswered
+  upvoteCount
+  author {
+    ...ActorFields
+  }
+  category {
+    ...CategoryFields
+  }
+  poll {
+    id
+  }
+  labels(first: 10) {
+    nodes {
+      ...LabelFields
+    }
+  }
+  comments {
+    totalCount
+  }
+  repository {
+    id
+    name
+    owner {
+      login
+    }
+  }
+}

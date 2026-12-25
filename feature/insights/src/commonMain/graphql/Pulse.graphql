@@ -1,0 +1,101 @@
+query Pulse($owner: String!, $name: String!, $mergedPulls: String!, $openedPulls: String!, $closedIssues: String!, $openedIssues: String!, $unresolved: String!) {
+  mergedPulls: search(type: ISSUE_ADVANCED, first: 10, query: $mergedPulls) {
+    ...PulseList
+  }
+  openedPulls: search(type: ISSUE_ADVANCED, first: 10, query: $openedPulls) {
+    ...PulseList
+  }
+  closedIssues: search(type: ISSUE_ADVANCED, first: 10, query: $closedIssues) {
+    ...PulseList
+  }
+  openedIssues: search(type: ISSUE_ADVANCED, first: 10, query: $openedIssues) {
+    ...PulseList
+  }
+  unresolved: search(type: ISSUE_ADVANCED, first: 10, query: $unresolved) {
+    ...PulseList
+  }
+  repository(owner: $owner, name: $name) {
+    id
+    releases(first: 20, orderBy: {field: CREATED_AT, direction: DESC}) {
+      nodes {
+        id
+        name
+        tagName
+        isDraft
+        isPrerelease
+        publishedAt
+        author {
+          login
+        }
+      }
+    }
+  }
+}
+
+fragment PulseList on SearchResultItemConnection {
+  issueCount
+  nodes {
+    ... on Issue {
+      id
+      number
+      title
+      state
+      stateReason
+      createdAt
+      closedAt
+      updatedAt
+      author {
+        login
+      }
+    }
+    ... on PullRequest {
+      id
+      number
+      title
+      pullState: state
+      isDraft
+      createdAt
+      mergedAt
+      updatedAt
+      author {
+        login
+      }
+    }
+  }
+}
+
+query PulseCommits($owner: String!, $name: String!, $since: GitTimestamp!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    id
+    defaultBranchRef {
+      id
+      name
+      target {
+        ... on Commit {
+          id
+          history(first: 100, since: $since, after: $after) {
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
+            nodes {
+              id
+              additions
+              deletions
+              parents(first: 0) {
+                totalCount
+              }
+              author {
+                name
+                user {
+                  login
+                  avatarUrl(size: 80)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

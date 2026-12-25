@@ -4,7 +4,6 @@ import io.github.kuucheen.bettergithub.core.data.DraftStore
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.network.Page
-import io.github.kuucheen.bettergithub.core.network.graphql.type.CommentAuthorAssociation
 import io.github.kuucheen.bettergithub.core.network.jsonBody
 import io.github.kuucheen.bettergithub.core.ui.Pager
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
@@ -19,7 +18,6 @@ import kotlin.time.Instant
 data class GistComment(
     val id: Long,
     val author: GistOwner,
-    val association: CommentAuthorAssociation,
     val body: String,
     val html: String,
     val createdAt: Instant,
@@ -64,20 +62,24 @@ class GistCommentsModel(private val name: String, private val github: GitHubClie
         draft = ""
         onAdded()
         // Shows the new comment without loading all pages before it.
-        if (comments.state.value.endReached) comments.refresh() else sortBy(CommentOrder.Newest)
+        if (comments.state.value.endReached || _order.value == CommentOrder.Newest) comments.refresh() else sortBy(CommentOrder.Newest)
     }
 
     fun update(comment: GistComment, body: String, onSaved: () -> Unit) = action(SAVE) {
         github.patch<Unit>("/gists/$name/comments/${comment.id}", jsonBody("body" to body))
         val html = github.renderMarkdown(body)
-        comments.update { list -> list.map { if (it.id == comment.id) it.copy(body = body, html = html, editedAt = Clock.System.now()) else it } }
+        val updated = comment.copy(body = body, html = html, editedAt = Clock.System.now())
+        comments.update { list -> list.map { if (it.id == comment.id) updated else it } }
         onSaved()
     }
 
-    fun delete(comment: GistComment) {
+    fun delete(comment: GistComment, onDeleted: () -> Unit) {
         val before = comments.state.value.items
         comments.update { it - comment }
-        action("delete:${comment.id}", onError = { comments.update { before } }) { github.delete("/gists/$name/comments/${comment.id}") }
+        action("delete:${comment.id}", onError = { comments.update { before } }) {
+            github.delete("/gists/$name/comments/${comment.id}")
+            onDeleted()
+        }
     }
 
     companion object {
@@ -90,7 +92,6 @@ private fun GistCommentsQuery.Node.toComment(): GistComment? {
     return GistComment(
         id = databaseId?.toLong() ?: return null,
         author = author?.let { GistOwner(it.login, it.avatarUrl) } ?: GistOwner("ghost", null),
-        association = authorAssociation,
         body = body,
         html = bodyHTML,
         createdAt = createdAt,

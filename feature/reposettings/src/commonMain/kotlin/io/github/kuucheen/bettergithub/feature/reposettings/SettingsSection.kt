@@ -37,6 +37,9 @@ enum class SettingsSection(val path: String, val title: String, val icon: ImageV
     fun route(repo: RepoId, detail: String? = null) = Route.RepoSettings(repo, if (detail == null) path else "$path/$detail")
 
     companion object {
+        /** The detail of a page that creates something. */
+        const val NEW = "new"
+
         fun of(path: String): SettingsSection? = entries.firstOrNull { it.path == path }
     }
 }

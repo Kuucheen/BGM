@@ -1,8 +1,9 @@
+# The aliases keep people, teams and apps apart where a field can be any of them.
 fragment PersonActor on User {
   id
   databaseId
   login
-  name
+  fullName: name
   avatarUrl
 }
 
@@ -11,7 +12,7 @@ fragment TeamActor on Team {
   databaseId
   slug
   name
-  avatarUrl
+  teamAvatarUrl: avatarUrl
 }
 
 fragment AppActor on App {

@@ -1,0 +1,27 @@
+query SecurityOverview($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    isSecurityPolicyEnabled
+    defaultBranchRef {
+      id
+      name
+    }
+    ...PolicyFiles
+  }
+  shared: repository(owner: $owner, name: ".github") {
+    id
+    ...PolicyFiles
+  }
+}
+
+fragment PolicyFiles on Repository {
+  inGitHub: object(expression: "HEAD:.github/SECURITY.md") {
+    id
+  }
+  inRoot: object(expression: "HEAD:SECURITY.md") {
+    id
+  }
+  inDocs: object(expression: "HEAD:docs/SECURITY.md") {
+    id
+  }
+}

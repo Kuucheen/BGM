@@ -112,6 +112,8 @@ class GitHubClient(
         }
         val errors = response.errors.orEmpty()
         val data = response.data
+        // Without this, a repository that GitHub failed to load would look like one that doesn't exist.
+        if (errors.any { it.isServerFailure && it.path?.size == 1 }) throw GitHubException.Server()
         // Queries often succeed in part, for example when one organization in a list enforces SSO.
         if (data != null && (allowPartial || errors.isEmpty())) return data
         throw errors.toException() ?: response.exception?.let {
@@ -133,9 +135,13 @@ class GitHubClient(
             )
             "NOT_FOUND" in types -> GitHubException.NotFound(message)
             "FORBIDDEN" in types -> GitHubException.Forbidden(message)
+            any { it.isServerFailure } -> GitHubException.Server()
             else -> GitHubException.Validation(message)
         }
     }
+
+    /** GitHub gives these no type, only a message that ends in an id for its support. */
+    private val Error.isServerFailure: Boolean get() = message.startsWith("Something went wrong while executing your query")
 
     // endregion
 
@@ -302,19 +308,22 @@ class GitHubClient(
                 header(HttpHeaders.Accept, accept)
                 header("X-GitHub-Api-Version", API_VERSION)
                 // Links from API responses can point elsewhere, and the token must never leave GitHub.
-                if (session.token != null && Url(url).host in session.trustedHosts()) {
+                if (session.token != null && Url(url).origin in session.trustedOrigins()) {
                     header(HttpHeaders.Authorization, "Bearer ${session.token}")
                 }
                 configure()
             }
         }
         response.recordMetadata()
-        if (response.status.value !in 200..299 && response.status.value != 304) throw response.toException()
+        if (response.status.value !in 200..299 && response.status.value != 304) throw response.toException(session)
         return response
     }
 
-    private fun Session.trustedHosts(): Set<String> =
-        setOf(Url(host.apiUrl).host, Url(host.graphqlUrl).host, Url(host.uploadUrl).host)
+    private fun Session.trustedOrigins(): Set<String> =
+        setOf(Url(host.apiUrl).origin, Url(host.graphqlUrl).origin, Url(host.uploadUrl).origin)
+
+    /** Includes the protocol, so that the token isn't sent unencrypted either. */
+    private val Url.origin: String get() = "${protocol.name}://$host:$port"
 
     private fun HttpResponse.recordMetadata() {
         val limit = headers["X-RateLimit-Limit"]?.toIntOrNull()
@@ -326,19 +335,29 @@ class GitHubClient(
         headers["X-OAuth-Scopes"]?.let { _scopes.value = it.scopeSet() }
     }
 
-    private suspend fun HttpResponse.toException(): GitHubException {
+    private suspend fun HttpResponse.toException(session: Session): GitHubException {
         val body = runCatching { json.parseToJsonElement(bodyAsText()) as? JsonObject }.getOrNull()
         val message = body.describe()
         val retryAfter = headers[HttpHeaders.RetryAfter]?.toLongOrNull()
         return when (status.value) {
-            401 -> GitHubException.Unauthorized("Your sign-in is no longer valid. Please sign in again.")
+            401 -> if (session.token == null) {
+                GitHubException.Unauthorized()
+            } else {
+                GitHubException.Unauthorized("Your sign-in is no longer valid. Please sign in again.")
+            }
             403, 429 -> {
                 val sso = headers["X-GitHub-SSO"]
-                val limited = headers["X-RateLimit-Remaining"] == "0" || retryAfter != null || status.value == 429
+                val usedUp = headers["X-RateLimit-Remaining"] == "0"
+                // The limit for too many requests at once is often only named in the message.
+                val limited = usedUp || retryAfter != null || status.value == 429 || message?.contains("secondary rate limit") == true
                 when {
                     sso != null -> GitHubException.SsoRequired(sso.substringAfter("url=", "").ifEmpty { null })
                     limited -> GitHubException.RateLimited(
-                        retryAfter?.let { Clock.System.now() + it.seconds } ?: _rateLimit.value?.resetAt,
+                        if (retryAfter == null && usedUp) {
+                            _rateLimit.value?.resetAt
+                        } else {
+                            Clock.System.now() + (retryAfter ?: SECONDARY_LIMIT_SECONDS).seconds
+                        },
                     )
                     else -> {
                         val accepted = headers["X-Accepted-OAuth-Scopes"]?.scopeSet().orEmpty()
@@ -392,7 +411,7 @@ class GitHubClient(
     }
 
     private fun url(path: String): String =
-        if ("://" in path) path else sessions.current().host.apiUrl + "/" + path.trimStart('/')
+        if (path.startsWith("https://") || path.startsWith("http://")) path else sessions.current().host.apiUrl + "/" + path.trimStart('/')
 
     private fun cacheKey(path: String, parameters: List<Pair<String, Any?>>): String =
         path.trimStart('/') + parameters.filter { it.second != null }.joinToString("&", "?") { "${it.first}=${it.second}" }
@@ -417,6 +436,9 @@ class GitHubClient(
         const val ACCEPT_STAR = "application/vnd.github.star+json"
         private const val API_VERSION = "2022-11-28"
         private const val ETAG_SEPARATOR = '\u001F'
+
+        /** How long GitHub asks to wait at least when it doesn't say anything else. */
+        private const val SECONDARY_LIMIT_SECONDS = 60L
         private val SCOPES_PATTERN = Regex("""requires one of the following scopes: \[([^\]]*)]""")
 
         /** Reads GitHub's snake_case fields into camelCase properties and ignores what the app doesn't use. */

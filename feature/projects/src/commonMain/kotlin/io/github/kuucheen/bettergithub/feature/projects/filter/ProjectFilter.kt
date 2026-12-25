@@ -19,7 +19,8 @@ import kotlinx.datetime.plus
 /**
  * GitHub's filter for project items, applied to items that are already loaded.
  *
- * The syntax is described at https://docs.github.com/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/filtering-projects
+ * The syntax is described at
+ * https://docs.github.com/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/filtering-projects
  */
 class ProjectFilter(filter: String, private val fields: List<ProjectField>, private val viewer: String?, private val today: LocalDate) {
     private val terms = parseFilter(filter)

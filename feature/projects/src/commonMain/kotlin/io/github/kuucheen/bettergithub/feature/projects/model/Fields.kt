@@ -39,8 +39,6 @@ data class ProjectField(
     val iterations: List<Iteration> = emptyList(),
     /** Length of new iterations in days. */
     val iterationDuration: Int = 14,
-    /** The number REST knows this field by. */
-    val databaseId: Int? = null,
     /** Set when the values belong to the issue itself (organization wide issue fields) and not to the project. */
     val issueFieldId: String? = null,
 ) {

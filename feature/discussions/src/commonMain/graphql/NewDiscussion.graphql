@@ -1,0 +1,56 @@
+# Forms may come from the repository itself or from the `.github` repository of its owner.
+query NewDiscussionOptions($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    isArchived
+    hasDiscussionsEnabled
+    viewerPermission
+    discussionCategories(first: 100, filterByAssignable: true) {
+      nodes {
+        ...CategoryFields
+      }
+    }
+    forms: object(expression: "HEAD:.github/DISCUSSION_TEMPLATE") {
+      ...FormFolder
+    }
+  }
+  defaults: repository(owner: $owner, name: ".github") {
+    id
+    forms: object(expression: "HEAD:.github/DISCUSSION_TEMPLATE") {
+      ...FormFolder
+    }
+    rootForms: object(expression: "HEAD:DISCUSSION_TEMPLATE") {
+      ...FormFolder
+    }
+  }
+}
+
+fragment FormFolder on GitObject {
+  ... on Tree {
+    entries {
+      name
+      object {
+        ... on Blob {
+          text
+        }
+      }
+    }
+  }
+}
+
+query SimilarDiscussions($search: String!) {
+  search(type: DISCUSSION, query: $search, first: 4) {
+    nodes {
+      ...ListDiscussion
+    }
+  }
+}
+
+mutation CreateDiscussion($repositoryId: ID!, $categoryId: ID!, $title: String!, $body: String!) {
+  createDiscussion(input: { repositoryId: $repositoryId, categoryId: $categoryId, title: $title, body: $body }) {
+    discussion {
+      id
+      number
+    }
+  }
+}

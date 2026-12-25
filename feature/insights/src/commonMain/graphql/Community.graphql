@@ -1,0 +1,28 @@
+query Community($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    description
+    isSecurityPolicyEnabled
+    securityPolicyUrl
+    codeOfConduct {
+      name
+      url
+    }
+    contributingGuidelines {
+      url
+    }
+    licenseInfo {
+      name
+    }
+    issueTemplates {
+      name
+    }
+    pullRequestTemplates {
+      filename
+    }
+    defaultBranchRef {
+      id
+      name
+    }
+  }
+}

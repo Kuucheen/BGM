@@ -43,7 +43,13 @@ internal class Requirement(
             "Agent tasks (read)",
             "The task was deleted, or it belongs to a repository you can't see.",
         )
-        val StartTasks = Requirement("start Copilot tasks", listOf("repo"), "Agent tasks (write)", COPILOT_HINT)
+        val StartTasks = Requirement(
+            "start Copilot tasks",
+            listOf("repo"),
+            "Agent tasks (write)",
+            "GitHub only lets apps start tasks with Copilot Business or Copilot Enterprise. " +
+                "With another plan you can start this task on github.com.",
+        )
 
         private const val AUTOMATION_HINT =
             "Automations need a paid Copilot plan. They also have to be allowed for the repository, " +

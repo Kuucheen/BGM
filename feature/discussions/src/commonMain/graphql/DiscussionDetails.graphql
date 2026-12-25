@@ -1,0 +1,242 @@
+query DiscussionDetails($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    id
+    name
+    isArchived
+    viewerPermission
+    owner {
+      login
+    }
+    discussion(number: $number) {
+      id
+      number
+      title
+      url
+      closed
+      stateReason
+      locked
+      activeLockReason
+      upvoteCount
+      viewerHasUpvoted
+      viewerCanUpvote
+      viewerCanClose
+      viewerCanReopen
+      viewerCanUpdate
+      viewerCanDelete
+      viewerCanLabel
+      viewerCanSubscribe
+      viewerSubscription
+      ...CommentFields
+      category {
+        ...CategoryFields
+      }
+      labels(first: 50) {
+        nodes {
+          ...LabelFields
+        }
+      }
+      comments {
+        totalCount
+      }
+      poll {
+        ...PollFields
+      }
+      answer {
+        ...ReplyFields
+      }
+    }
+  }
+}
+
+# From the start with `first` and `after`, or from the end with `last` and `before`.
+query DiscussionThreads($id: ID!, $first: Int, $after: String, $last: Int, $before: String) {
+  node(id: $id) {
+    ... on Discussion {
+      id
+      comments(first: $first, after: $after, last: $last, before: $before) {
+        pageInfo {
+          hasNextPage
+          endCursor
+          hasPreviousPage
+          startCursor
+        }
+        nodes {
+          ...ThreadFields
+        }
+      }
+    }
+  }
+}
+
+# GitHub can't sort or find comments, so all of them are listed with only what is needed for that.
+query CommentIndex($id: ID!, $after: String, $withReplies: Boolean!) {
+  node(id: $id) {
+    ... on Discussion {
+      id
+      comments(first: 100, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          id
+          databaseId
+          upvoteCount
+          replies(first: 100) @include(if: $withReplies) {
+            nodes {
+              id
+              databaseId
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+query ThreadsById($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ...ThreadFields
+  }
+}
+
+query ThreadReplies($id: ID!, $before: String) {
+  node(id: $id) {
+    ... on DiscussionComment {
+      id
+      replies(last: 100, before: $before) {
+        ...ReplyPage
+      }
+    }
+  }
+}
+
+query AssignableCategories($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    discussionCategories(first: 100, filterByAssignable: true) {
+      nodes {
+        ...CategoryFields
+      }
+    }
+  }
+}
+
+fragment ThreadFields on DiscussionComment {
+  ...ReplyFields
+  replies(last: 5) {
+    ...ReplyPage
+  }
+}
+
+fragment ReplyPage on DiscussionCommentConnection {
+  totalCount
+  pageInfo {
+    hasPreviousPage
+    startCursor
+  }
+  nodes {
+    ...ReplyFields
+  }
+}
+
+fragment ReplyFields on DiscussionComment {
+  id
+  isAnswer
+  deletedAt
+  viewerCanMarkAsAnswer
+  viewerCanUnmarkAsAnswer
+  upvoteCount
+  viewerHasUpvoted
+  viewerCanUpvote
+  ...CommentFields
+}
+
+fragment PollFields on DiscussionPoll {
+  id
+  question
+  totalVoteCount
+  viewerCanVote
+  viewerHasVoted
+  options(first: 20) {
+    nodes {
+      id
+      option
+      totalVoteCount
+      viewerHasVoted
+    }
+  }
+}
+
+mutation AddDiscussionComment($discussionId: ID!, $body: String!, $replyTo: ID) {
+  addDiscussionComment(input: { discussionId: $discussionId, body: $body, replyToId: $replyTo }) {
+    comment {
+      ...ThreadFields
+    }
+  }
+}
+
+mutation AddUpvote($id: ID!) {
+  addUpvote(input: { subjectId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation RemoveUpvote($id: ID!) {
+  removeUpvote(input: { subjectId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation MarkAnswer($id: ID!) {
+  markDiscussionCommentAsAnswer(input: { id: $id }) {
+    clientMutationId
+  }
+}
+
+mutation UnmarkAnswer($id: ID!) {
+  unmarkDiscussionCommentAsAnswer(input: { id: $id }) {
+    clientMutationId
+  }
+}
+
+mutation VoteInPoll($optionId: ID!) {
+  addDiscussionPollVote(input: { pollOptionId: $optionId }) {
+    pollOption {
+      id
+      poll {
+        ...PollFields
+      }
+    }
+  }
+}
+
+mutation CloseDiscussion($id: ID!, $reason: DiscussionCloseReason!) {
+  closeDiscussion(input: { discussionId: $id, reason: $reason }) {
+    clientMutationId
+  }
+}
+
+mutation ReopenDiscussion($id: ID!) {
+  reopenDiscussion(input: { discussionId: $id }) {
+    clientMutationId
+  }
+}
+
+mutation UpdateDiscussionTitle($id: ID!, $title: String!) {
+  updateDiscussion(input: { discussionId: $id, title: $title }) {
+    clientMutationId
+  }
+}
+
+mutation UpdateDiscussionCategory($id: ID!, $categoryId: ID!) {
+  updateDiscussion(input: { discussionId: $id, categoryId: $categoryId }) {
+    clientMutationId
+  }
+}
+
+mutation DeleteDiscussion($id: ID!) {
+  deleteDiscussion(input: { id: $id }) {
+    clientMutationId
+  }
+}

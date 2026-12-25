@@ -74,7 +74,7 @@ fun GistScreen(name: String, model: GistModel = koinViewModel { parametersOf(nam
         LoadContent(model.gist) { loaded ->
             when (tab) {
                 GistTab.Code -> GistFiles(loaded, model, codeListState) { fullScreenFile = it.name }
-                GistTab.Comments -> GistComments(name)
+                GistTab.Comments -> GistComments(loaded) { change -> model.gist.update { it.copy(comments = it.comments + change) } }
                 GistTab.Revisions -> GistRevisions(loaded, model)
                 GistTab.Stars -> PagedList(
                     pager = model.stargazers,

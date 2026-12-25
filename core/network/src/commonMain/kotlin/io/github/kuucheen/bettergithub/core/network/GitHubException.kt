@@ -24,7 +24,9 @@ sealed class GitHubException(override val message: String, cause: Throwable? = n
 
     class Conflict(message: String) : GitHubException(message)
 
-    class Server(val status: Int) : GitHubException("GitHub is having problems right now (HTTP $status).")
+    /** GitHub itself failed. [status] is null when GraphQL reports that inside an otherwise successful answer. */
+    class Server(val status: Int? = null) :
+        GitHubException("GitHub is having problems right now" + (if (status == null) "" else " (HTTP $status)") + ". Try again in a moment.")
 
     class Network(cause: Throwable) : GitHubException("Can't reach GitHub. Check your connection.", cause)
 

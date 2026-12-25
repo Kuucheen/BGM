@@ -1,0 +1,134 @@
+fragment ProjectSummaryFields on ProjectV2 {
+  id
+  number
+  title
+  shortDescription
+  public
+  closed
+  template
+  updatedAt
+  url
+  viewerCanUpdate
+  owner {
+    __typename
+    id
+    ... on RepositoryOwner {
+      login
+    }
+  }
+  items {
+    totalCount
+  }
+  statusUpdates(first: 1) {
+    nodes {
+      id
+      status
+    }
+  }
+}
+
+query OwnerProjectList($login: String!, $query: String, $open: String!, $closed: String!, $orderBy: ProjectV2Order!, $after: String) {
+  repositoryOwner(login: $login) {
+    __typename
+    id
+    login
+    ... on User {
+      isViewer
+    }
+    ... on Organization {
+      viewerIsAMember
+    }
+    ... on ProjectV2Owner {
+      projectsV2(first: 30, query: $query, orderBy: $orderBy, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          ...ProjectSummaryFields
+        }
+      }
+      open: projectsV2(query: $open) {
+        totalCount
+      }
+      closed: projectsV2(query: $closed) {
+        totalCount
+      }
+    }
+  }
+}
+
+query RepositoryProjectList(
+  $owner: String!
+  $name: String!
+  $query: String
+  $open: String!
+  $closed: String!
+  $orderBy: ProjectV2Order!
+  $after: String
+) {
+  repository(owner: $owner, name: $name) {
+    id
+    owner {
+      __typename
+      id
+      login
+    }
+    projectsV2(first: 30, query: $query, orderBy: $orderBy, after: $after) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        ...ProjectSummaryFields
+      }
+    }
+    open: projectsV2(query: $open) {
+      totalCount
+    }
+    closed: projectsV2(query: $closed) {
+      totalCount
+    }
+  }
+}
+
+query FindProjects($login: String!, $query: String) {
+  repositoryOwner(login: $login) {
+    id
+    ... on ProjectV2Owner {
+      projectsV2(first: 30, query: $query, orderBy: { field: UPDATED_AT, direction: DESC }) {
+        nodes {
+          ...ProjectSummaryFields
+        }
+      }
+    }
+  }
+}
+
+mutation CreateProject($input: CreateProjectV2Input!) {
+  createProjectV2(input: $input) {
+    projectV2 {
+      ...ProjectSummaryFields
+    }
+  }
+}
+
+mutation CopyProject($input: CopyProjectV2Input!) {
+  copyProjectV2(input: $input) {
+    projectV2 {
+      ...ProjectSummaryFields
+    }
+  }
+}
+
+mutation LinkProject($projectId: ID!, $repositoryId: ID!) {
+  linkProjectV2ToRepository(input: { projectId: $projectId, repositoryId: $repositoryId }) {
+    clientMutationId
+  }
+}
+
+mutation UnlinkProject($projectId: ID!, $repositoryId: ID!) {
+  unlinkProjectV2FromRepository(input: { projectId: $projectId, repositoryId: $repositoryId }) {
+    clientMutationId
+  }
+}

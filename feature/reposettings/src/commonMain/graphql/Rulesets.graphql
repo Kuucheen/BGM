@@ -1,0 +1,16 @@
+# The REST API only tells the numbers of those who may bypass a ruleset, this their names.
+query RulesetBypassNames($owner: String!, $name: String!, $id: Int!) {
+  repository(owner: $owner, name: $name) {
+    ruleset(databaseId: $id) {
+      bypassActors(first: 100) {
+        nodes {
+          repositoryRoleDatabaseId
+          repositoryRoleName
+          actor {
+            ...BypassActors
+          }
+        }
+      }
+    }
+  }
+}

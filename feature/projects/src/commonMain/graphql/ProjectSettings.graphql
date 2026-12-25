@@ -1,0 +1,139 @@
+mutation UpdateProject($input: UpdateProjectV2Input!) {
+  updateProjectV2(input: $input) {
+    projectV2 {
+      id
+      closed
+      viewerCanUpdate
+    }
+  }
+}
+
+mutation DeleteProject($projectId: ID!) {
+  deleteProjectV2(input: { projectId: $projectId }) {
+    clientMutationId
+  }
+}
+
+mutation MarkTemplate($projectId: ID!) {
+  markProjectV2AsTemplate(input: { projectId: $projectId }) {
+    clientMutationId
+  }
+}
+
+mutation UnmarkTemplate($projectId: ID!) {
+  unmarkProjectV2AsTemplate(input: { projectId: $projectId }) {
+    clientMutationId
+  }
+}
+
+mutation CreateField($input: CreateProjectV2FieldInput!) {
+  createProjectV2Field(input: $input) {
+    projectV2Field {
+      ...FieldFields
+    }
+  }
+}
+
+mutation UpdateField($input: UpdateProjectV2FieldInput!) {
+  updateProjectV2Field(input: $input) {
+    projectV2Field {
+      ...FieldFields
+    }
+  }
+}
+
+mutation DeleteField($fieldId: ID!) {
+  deleteProjectV2Field(input: { fieldId: $fieldId }) {
+    clientMutationId
+  }
+}
+
+mutation SetCollaborator($projectId: ID!, $collaborator: ProjectV2Collaborator!) {
+  updateProjectV2Collaborators(input: { projectId: $projectId, collaborators: [$collaborator] }) {
+    clientMutationId
+  }
+}
+
+query FindTeams($org: String!, $query: String) {
+  organization(login: $org) {
+    id
+    teams(first: 20, query: $query, orderBy: { field: NAME, direction: ASC }) {
+      nodes {
+        id
+        name
+        slug
+        avatarUrl(size: 100)
+      }
+    }
+  }
+}
+
+query ProjectWorkflows($projectId: ID!) {
+  node(id: $projectId) {
+    ... on ProjectV2 {
+      id
+      workflows(first: 50) {
+        nodes {
+          id
+          number
+          name
+          enabled
+        }
+      }
+    }
+  }
+}
+
+fragment StatusUpdateFields on ProjectV2StatusUpdate {
+  id
+  status
+  body
+  bodyHTML
+  startDate
+  targetDate
+  createdAt
+  updatedAt
+  creator {
+    ...ActorFields
+  }
+}
+
+query ProjectStatusUpdates($projectId: ID!, $after: String) {
+  node(id: $projectId) {
+    ... on ProjectV2 {
+      id
+      statusUpdates(first: 20, after: $after) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          ...StatusUpdateFields
+        }
+      }
+    }
+  }
+}
+
+mutation CreateStatusUpdate($input: CreateProjectV2StatusUpdateInput!) {
+  createProjectV2StatusUpdate(input: $input) {
+    statusUpdate {
+      ...StatusUpdateFields
+    }
+  }
+}
+
+mutation UpdateStatusUpdate($input: UpdateProjectV2StatusUpdateInput!) {
+  updateProjectV2StatusUpdate(input: $input) {
+    statusUpdate {
+      ...StatusUpdateFields
+    }
+  }
+}
+
+mutation DeleteStatusUpdate($id: ID!) {
+  deleteProjectV2StatusUpdate(input: { statusUpdateId: $id }) {
+    clientMutationId
+  }
+}

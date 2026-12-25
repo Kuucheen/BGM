@@ -4,15 +4,32 @@ import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.ui.Loader
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.ktor.http.encodeURLPathPart
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** Base class of the models behind settings pages, where every change is shown at once and sent in the background. */
 abstract class SettingsModel : ScreenModel() {
+    private val _done = MutableStateFlow(false)
+
+    /** True once the thing this page is about was saved or deleted, see [CloseWhenDone]. */
+    val done: StateFlow<Boolean> = _done.asStateFlow()
+
+    protected fun close() {
+        _done.value = true
+    }
+
     /** Applies [new] to what is on screen, sends it with [request], and goes back to [old] if GitHub refuses. */
     protected fun <S, T> Loader<S>.change(key: String, old: T, new: T, apply: S.(T) -> S, request: suspend () -> Unit) {
         if (old == new || key in running.value) return
         update { it.apply(new) }
         action(key, onError = { update { it.apply(old) } }, block = request)
     }
+}
+
+/** A form being filled in: [original] is what GitHub has, [draft] what the user made of it. */
+data class Form<T>(val original: T, val draft: T) {
+    val isChanged: Boolean get() = original != draft
 }
 
 /** The result of [load], or null when the repository doesn't have that setting or the user may not see it. */

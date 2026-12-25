@@ -1,0 +1,108 @@
+mutation SetFieldValue($projectId: ID!, $itemId: ID!, $fieldId: ID!, $value: ProjectV2FieldValue!) {
+  updateProjectV2ItemFieldValue(input: { projectId: $projectId, itemId: $itemId, fieldId: $fieldId, value: $value }) {
+    clientMutationId
+  }
+}
+
+mutation ClearFieldValue($projectId: ID!, $itemId: ID!, $fieldId: ID!) {
+  clearProjectV2ItemFieldValue(input: { projectId: $projectId, itemId: $itemId, fieldId: $fieldId }) {
+    clientMutationId
+  }
+}
+
+# Fields that belong to the organization are changed on the issue instead of the project.
+mutation SetIssueField($issueId: ID!, $field: IssueFieldCreateOrUpdateInput!) {
+  setIssueFieldValue(input: { issueId: $issueId, issueFields: [$field] }) {
+    clientMutationId
+  }
+}
+
+mutation MoveItem($projectId: ID!, $itemId: ID!, $afterId: ID) {
+  updateProjectV2ItemPosition(input: { projectId: $projectId, itemId: $itemId, afterId: $afterId }) {
+    clientMutationId
+  }
+}
+
+mutation ArchiveItem($projectId: ID!, $itemId: ID!) {
+  archiveProjectV2Item(input: { projectId: $projectId, itemId: $itemId }) {
+    clientMutationId
+  }
+}
+
+mutation RestoreItem($projectId: ID!, $itemId: ID!) {
+  unarchiveProjectV2Item(input: { projectId: $projectId, itemId: $itemId }) {
+    clientMutationId
+  }
+}
+
+mutation DeleteItem($projectId: ID!, $itemId: ID!) {
+  deleteProjectV2Item(input: { projectId: $projectId, itemId: $itemId }) {
+    deletedItemId
+  }
+}
+
+mutation AddDraft($projectId: ID!, $title: String!) {
+  addProjectV2DraftIssue(input: { projectId: $projectId, title: $title }) {
+    projectItem {
+      ...ItemFields
+    }
+  }
+}
+
+mutation AddContent($projectId: ID!, $contentId: ID!) {
+  addProjectV2ItemById(input: { projectId: $projectId, contentId: $contentId }) {
+    item {
+      ...ItemFields
+    }
+  }
+}
+
+mutation CreateProjectIssue($repositoryId: ID!, $title: String!, $body: String!) {
+  createIssue(input: { repositoryId: $repositoryId, title: $title, body: $body }) {
+    issue {
+      id
+    }
+  }
+}
+
+mutation EditDraft($input: UpdateProjectV2DraftIssueInput!) {
+  updateProjectV2DraftIssue(input: $input) {
+    draftIssue {
+      id
+      body
+      bodyHTML
+    }
+  }
+}
+
+mutation ConvertDraft($itemId: ID!, $repositoryId: ID!) {
+  convertProjectV2DraftIssueItemToIssue(input: { itemId: $itemId, repositoryId: $repositoryId }) {
+    item {
+      ...ItemFields
+    }
+  }
+}
+
+mutation RenameIssue($issueId: ID!, $title: String!) {
+  updateIssue(input: { id: $issueId, title: $title }) {
+    clientMutationId
+  }
+}
+
+mutation RenamePull($pullId: ID!, $title: String!) {
+  updatePullRequest(input: { pullRequestId: $pullId, title: $title }) {
+    clientMutationId
+  }
+}
+
+mutation SetParent($parentId: ID!, $issueId: ID!) {
+  addSubIssue(input: { issueId: $parentId, subIssueId: $issueId, replaceParent: true }) {
+    clientMutationId
+  }
+}
+
+mutation RemoveParent($parentId: ID!, $issueId: ID!) {
+  removeSubIssue(input: { issueId: $parentId, subIssueId: $issueId }) {
+    clientMutationId
+  }
+}

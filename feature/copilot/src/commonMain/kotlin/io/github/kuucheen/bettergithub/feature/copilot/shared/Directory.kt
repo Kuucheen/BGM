@@ -19,7 +19,7 @@ import kotlinx.serialization.Serializable
 
 /** The shape in which GitHub's newer APIs mention people and repositories. */
 @Serializable
-internal data class IdReference(val id: Long)
+internal data class IdReference(val id: Long? = null)
 
 @Immutable
 @Serializable

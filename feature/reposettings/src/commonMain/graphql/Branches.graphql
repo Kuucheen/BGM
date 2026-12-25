@@ -1,0 +1,156 @@
+fragment BypassActors on BranchActorAllowanceActor {
+  ...PersonActor
+  ...TeamActor
+  ...AppActor
+}
+
+fragment ProtectionRuleFields on BranchProtectionRule {
+  id
+  pattern
+  requiresApprovingReviews
+  requiredApprovingReviewCount
+  dismissesStaleReviews
+  requiresCodeOwnerReviews
+  requireLastPushApproval
+  restrictsReviewDismissals
+  reviewDismissalAllowances(first: 100) {
+    totalCount
+    nodes {
+      actor {
+        ...PersonActor
+        ...TeamActor
+        ...AppActor
+      }
+    }
+  }
+  bypassPullRequestAllowances(first: 100) {
+    totalCount
+    nodes {
+      actor {
+        ...BypassActors
+      }
+    }
+  }
+  requiresStatusChecks
+  requiresStrictStatusChecks
+  requiredStatusChecks {
+    context
+    app {
+      ...AppActor
+    }
+  }
+  requiresConversationResolution
+  requiresCommitSignatures
+  requiresLinearHistory
+  requiresDeployments
+  requiredDeploymentEnvironments
+  lockBranch
+  lockAllowsFetchAndMerge
+  isAdminEnforced
+  restrictsPushes
+  blocksCreations
+  pushAllowances(first: 100) {
+    totalCount
+    nodes {
+      actor {
+        ...PersonActor
+        ...TeamActor
+        ...AppActor
+      }
+    }
+  }
+  allowsForcePushes
+  bypassForcePushAllowances(first: 100) {
+    totalCount
+    nodes {
+      actor {
+        ...BypassActors
+      }
+    }
+  }
+  allowsDeletions
+}
+
+query ProtectionRules($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    branchProtectionRules(first: 100) {
+      nodes {
+        id
+        pattern
+        matchingRefs(first: 1) {
+          totalCount
+        }
+      }
+    }
+  }
+}
+
+query RepositoryKind($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+    isInOrganization
+  }
+}
+
+query ProtectionRule($id: ID!) {
+  node(id: $id) {
+    ...ProtectionRuleFields
+  }
+}
+
+mutation CreateProtectionRule($input: CreateBranchProtectionRuleInput!) {
+  createBranchProtectionRule(input: $input) {
+    branchProtectionRule {
+      id
+    }
+  }
+}
+
+mutation UpdateProtectionRule($input: UpdateBranchProtectionRuleInput!) {
+  updateBranchProtectionRule(input: $input) {
+    branchProtectionRule {
+      id
+    }
+  }
+}
+
+mutation DeleteProtectionRule($id: ID!) {
+  deleteBranchProtectionRule(input: {branchProtectionRuleId: $id}) {
+    clientMutationId
+  }
+}
+
+# The checks that reported on the default branch lately, which are the ones people usually want to require.
+query RecentChecks($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    environments(first: 50) {
+      nodes {
+        name
+      }
+    }
+    defaultBranchRef {
+      target {
+        ... on Commit {
+          statusCheckRollup {
+            contexts(first: 100) {
+              nodes {
+                ... on CheckRun {
+                  name
+                  checkSuite {
+                    app {
+                      ...AppActor
+                    }
+                  }
+                }
+                ... on StatusContext {
+                  context
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

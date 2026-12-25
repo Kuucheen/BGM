@@ -1,0 +1,171 @@
+query ProjectDetails($owner: String!, $number: Int!) {
+  viewer {
+    id
+    login
+  }
+  repositoryOwner(login: $owner) {
+    id
+    ... on ProjectV2Owner {
+      projectV2(number: $number) {
+        ...ProjectSummaryFields
+        readme
+        fields(first: 100) {
+          nodes {
+            ...FieldFields
+          }
+        }
+        views(first: 50) {
+          nodes {
+            ...ViewFields
+          }
+        }
+        repositories(first: 50) {
+          nodes {
+            id
+            name
+            owner {
+              login
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment FieldId on ProjectV2FieldConfiguration {
+  ... on ProjectV2FieldCommon {
+    id
+  }
+}
+
+fragment IssueFieldSource on IssueFields {
+  __typename
+  ... on Node {
+    id
+  }
+  ... on IssueFieldSingleSelect {
+    options {
+      ...IssueFieldOptionFields
+    }
+  }
+  ... on IssueFieldMultiSelect {
+    options {
+      ...IssueFieldOptionFields
+    }
+  }
+}
+
+fragment IssueFieldOptionFields on IssueFieldSingleSelectOption {
+  id
+  name
+  description
+  color
+}
+
+fragment FieldFields on ProjectV2FieldConfiguration {
+  __typename
+  ... on ProjectV2FieldCommon {
+    id
+    name
+    dataType
+  }
+  ... on ProjectV2Field {
+    issueField {
+      ...IssueFieldSource
+    }
+  }
+  ... on ProjectV2SingleSelectField {
+    issueField {
+      ...IssueFieldSource
+    }
+    options {
+      id
+      name
+      description
+      color
+    }
+  }
+  ... on ProjectV2MultiSelectField {
+    issueField {
+      ...IssueFieldSource
+    }
+    multiSelectOptions {
+      id
+      name
+      description
+      color
+    }
+  }
+  ... on ProjectV2IterationField {
+    configuration {
+      duration
+      iterations {
+        ...IterationFields
+      }
+      completedIterations {
+        ...IterationFields
+      }
+    }
+  }
+}
+
+fragment IterationFields on ProjectV2IterationFieldIteration {
+  id
+  title
+  startDate
+  duration
+}
+
+fragment ViewFields on ProjectV2View {
+  id
+  number
+  name
+  layout
+  filter
+  configuration {
+    visibleFields(first: 100) {
+      nodes {
+        ...FieldId
+      }
+    }
+  }
+  groupByFields(first: 1) {
+    nodes {
+      ...FieldId
+    }
+  }
+  verticalGroupByFields(first: 1) {
+    nodes {
+      ...FieldId
+    }
+  }
+  sortByFields(first: 5) {
+    nodes {
+      direction
+      field {
+        ...FieldId
+      }
+    }
+  }
+}
+
+mutation UpdateView($input: UpdateProjectV2ViewInput!) {
+  updateProjectV2View(input: $input) {
+    clientMutationId
+  }
+}
+
+mutation CreateView($input: CreateProjectV2ViewInput!) {
+  createProjectV2View(input: $input) {
+    projectV2View {
+      ...ViewFields
+    }
+  }
+}
+
+mutation DeleteView($viewId: ID!) {
+  deleteProjectV2View(input: { viewId: $viewId }) {
+    clientMutationId
+  }
+}

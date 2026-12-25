@@ -28,11 +28,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kuucheen.bettergithub.core.designsystem.ActionListItem
 import io.github.kuucheen.bettergithub.core.designsystem.ActionMenu
 import io.github.kuucheen.bettergithub.core.designsystem.BorderBox
 import io.github.kuucheen.bettergithub.core.designsystem.Button
 import io.github.kuucheen.bettergithub.core.designsystem.ButtonVariant
+import io.github.kuucheen.bettergithub.core.designsystem.CheckboxRow
 import io.github.kuucheen.bettergithub.core.designsystem.Divider
 import io.github.kuucheen.bettergithub.core.designsystem.FormField
 import io.github.kuucheen.bettergithub.core.designsystem.KebabButton
@@ -167,11 +169,19 @@ internal fun ValueRow(text: String, value: String?, onClick: (() -> Unit)?, desc
 
 /** One of a few possible values. Tapping the row opens a menu with all of them. */
 @Composable
-internal fun <T> ChoiceRow(text: String, options: List<Choice<T>>, selected: T, onSelect: (T) -> Unit, enabled: Boolean = true) {
+internal fun <T> ChoiceRow(
+    text: String,
+    options: List<Choice<T>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
     ActionMenu(
         options.map { MenuItem(it.title, description = it.description, selected = it.value == selected) { onSelect(it.value) } },
     ) { open ->
         ActionListItem(
+            modifier,
             onClick = open,
             enabled = enabled,
             trailing = { Octicon(Octicons.TriangleDown16, null, tint = PrimerTheme.colors.foreground.muted) },
@@ -201,6 +211,13 @@ internal fun <T> CardScope.choices(options: List<Choice<T>>, selected: T?, enabl
     }
 }
 
+/** A checkbox as a row of a card. */
+@Composable
+internal fun CardCheckbox(
+    text: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+) =
+    CheckboxRow(text, checked, onChange, modifier.padding(horizontal = 16.dp, vertical = 6.dp), enabled = enabled)
+
 /** A row that leads to a page GitHub has no API for. */
 @Composable
 internal fun WebsiteRow(text: String, repo: RepoId, webPath: String = "", description: String? = null, icon: ImageVector? = null) {
@@ -216,7 +233,9 @@ internal fun WebsiteRow(text: String, repo: RepoId, webPath: String = "", descri
 
 /** An action with its consequences explained, as in the danger zone. */
 @Composable
-internal fun ExplainedAction(title: String, description: String, button: String, onClick: () -> Unit, danger: Boolean = true, running: Boolean = false) {
+internal fun ExplainedAction(
+    title: String, description: String, button: String, onClick: () -> Unit, danger: Boolean = true, running: Boolean = false,
+) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
         Text(title, style = PrimerTheme.typography.titleSmall)
         MutedText(description)
@@ -292,4 +311,12 @@ internal fun OnReturn(refresh: () -> Unit) {
         if (alreadySeen) refresh()
         seen = true
     }
+}
+
+/** Leaves a page after its subject was saved or deleted. */
+@Composable
+internal fun CloseWhenDone(model: SettingsModel) {
+    val navigator = LocalNavigator.current
+    val done by model.done.collectAsStateWithLifecycle()
+    LaunchedEffect(done) { if (done) navigator.back() }
 }

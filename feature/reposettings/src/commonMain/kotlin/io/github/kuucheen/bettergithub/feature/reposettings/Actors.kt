@@ -41,9 +41,9 @@ enum class ActorKind(val title: String) { Person("User"), Team("Team"), App("App
 /** Somebody who can be given access or an exception from a rule. [handle] is the login or slug. */
 data class Actor(val kind: ActorKind, val nodeId: String, val databaseId: Long?, val handle: String, val name: String, val avatarUrl: String?)
 
-internal fun PersonActor.toActor() = Actor(ActorKind.Person, id, databaseId?.toLong(), login, name?.ifBlank { null } ?: login, avatarUrl)
+internal fun PersonActor.toActor() = Actor(ActorKind.Person, id, databaseId?.toLong(), login, fullName?.ifBlank { null } ?: login, avatarUrl)
 
-internal fun TeamActor.toActor() = Actor(ActorKind.Team, id, databaseId?.toLong(), slug, name, avatarUrl)
+internal fun TeamActor.toActor() = Actor(ActorKind.Team, id, databaseId?.toLong(), slug, name, teamAvatarUrl)
 
 internal fun AppActor.toActor() = Actor(ActorKind.App, id, databaseId?.toLong(), slug, name, logoUrl)
 
@@ -126,7 +126,8 @@ internal fun ActorSummary(actor: Actor, modifier: Modifier = Modifier) {
         Avatar(actor.avatarUrl, null, size = 32.dp, square = actor.kind != ActorKind.Person)
         Column {
             Text(actor.name, style = PrimerTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            MutedText(if (actor.kind == ActorKind.Person) actor.handle else "${actor.kind.title} · ${actor.handle}")
+            val details = if (actor.kind == ActorKind.Person) actor.handle else "${actor.kind.title} · ${actor.handle}"
+            if (details != actor.name) MutedText(details)
         }
     }
 }
