@@ -41,7 +41,6 @@ import io.github.kuucheen.bettergithub.feature.pulls.merge.isFinished
 import io.github.kuucheen.bettergithub.feature.pulls.review.FinishReviewSheet
 import io.github.kuucheen.bettergithub.feature.pulls.review.ReviewThread
 import io.github.kuucheen.bettergithub.feature.pulls.review.ThreadContext
-import java.nio.file.Files
 
 /** A pull request with its four tabs. */
 @Composable

@@ -45,7 +45,6 @@ import io.github.kuucheen.bettergithub.feature.pulls.review.ThreadCard
 import io.github.kuucheen.bettergithub.feature.pulls.review.ThreadContext
 import io.github.kuucheen.bettergithub.feature.pulls.review.place
 import io.github.kuucheen.bettergithub.feature.pulls.shared.CountingScope
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

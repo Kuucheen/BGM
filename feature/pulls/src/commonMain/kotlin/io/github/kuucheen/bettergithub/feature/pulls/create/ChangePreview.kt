@@ -36,7 +36,6 @@ import io.github.kuucheen.bettergithub.feature.pulls.files.rememberDiffListState
 import io.github.kuucheen.bettergithub.feature.pulls.merge.headline
 import io.github.kuucheen.bettergithub.feature.pulls.review.ThreadPlacement
 import io.github.kuucheen.bettergithub.feature.pulls.shared.CountingScope
-import java.io.File
 
 /** GitHub doesn't list more files of a comparison than this. */
 private const val MOST_COMPARED_FILES = 300

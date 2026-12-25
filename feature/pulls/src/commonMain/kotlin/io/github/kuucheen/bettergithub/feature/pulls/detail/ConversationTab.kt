@@ -56,7 +56,6 @@ import io.github.kuucheen.bettergithub.feature.pulls.review.PendingReviewBar
 import io.github.kuucheen.bettergithub.feature.pulls.review.ReviewThread
 import io.github.kuucheen.bettergithub.feature.pulls.review.ThreadCard
 import io.github.kuucheen.bettergithub.feature.pulls.review.ThreadContext
-import java.nio.file.Files
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
