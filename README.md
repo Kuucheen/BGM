@@ -5,8 +5,8 @@
 <h1 align="center">BGM</h1>
 
 <p align="center">
-  Better GitHub Mobile: a native GitHub client built to match github.com,<br>
-  using GitHub's own <a href="https://primer.style">Primer</a> design system.
+  Better GitHub Mobile: an unofficial GitHub app for Android and iOS,<br>
+  built to match github.com using GitHub's own <a href="https://primer.style">Primer</a> design system.
 </p>
 
 <p align="center">
@@ -24,8 +24,7 @@
   <a href="#development">Develop</a>
 </p>
 
-Available for Android and iOS. Built with Kotlin Multiplatform and Compose Multiplatform so both platforms share the same core app
-behind a thin native shell.
+Built with Kotlin Multiplatform and Compose Multiplatform so Android and iOS share the same core app behind a thin native shell.
 
 This is an independent project and is not affiliated with, endorsed by, or supported by GitHub.
 

@@ -1,6 +1,6 @@
 # Working on BGM
 
-A native GitHub client that aims to do everything github.com does, in GitHub's own design. It is written with
+An unofficial GitHub mobile app that aims to do everything github.com does, in GitHub's own design. It is written with
 Kotlin Multiplatform and Compose Multiplatform for Android and iOS: everything except `androidApp` and `iosApp` is shared.
 
 ## Modules
