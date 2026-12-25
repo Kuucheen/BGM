@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Better GitHub Mobile showing insights, a gist and repository settings">
+  <img src="docs/banner.png" alt="Better GitHub Mobile showing insights, a gist, and repository settings">
 </p>
 
 <h1 align="center">Better GitHub Mobile</h1>
 
 <p align="center">
-  A native GitHub client that aims to do everything github.com does,<br>
-  in GitHub's own <a href="https://primer.style">Primer</a> design.
+  A native GitHub client built to match github.com,<br>
+  using GitHub's own <a href="https://primer.style">Primer</a> design system.
 </p>
 
 <p align="center">
@@ -16,144 +16,175 @@
   <a href="#development">Develop</a>
 </p>
 
-It runs on Android and iOS. Both apps are written with Kotlin Multiplatform and Compose Multiplatform and share everything but a thin shell.
+Available for Android and iOS. Built with Kotlin Multiplatform and Compose Multiplatform so both platforms share the same core app
+behind a thin native shell.
 
-This is an independent project. It is not made, endorsed or supported by GitHub.
+This is an independent project and is not affiliated with, endorsed by, or supported by GitHub.
 
-## What it does
+## Features
 
-- **Home, inbox and search:** what needs your attention, activity, notifications with swipe actions and system alerts, search for
-  repositories, code, issues, people and more, explore, trending and topics
-- **READMEs:** exactly like on github.com, with animations, diagrams, formulas and videos
-- **Code:** browse, edit and commit files, syntax highlighting, blame, history, branches, tags, comparing, images, tables, notebooks
-- **Issues and discussions:** filters, issue forms, sub-issues, relationships, labels, milestones, polls, answers
-- **Pull requests:** reviews with inline comments and suggestions, checks, merging, merge queue, auto-merge, stacked branches
-- **Actions:** runs, job graph, logs, manual runs, deployments, caches, runners
-- **Projects:** tables, boards and roadmaps with filters, grouping and all field types
-- **Repositories:** overview, releases, packages, wiki, deployments, insights, security alerts and advisories, all settings
-- **People:** profiles, contributions, stars and lists, organizations, teams, sponsors, organization settings
-- **More:** gists, Copilot agent tasks and spaces, codespaces, several accounts, GitHub Enterprise, all 14 Primer themes, tablets
+- **Home, inbox, and search:** Personalized dashboard, activity feed, notifications with swipe actions and system alerts, search across
+  repositories, code, issues, people, and more, plus Explore, Trending, and Topics.
+- **READMEs:** Rendered to match github.com, including animations, diagrams, math formulas, and videos.
+- **Code:** Browse, edit, and commit files with syntax highlighting, blame, history, branches, tags, branch comparisons, images, tables,
+  and notebooks.
+- **Issues and discussions:** Filters, issue forms, sub-issues, relationships, labels, milestones, polls, and accepted answers.
+- **Pull requests:** Reviews with inline comments and suggestions, checks, merging, merge queue, auto-merge, and stacked branches.
+- **Actions:** Workflow runs, job graphs, logs, manual runs, deployments, caches, and runners.
+- **Projects:** Table, board, and roadmap views with filters, grouping, and support for all field types.
+- **Repositories:** Overview, releases, packages, wikis, deployments, insights, security alerts and advisories, and full repository
+  settings.
+- **People and organizations:** Profiles, contributions, stars and lists, organizations, teams, sponsors, and organization settings.
+- **More:** Gists, Copilot agent tasks and spaces, Codespaces, multiple accounts, GitHub Enterprise, all 14 Primer themes, and tablet
+  layouts.
 
-What GitHub offers no API for opens in the browser, and the app says so. Examples are Copilot Chat, resolving merge conflicts,
-achievements and pinning discussions.
+For features that GitHub doesn't expose through its API (such as Copilot Chat, resolving merge conflicts, achievements, and pinning
+discussions), the app clearly labels them and opens them in your browser.
 
 ## Installing
 
-Every [release](https://github.com/Kuucheen/BGM/releases) has a file for each system.
+Every [GitHub Release](https://github.com/Kuucheen/BGM/releases) includes installers for both platforms:
 
-**Android** (8.0 or later): download the `.apk`, open it, and allow installing apps from there.
+- **Android (8.0+):** Download the `.apk`, open it, and allow installing apps from your browser or file manager if prompted.
+- **iOS (16+):** The `.ipa` is unsigned, so you'll need a sideloading tool that signs it with your Apple Account, such as
+  [SideStore](https://sidestore.io), [AltStore](https://altstore.io), or [Sideloadly](https://sideloadly.io). With a free Apple
+  Account, sideloaded apps expire after 7 days unless refreshed by the sideloading tool.
 
-**iOS** (16 or later): the `.ipa` isn't signed, so a tool has to sign it with your own Apple account while installing it. Use
-[SideStore](https://sidestore.io), [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io). With a free account the app
-stops opening after 7 days unless the tool refreshes it.
-
-Because Apple only lets an app open links to its own website, links to github.com can't open in the iOS app directly. Replace
-`https` with `bettergithub`, for example in a shortcut: `bettergithub://github.com/owner/repo`. iOS also decides itself how often the
-app may look for new notifications, so they can arrive late.
+> **iOS platform limitations:**
+> - **Opening `github.com` links:** iOS only lets apps intercept Universal Links for domains they own, so tapping a `github.com` link
+>   won't open directly in the app. You can still deep-link into the app (for instance, with an Apple Shortcut) by replacing `https` with
+>   `bettergithub` (e.g. `bettergithub://github.com/owner/repo`).
+> - **Notifications:** iOS schedules background refresh on its own cadence, so new notification alerts may arrive with a delay.
 
 ## Building
 
 ### Android
 
-You need a JDK (built and tested with version 25) and the Android SDK (platform 37).
+Requires a JDK (built and tested with JDK 25) and the Android SDK (API level 37).
 
 ```sh
-./gradlew :androidApp:assembleDebug     # androidApp/build/outputs/apk/debug
-./gradlew :androidApp:installDebug      # on a connected device
+./gradlew :androidApp:assembleDebug   # outputs APK to androidApp/build/outputs/apk/debug
+./gradlew :androidApp:installDebug    # builds and installs on a connected device
 ```
 
-For a signed release, create `keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, then run
-`./gradlew :androidApp:assembleRelease`.
+To build a signed release APK, create a `keystore.properties` file in the project root with `storeFile`, `storePassword`, `keyAlias`,
+and `keyPassword`, then run:
+
+```sh
+./gradlew :androidApp:assembleRelease
+```
 
 ### iOS
 
-You need a Mac with Xcode 26 and a JDK. Open `iosApp/BetterGitHub.xcodeproj`, choose your team under *Signing & Capabilities* and run
-the app, or build the file for sideloading:
+Requires a Mac with Xcode 26 and a JDK. Open `iosApp/BetterGitHub.xcodeproj`, select your team under **Signing & Capabilities**, and
+run the app, or build an unsigned `.ipa` for sideloading:
 
 ```sh
 iosApp/build-ipa.sh BetterGitHubMobile.ipa
 ```
 
-### Releases
-
-Publish a release on GitHub with a tag such as `v1.2.3`. The [workflow](.github/workflows/build.yml) then builds both apps with that
-version and adds them to the release, which takes a while. It signs the `.apk` with the key in the secrets `ANDROID_KEYSTORE`
-(the file in Base64, with the alias `release`) and `ANDROID_KEYSTORE_PASSWORD`. Keep a copy of that key: Android refuses updates that
-are signed with another one.
-
 ## Signing in
+
+You can sign in directly with GitHub (the fastest option) or use a personal access token if you want full control over which permissions
+the app receives.
 
 ### With GitHub
 
-1. Tap *Sign in with GitHub*. The app shows a code.
-2. Open github.com from there, enter the code and authorize the app.
+1. Tap **Sign in with GitHub** to get a one-time device code.
+2. Open github.com from the app, enter the code, and authorize access.
 
-Organizations can restrict OAuth apps. An owner then has to approve this one before it can reach their private data.
+> **Note:** Organizations can restrict third-party OAuth apps. If yours does, an organization owner needs to approve this app before it
+> can access private organization data.
 
 ### With a personal access token
 
-Lets you choose what the app may do. Use a **classic** token. A fine-grained token works too, but never for notifications, packages,
-your own projects, or repositories of others that you contribute to.
+Signing in with a personal access token lets you pick the exact permissions you want to grant the app.
 
-1. In the app, tap *Use a personal access token*, then *Create token on github.com*. On a computer, open
-   [this page](https://github.com/settings/tokens/new?scopes=repo,workflow,notifications,user,admin:org,gist,project,write:packages,delete:packages,delete_repo,admin:org_hook,admin:public_key,admin:ssh_signing_key,admin:gpg_key,admin:repo_hook,codespace,read:audit_log,copilot&description=Better%20GitHub%20Mobile)
-   instead. Both have everything the app needs already ticked.
-2. Choose under *Expiration* how long the token should last. When it expires, create a new one and replace it in the app under
-   *Settings → Accounts*.
-3. Press *Generate token* at the bottom and copy the token, which starts with `ghp_`. GitHub shows it only once.
-4. Paste it into the app and tap *Sign in*.
-5. If an organization uses SAML single sign-on, press *Configure SSO* next to the token on
-   [github.com/settings/tokens](https://github.com/settings/tokens) and authorize it for that organization.
+Use a **classic** token. Fine-grained tokens also work, but GitHub does not support them for notifications, packages, your personal
+projects, or repositories owned by other people that you contribute to.
 
-If you get there by hand, it is *Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token →
-Generate new token (classic)*. Tick these scopes:
+1. In the app, tap **Use a personal access token**, then **Create token on github.com** (or open
+   [this pre-filled link](https://github.com/settings/tokens/new?scopes=repo,workflow,notifications,user,admin:org,gist,project,write:packages,delete:packages,delete_repo,admin:org_hook,admin:public_key,admin:ssh_signing_key,admin:gpg_key,admin:repo_hook,codespace,read:audit_log,copilot&description=Better%20GitHub%20Mobile)
+   on a computer). Both pre-select all scopes the app uses.
+2. Under **Expiration**, choose how long the token should stay valid. When it expires, generate a new one and update it in the app under
+   **Settings → Accounts**.
+3. Scroll to the bottom, click **Generate token**, and copy it (it starts with `ghp_`). GitHub only shows the token once.
+4. Paste the token into the app and tap **Sign in**.
+5. **SAML SSO organizations:** If an organization requires SAML single sign-on, open
+   [github.com/settings/tokens](https://github.com/settings/tokens), click **Configure SSO** next to your token, and authorize it for
+   that organization.
 
-| Scope | What the app needs it for |
+If you prefer to navigate there manually instead of using the pre-filled link, go to **Settings → Developer settings → Personal access
+tokens → Tokens (classic) → Generate new token → Generate new token (classic)** and select these scopes:
+
+| Scope | Used for |
 |---|---|
-| `repo` | Repositories: code, issues, pull requests, settings |
+| `repo` | Repositories: code, issues, pull requests, and settings |
 | `workflow` | Editing GitHub Actions workflow files |
-| `notifications` | Your inbox and the repositories you watch |
-| `user` | Your profile, emails, follows, blocked users and billing |
-| `admin:org` | Organizations: members, teams, invitations, settings |
+| `notifications` | Your inbox and watched repositories |
+| `user` | Your profile, emails, follows, blocked users, and billing |
+| `admin:org` | Organizations: members, teams, invitations, and settings |
 | `gist` | Creating and editing gists |
 | `project` | Project boards |
-| `write:packages` | Packages and restoring their versions |
+| `write:packages` | Packages and restoring package versions |
 | `delete:packages` | Deleting packages |
 | `delete_repo` | Deleting repositories |
-| `admin:org_hook` | Webhooks of organizations |
+| `admin:org_hook` | Organization webhooks |
 | `admin:public_key` | SSH keys for Git access |
-| `admin:ssh_signing_key` | SSH keys that sign commits |
-| `admin:gpg_key` | GPG keys that sign commits |
-| `admin:repo_hook` | Webhooks of repositories |
+| `admin:ssh_signing_key` | SSH keys for signing commits |
+| `admin:gpg_key` | GPG keys for signing commits |
+| `admin:repo_hook` | Repository webhooks |
 | `codespace` | Codespaces |
-| `read:audit_log` | Audit logs of organizations |
+| `read:audit_log` | Organization audit logs |
 | `copilot` | Copilot settings |
 
-You can leave out what you don't want the app to do, such as `delete_repo`. The app then tells you what won't work. Treat the token like
-a password: whoever has it can do all of this in your name.
+You can uncheck any scopes you'd rather not grant (such as `delete_repo`), and the app will let you know which features are unavailable
+without them. Treat your token like a password: anyone who has it can perform every action its scopes allow on your behalf.
 
-### With your own OAuth app
+### Using your own OAuth app
 
-The client ID in `gradle.properties` belongs to this project. If you publish your own version of the app, use your own:
+The `bgm.oauthClientId` value in `gradle.properties` belongs to this project. If you publish your own build, register your own OAuth
+app:
 
-1. Open [github.com/settings/applications/new](https://github.com/settings/applications/new) (*Settings → Developer settings → OAuth
-   Apps → New OAuth app*). Any name, homepage and callback URL will do, since the app doesn't use the callback.
-2. Tick *Enable Device Flow* and register the app.
-3. Copy the client ID, set it as `bgm.oauthClientId`, and build again. The client ID isn't secret, and the app needs no client secret.
-   If it is empty, the app only offers signing in with a token.
+1. Open [github.com/settings/applications/new](https://github.com/settings/applications/new) (**Settings → Developer settings → OAuth
+   Apps → New OAuth App**). Any name, homepage URL, and callback URL will work, since the app uses Device Flow and never calls the
+   callback URL.
+2. Check **Enable Device Flow** and register the app.
+3. Copy the **Client ID**, set `bgm.oauthClientId` in `gradle.properties`, and rebuild. The client ID is not secret, and no client
+   secret is required. Leaving `bgm.oauthClientId` empty disables OAuth and leaves only personal access token sign-in.
 
-### How tokens are kept
+## Releases
 
-Tokens are encrypted with a key from the Android Keystore or kept in the Keychain of iOS, are excluded from backups, and are only sent to the GitHub server of
-their account. The app has no analytics.
+Publishing a GitHub Release with a version tag such as `v1.2.3` triggers the [build workflow](.github/workflows/build.yml), which
+builds both the `.apk` and `.ipa` with that version and attaches them to the release.
+
+The workflow signs the `.apk` using the `ANDROID_KEYSTORE` (Base64-encoded keystore with alias `release`) and
+`ANDROID_KEYSTORE_PASSWORD` repository secrets. Keep a safe backup of this keystore: Android rejects updates signed with a different
+key.
+
+## Security and privacy
+
+Tokens are stored encrypted using the Android Keystore on Android and the Keychain on iOS, excluded from backups, and sent only to the
+GitHub host associated with each account. The app contains no analytics or tracking.
 
 ## Development
 
-[AGENTS.md](AGENTS.md) explains the modules, the rules and how to test. Tests with real data run through `node tools/api-proxy.mjs`,
-a read-only proxy that uses your GitHub CLI sign-in.
+See [AGENTS.md](AGENTS.md) for the module structure, project guidelines, and testing workflow. Live-data screen tests run through
+`node tools/api-proxy.mjs`, a local read-only proxy backed by your GitHub CLI (`gh`) sign-in.
 
-## Licenses
+To verify that all shared modules compile for iOS without opening Xcode, run:
 
-[Mona Sans](licenses/MonaSans-OFL.txt) is licensed under the SIL Open Font License, [Octicons](licenses/Octicons-MIT.txt), Primer's
-design tokens and [github-markdown-css](licenses/github-markdown-css-MIT.txt) under the MIT License, and
-[MathJax](licenses/MathJax-Apache-2.0.txt) under the Apache License 2.0. "GitHub" is a trademark of GitHub, Inc.
+```sh
+./gradlew compileIos -Pbgm.enableIos=true
+```
+
+## License
+
+Better GitHub Mobile is available under the [MIT License](LICENSE). It includes third-party work under these licenses:
+
+- [Mona Sans](licenses/MonaSans-OFL.txt): SIL Open Font License
+- [Octicons](licenses/Octicons-MIT.txt), Primer design tokens, and [github-markdown-css](licenses/github-markdown-css-MIT.txt): MIT
+  License
+- [MathJax](licenses/MathJax-Apache-2.0.txt): Apache License 2.0
+
+"GitHub" is a trademark of GitHub, Inc.
