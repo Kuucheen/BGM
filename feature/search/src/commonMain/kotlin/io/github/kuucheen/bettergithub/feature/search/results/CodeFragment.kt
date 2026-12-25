@@ -28,6 +28,19 @@ fun HighlightedText.toLines(max: Int = 6): List<FragmentLine> {
     return visible.map { it.movedLeft(indentation) }
 }
 
+/** The text without line breaks and the gaps that indentation leaves. */
+fun HighlightedText.inOneLine(): HighlightedText {
+    val line = StringBuilder()
+    val positions = text.map { char ->
+        val position = line.length
+        if (!char.isWhitespace()) line.append(char) else if (line.isNotEmpty() && line.last() != ' ') line.append(' ')
+        position
+    }
+    fun moved(index: Int) = positions.getOrElse(index.coerceAtLeast(0)) { line.length }
+    // GitHub sometimes sends highlights that end before they start.
+    return HighlightedText(line.toString(), highlights.filterNot { it.isEmpty() }.map { moved(it.first) until moved(it.last + 1) })
+}
+
 /** The number of the line [fragment] starts at in [content], or null when the file has changed since. */
 fun firstLineOf(content: String, fragment: String): Int? {
     val index = content.indexOf(fragment)

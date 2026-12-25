@@ -233,7 +233,6 @@ fragment RepoFields on Repository {
   isPrivate
   isFork
   isArchived
-  isTemplate
   stargazerCount
   forkCount
   pushedAt

@@ -96,10 +96,11 @@ class ProfileModel(private val login: String?, private val github: GitHubClient)
     }
 
     fun toggleFollow() {
+        if (FOLLOW in running.value) return
         val current = profile.state.value.valueOrNull ?: return
         val follow = !current.isFollowing
         profile.update { it.withFollowing(follow) }
-        action("follow", onError = { profile.update { it.withFollowing(!follow) } }) {
+        action(FOLLOW, onError = { profile.update { it.withFollowing(!follow) } }) {
             github.setFollowing(current.id, current.isOrganization, follow)
         }
     }
@@ -128,15 +129,16 @@ class ProfileModel(private val login: String?, private val github: GitHubClient)
     }
 
     fun setMembershipPublic(public: Boolean) {
+        if (MEMBERSHIP in running.value) return
         membership.update { it.copy(isPublic = public) }
-        action("membership", onError = { membership.update { it.copy(isPublic = !public) } }) {
+        action(MEMBERSHIP, onError = { membership.update { it.copy(isPublic = !public) } }) {
             val profile = currentProfile()
             val path = "/orgs/${profile.login}/public_members/${profile.viewerLogin}"
             if (public) github.put<Unit>(path) else github.delete(path)
         }
     }
 
-    fun leave() = action("membership") {
+    fun leave() = action(MEMBERSHIP) {
         val profile = currentProfile()
         github.delete("/orgs/${profile.login}/memberships/${profile.viewerLogin}")
         this.profile.reload()
@@ -177,6 +179,8 @@ class ProfileModel(private val login: String?, private val github: GitHubClient)
 
     companion object {
         const val STATUS = "status"
+        private const val FOLLOW = "follow"
+        private const val MEMBERSHIP = "membership"
     }
 }
 

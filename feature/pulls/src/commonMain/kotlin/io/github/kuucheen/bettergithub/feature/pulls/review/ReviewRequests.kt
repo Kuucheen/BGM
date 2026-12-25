@@ -106,7 +106,8 @@ class ReviewRequests(private val repo: RepoId, private val number: Int, private 
 
     suspend fun submit(pullId: String, pendingReviewId: String?, headSha: String, event: PullRequestReviewEvent, body: String?) {
         github.mutate(
-            if (pendingReviewId != null) SubmitReviewMutation(pendingReviewId, event, body) else AddReviewMutation(pullId, headSha, event, body),
+            if (pendingReviewId != null) SubmitReviewMutation(pendingReviewId, event, body)
+            else AddReviewMutation(pullId, headSha, event, body),
         )
     }
 
@@ -138,7 +139,9 @@ class ReviewRequests(private val repo: RepoId, private val number: Int, private 
                         body = Optional.presentIfNotNull(if (comment.viewerDidAuthor) null else coAuthorLine(comment.author.login)),
                     ),
                     fileChanges = Optional.present(
-                        FileChanges(additions = Optional.present(listOf(FileAddition(thread.path, Base64.encode(changed.encodeToByteArray()))))),
+                        FileChanges(
+                            additions = Optional.present(listOf(FileAddition(thread.path, Base64.encode(changed.encodeToByteArray())))),
+                        ),
                     ),
                 ),
             ),

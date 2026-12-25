@@ -29,6 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -111,7 +112,13 @@ fun UnderlineNav(
             tabs.forEachIndexed { index, tab ->
                 val selected = index == selectedIndex
                 val requester = remember { BringIntoViewRequester() }
-                LaunchedEffect(selected) { if (selected) requester.bringIntoView() }
+                // In the first frame the tabs have no place yet, and counts that arrive later move them.
+                LaunchedEffect(selected, tabs) {
+                    if (selected) {
+                        withFrameNanos {}
+                        requester.bringIntoView()
+                    }
+                }
                 Column(
                     modifier = Modifier
                         .bringIntoViewRequester(requester)

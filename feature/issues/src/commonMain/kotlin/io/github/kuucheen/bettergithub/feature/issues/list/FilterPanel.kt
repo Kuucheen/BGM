@@ -77,7 +77,11 @@ internal fun FilterPanel(
         emptyText = error ?: "Nothing matches",
         onSearch = { search = it },
     ) { value ->
-        if (value == NONE) Text(noneText.orEmpty(), style = PrimerTheme.typography.titleSmall) else OptionContent(options[value] ?: FilterOption(value))
+        if (value == NONE) {
+            Text(noneText.orEmpty(), style = PrimerTheme.typography.titleSmall)
+        } else {
+            OptionContent(options[value] ?: FilterOption(value))
+        }
     }
 }
 

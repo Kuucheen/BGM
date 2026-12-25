@@ -73,9 +73,11 @@ private fun ReviewSheet(pending: List<PendingDeployment>, model: RunModel, onDis
         onDismiss()
     }
     BottomSheet(onDismiss, title = "Review pending deployments") {
-        pending.forEach { deployment ->
-            val id = deployment.environment.id
-            CheckboxRow(deployment.environment.name, id in chosen, { chosen = if (it) chosen + id else chosen - id })
+        Column(Modifier.padding(horizontal = 12.dp).padding(top = 8.dp)) {
+            pending.forEach { deployment ->
+                val id = deployment.environment.id
+                CheckboxRow(deployment.environment.name, id in chosen, { chosen = if (it) chosen + id else chosen - id })
+            }
         }
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
             FormField("Leave a comment") { TextInput(comment, { comment = it }, minLines = 3) }

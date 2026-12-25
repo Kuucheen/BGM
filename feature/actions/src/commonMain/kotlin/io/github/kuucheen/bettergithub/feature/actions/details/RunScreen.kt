@@ -74,7 +74,9 @@ fun RunScreen(
             subtitle = "$repo",
             onBack = navigator::back,
             actions = {
-                if (run != null) ActionMenu(runMenu(repo, run, attempt, mayChange, model, { command = it }, { showUsage = true })) { KebabButton(it) }
+                if (run != null) {
+                    ActionMenu(runMenu(repo, run, attempt, mayChange, model, { command = it }, { showUsage = true })) { KebabButton(it) }
+                }
             },
         )
         LoadContent(model.run, placeholder = { SkeletonList(avatar = false) }) { loaded ->
@@ -131,7 +133,14 @@ private fun runMenu(
 }
 
 @Composable
-private fun RunContent(repo: RepoId, run: WorkflowRun, attempt: Int?, mayChange: Boolean, model: RunModel, onCommand: (RunCommand) -> Unit) {
+private fun RunContent(
+    repo: RepoId,
+    run: WorkflowRun,
+    attempt: Int?,
+    mayChange: Boolean,
+    model: RunModel,
+    onCommand: (RunCommand) -> Unit,
+) {
     val jobs by model.jobs.state.collectAsStateWithLifecycle()
     val artifacts by model.artifacts.state.collectAsStateWithLifecycle()
     val annotations by model.annotations.state.collectAsStateWithLifecycle()
@@ -147,7 +156,7 @@ private fun RunContent(repo: RepoId, run: WorkflowRun, attempt: Int?, mayChange:
     val navigator = LocalNavigator.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item(key = "header") { RunHeader(repo, run, attempt) }
-        item(key = "facts") { RunFacts(run, artifacts.valueOrNull?.size) }
+        item(key = "facts") { RunFacts(run, allJobs, artifacts.valueOrNull?.size) }
         if (mayChange) item(key = "commands") { MainCommands(run, onCommand) }
         if (run.state == RunState.ActionRequired) item(key = "approval") { ApprovalNotice(mayChange, onCommand) }
         if (run.state == RunState.Waiting) item(key = "deployments") { PendingDeployments(model) }
@@ -170,7 +179,9 @@ private fun RunContent(repo: RepoId, run: WorkflowRun, attempt: Int?, mayChange:
             }
             if (shown.size < ownAnnotations.size) {
                 item(key = "all annotations") {
-                    ActionListItem("Show all ${ownAnnotations.size} annotations", icon = Octicons.ChevronDown16, onClick = { allAnnotations = true })
+                    ActionListItem(
+                        "Show all ${ownAnnotations.size} annotations", icon = Octicons.ChevronDown16, onClick = { allAnnotations = true },
+                    )
                 }
             }
         }

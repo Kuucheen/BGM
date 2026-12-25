@@ -144,6 +144,5 @@ fun PersonInfo.toResult(): PersonResult? =
 
 /** The title is on screen anyway, so only what was found below it needs to be shown. */
 private fun List<Match>.inBody(): HighlightedText? = firstOrNull { it.property != "title" }?.let { match ->
-    val text = match.fragment.map { if (it.isWhitespace()) ' ' else it }.joinToString("")
-    HighlightedText(text, match.highlights.map { it.beginIndice until it.endIndice })
+    HighlightedText(match.fragment, match.highlights.map { it.beginIndice until it.endIndice }).inOneLine()
 }

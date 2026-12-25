@@ -112,7 +112,7 @@ class NewIssueModel(private val start: Route.NewIssue, private val github: GitHu
     fun create(draft: IssueDraft, options: NewIssueOptions, onCreated: (LinkedSubject) -> Unit) {
         if (!draft.validate()) return showMessage("Please fill in everything that is required")
         action(CREATE) {
-            val issue = api.create(options, draft)
+            val issue = api.create(options, NewIssue(draft.title, draft.text(), draft.template, draft.extras))
             draft.forget()
             onCreated(issue)
         }

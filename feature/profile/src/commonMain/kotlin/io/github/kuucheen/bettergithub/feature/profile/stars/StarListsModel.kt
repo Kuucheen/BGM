@@ -52,9 +52,10 @@ class StarListModel(private val id: String, private val github: GitHubClient) : 
     }
 
     fun change(name: String, description: String, isPrivate: Boolean) {
+        if (CHANGE in running.value) return
         val (before, isOwn) = list.state.value.valueOrNull ?: return
         list.update { before.copy(name = name, description = description, isPrivate = isPrivate) to isOwn }
-        action("change", onError = { list.update { before to isOwn } }) {
+        action(CHANGE, onError = { list.update { before to isOwn } }) {
             github.mutate(UpdateStarListMutation(id, name, description, isPrivate))
         }
     }
@@ -62,6 +63,10 @@ class StarListModel(private val id: String, private val github: GitHubClient) : 
     fun delete(onDeleted: () -> Unit) = action("delete") {
         github.mutate(DeleteStarListMutation(id))
         onDeleted()
+    }
+
+    private companion object {
+        const val CHANGE = "change"
     }
 }
 

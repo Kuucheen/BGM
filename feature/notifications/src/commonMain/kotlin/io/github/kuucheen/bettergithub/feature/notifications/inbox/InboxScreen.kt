@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -283,13 +284,11 @@ private fun GroupHeader(group: ThreadGroup, onDone: (() -> Unit)?) {
             Alignment.CenterVertically,
         ) {
             if (group.repo != null) Avatar(group.threads.first().repository.owner.avatarUrl, null, size = 20.dp, square = true)
-            Text(group.title, Modifier.weight(1f, fill = false), style = PrimerTheme.typography.button, maxLines = 1)
-            CounterLabel(group.threads.size)
-            if (onDone != null) {
-                Box(Modifier.weight(1f), Alignment.CenterEnd) {
-                    IconButton(Octicons.Check16, "Mark all of ${group.title} as done", onDone, iconSize = 16.dp)
-                }
+            Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Text(group.title, Modifier.weight(1f, fill = false), style = PrimerTheme.typography.button, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                CounterLabel(group.threads.size)
             }
+            if (onDone != null) IconButton(Octicons.Check16, "Mark all of ${group.title} as done", onDone, iconSize = 16.dp)
         }
         Divider()
     }

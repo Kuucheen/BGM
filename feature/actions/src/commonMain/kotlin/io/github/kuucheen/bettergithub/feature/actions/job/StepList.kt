@@ -17,8 +17,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -114,7 +116,7 @@ fun rememberReveal(model: JobModel, job: Job?, log: JobLog, list: LazyListState,
         { match ->
             val output = log.steps[match.step]
             if (job != null && output != null) {
-                model.openSteps += match.step
+                model.open(match.step)
                 val position = output.reveal(match.line)
                 val index = HEADER_ITEMS + position + job.steps.takeWhile { it.number != match.step }.sumOf { itemsOf(it, model, log) } + 1
                 // The new lines have to be laid out before it is possible to scroll to them.
@@ -144,7 +146,9 @@ private fun JobHeader(repo: RepoId, job: Job, run: WorkflowRun?) {
                 val time = (if (job.state.isFinished) job.completedAt else job.startedAt)?.relativeTime(now)
                 val duration = job.duration(now)?.formatShort()
                 Text(
-                    listOfNotNull(job.state.verb, time, duration?.let { if (job.state.isFinished) "in $it" else "· $it" }).joinToString(" "),
+                    listOfNotNull(
+                        job.state.verb, time, duration?.let { if (job.state.isFinished) "in $it" else "· $it" },
+                    ).joinToString(" "),
                     color = PrimerTheme.colors.foreground.muted,
                 )
             }

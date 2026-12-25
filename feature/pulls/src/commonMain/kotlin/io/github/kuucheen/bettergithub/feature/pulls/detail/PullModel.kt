@@ -1,6 +1,5 @@
 package io.github.kuucheen.bettergithub.feature.pulls.detail
 
-import androidx.compose.foundation.lazy.items
 import com.apollographql.apollo.api.Optional
 import io.github.kuucheen.bettergithub.core.conversation.CommentController
 import io.github.kuucheen.bettergithub.core.conversation.ComposerState
@@ -27,7 +26,8 @@ import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.feature.pulls.graphql.PullDetailQuery
 import io.github.kuucheen.bettergithub.feature.pulls.graphql.PullTimelineQuery
 import io.github.kuucheen.bettergithub.feature.pulls.graphql.UpdatePullMutation
-import kotlinx.serialization.json.add
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 /** A pull request with its timeline. Reviews, checks and merging have their own models. */
 class PullModel(
@@ -112,7 +112,8 @@ class PullModel(
     fun setMaintainersCanPush(allowed: Boolean) {
         pull.update { it.copy(maintainersCanPush = allowed) }
         action("maintainers", onError = { pull.update { it.copy(maintainersCanPush = !allowed) } }) {
-            github.mutate(UpdatePullMutation(UpdatePullRequestInput(pullRequestId = pullId(), maintainerCanModify = Optional.present(allowed))))
+            val input = UpdatePullRequestInput(pullRequestId = pullId(), maintainerCanModify = Optional.present(allowed))
+            github.mutate(UpdatePullMutation(input))
             showMessage(if (allowed) "Maintainers can edit this pull request now" else "Maintainers can't edit this pull request any more")
         }
     }
@@ -128,5 +129,6 @@ class PullModel(
         timeline.refresh()
     }
 
-    private fun pullId(): String = pull.state.value.valueOrNull?.id ?: throw GitHubException.Unexpected("The pull request hasn't been loaded yet.")
+    private fun pullId(): String = pull.state.value.valueOrNull?.id ?: throw GitHubException
+        .Unexpected("The pull request hasn't been loaded yet.")
 }

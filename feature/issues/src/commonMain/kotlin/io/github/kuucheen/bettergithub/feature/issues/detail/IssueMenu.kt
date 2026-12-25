@@ -54,11 +54,14 @@ private fun issueMenu(issue: IssueDetails, model: IssueModel, open: (IssueDialog
     return buildList {
         if (permissions.canEdit) add(MenuItem("Edit title", Octicons.Pencil16) { open(IssueDialog.Title) })
         if (permissions.canRelate) add(MenuItem("Sub-issues and relationships", Octicons.IssueTracks16) { open(IssueDialog.Relations) })
-        if (permissions.canClose) addAll(closeMenu(model::closeNow, onDuplicate = { open(IssueDialog.Duplicate) }).map(::withoutDescription))
+        if (permissions.canClose) {
+            addAll(closeMenu(model::closeNow, onDuplicate = { open(IssueDialog.Duplicate) }).map(::withoutDescription))
+        }
         if (permissions.canReopen) add(MenuItem("Reopen issue", Octicons.IssueReopened16, onClick = model::reopenNow))
         if (permissions.canMaintain) {
+            val pinText = if (issue.isPinned) "Unpin issue" else "Pin issue"
             val pinIcon = if (issue.isPinned) Octicons.PinSlash16 else Octicons.Pin16
-            add(MenuItem(if (issue.isPinned) "Unpin issue" else "Pin issue", pinIcon, startsGroup = true) { model.setPinned(!issue.isPinned) })
+            add(MenuItem(pinText, pinIcon, startsGroup = true) { model.setPinned(!issue.isPinned) })
             add(MenuItem("Transfer issue", Octicons.ArrowRight16) { open(IssueDialog.Transfer) })
         }
         if (permissions.canConvert) {

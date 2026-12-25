@@ -8,7 +8,10 @@ enum class LineKind(val prefix: String = "") {
 }
 
 /** One line of a log without its marker. [text] can still contain ANSI escape codes. */
-class LogLine(val kind: LineKind, val text: String, val timestamp: String?)
+class LogLine(val kind: LineKind, val text: String, val timestamp: String?) {
+    /** Only the first line of a longer error says that it is one. */
+    val prefix: String get() = if (timestamp == null) "" else kind.prefix
+}
 
 /**
  * A log as GitHub stores it: every entry starts with a timestamp, and entries can continue on further lines.

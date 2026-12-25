@@ -59,9 +59,10 @@ class ReposModel(private val login: String, private val github: GitHubClient) : 
     fun changeFilter(change: (RepoFilter) -> RepoFilter) = _filter.update(change)
 
     fun toggleStar(repo: RepoItem) {
+        if (repo.id in running.value) return
         val starred = !repo.isStarred
         show(repo, starred)
-        action("star:${repo.id}", onError = { show(repo, !starred) }) { github.setStarred(repo.id, starred) }
+        action(repo.id, onError = { show(repo, !starred) }) { github.setStarred(repo.id, starred) }
     }
 
     private fun show(repo: RepoItem, starred: Boolean) =

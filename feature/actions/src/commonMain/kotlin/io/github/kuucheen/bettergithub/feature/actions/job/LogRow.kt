@@ -1,6 +1,7 @@
 package io.github.kuucheen.bettergithub.feature.actions.job
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -44,7 +45,6 @@ import io.github.kuucheen.bettergithub.feature.actions.log.MAX_SHOWN_CHARACTERS
 import io.github.kuucheen.bettergithub.feature.actions.log.formatLogLine
 import io.github.kuucheen.bettergithub.feature.actions.log.parseAnsi
 import io.github.kuucheen.bettergithub.feature.actions.shared.rememberCopy
-import io.github.kuucheen.bettergithub.feature.actions.workflow.text
 import org.koin.compose.koinInject
 
 /** How lines are laid out. [columns] is the length of the longest line, for scrolling all of them together. */
@@ -107,7 +107,9 @@ fun LogRow(log: FoldedLog, line: Int, layout: LogLayout, highlight: LogHighlight
             Text(text, Modifier.weight(1f).padding(end = 8.dp), color = color, style = layout.text)
         } else {
             Box(Modifier.weight(1f).horizontalScroll(layout.scroll, overscrollEffect = null)) {
-                Text(text, Modifier.width(layout.columnWidth * layout.columns + 16.dp), color = color, style = layout.text, softWrap = false)
+                Text(
+                    text, Modifier.width(layout.columnWidth * layout.columns + 16.dp), color = color, style = layout.text, softWrap = false,
+                )
             }
         }
     }
@@ -158,7 +160,11 @@ fun LineSheet(log: FoldedLog, step: Step, line: Int, jobUrl: String?, onDismiss:
                 close {
                     val bytes = log.section.bytes()
                     // The clipboard of Android can't hold more than one megabyte.
-                    if (bytes.size > 400_000) toaster.show("This output is too long to copy. Download the log instead.") else copy(plainText(log.section))
+                    if (bytes.size > 400_000) {
+                        toaster.show("This output is too long to copy. Download the log instead.")
+                    } else {
+                        copy(plainText(log.section))
+                    }
                 }
             },
         )
@@ -168,4 +174,4 @@ fun LineSheet(log: FoldedLog, step: Step, line: Int, jobUrl: String?, onDismiss:
 /** The output of a step without timestamps and escape codes. */
 fun plainText(section: LogSection): String = (0 until section.lineCount)
     .filter { section.kind(it) != LineKind.EndGroup }
-    .joinToString("\n") { line -> section.line(line).let { it.kind.prefix + parseAnsi(it.text).text } }
+    .joinToString("\n") { line -> section.line(line).let { it.prefix + parseAnsi(it.text).text } }

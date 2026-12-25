@@ -63,6 +63,8 @@ private val LAST_STEP_OPENINGS = listOf("Evaluate and set job outputs", "Uploadi
 private fun LogText.opensStep(line: Int, stepName: String): Boolean = when {
     stepName == "Complete job" -> line(line).text in LAST_STEP_OPENINGS
     stepName.startsWith("Post ") -> line(line).text.startsWith("Post job cleanup")
-    stepName == "Stop containers" -> line(line).text.startsWith("Print service container logs") || line(line).text.startsWith("Stop and remove container")
+    stepName == "Stop containers" -> line(line).text.startsWith(
+        "Print service container logs",
+    ) || line(line).text.startsWith("Stop and remove container")
     else -> kind(line) == LineKind.Group && OPENING_GROUPS.any(line(line).text::startsWith)
 }

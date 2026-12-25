@@ -2,6 +2,18 @@ package io.github.kuucheen.bettergithub.feature.profile
 
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.Feature
+import io.github.kuucheen.bettergithub.feature.profile.orgsettings.ActionsSettingsModel
+import io.github.kuucheen.bettergithub.feature.profile.orgsettings.AppsSettingsModel
+import io.github.kuucheen.bettergithub.feature.profile.orgsettings.AuditLogModel
+import io.github.kuucheen.bettergithub.feature.profile.orgsettings.BillingSettingsModel
+import io.github.kuucheen.bettergithub.feature.profile.orgsettings.BlockedUsersModel
+import io.github.kuucheen.bettergithub.feature.profile.orgsettings.CodeSecurityModel
+import io.github.kuucheen.bettergithub.feature.profile.orgsettings.CopilotSettingsModel
+import io.github.kuucheen.bettergithub.feature.profile.orgsettings.OrgOptionsModel
+import io.github.kuucheen.bettergithub.feature.profile.orgsettings.OrgSettingsModel
+import io.github.kuucheen.bettergithub.feature.profile.orgsettings.OrgSettingsScreen
+import io.github.kuucheen.bettergithub.feature.profile.orgsettings.SecretsSettingsModel
+import io.github.kuucheen.bettergithub.feature.profile.orgsettings.WebhooksSettingsModel
 import io.github.kuucheen.bettergithub.feature.profile.overview.ProfileModel
 import io.github.kuucheen.bettergithub.feature.profile.overview.ProfileScreen
 import io.github.kuucheen.bettergithub.feature.profile.people.OrgPeopleModel
@@ -40,6 +52,17 @@ val profileFeature = Feature(
         viewModel { parameters -> OrgPeopleModel(parameters.get(), get()) }
         viewModel { parameters -> TeamsModel(parameters.get(), get()) }
         viewModel { (org: String, slug: String) -> TeamModel(org, slug, get()) }
+        viewModel { parameters -> OrgSettingsModel(parameters.get(), get()) }
+        viewModel { parameters -> OrgOptionsModel(parameters.get(), get()) }
+        viewModel { parameters -> ActionsSettingsModel(parameters.get(), get()) }
+        viewModel { parameters -> AppsSettingsModel(parameters.get(), get()) }
+        viewModel { parameters -> AuditLogModel(parameters.get(), get()) }
+        viewModel { parameters -> BillingSettingsModel(parameters.get(), get()) }
+        viewModel { parameters -> BlockedUsersModel(parameters.get(), get()) }
+        viewModel { parameters -> CodeSecurityModel(parameters.get(), get()) }
+        viewModel { parameters -> CopilotSettingsModel(parameters.get(), get()) }
+        viewModel { parameters -> SecretsSettingsModel(parameters.get(), get()) }
+        viewModel { parameters -> WebhooksSettingsModel(parameters.get(), get()) }
     },
     entries = {
         entry<Route.Me> { ProfileScreen(login = null) }
@@ -54,5 +77,6 @@ val profileFeature = Feature(
         entry<Route.OrgPeople> { OrgPeopleScreen(it.org) }
         entry<Route.OrgTeams> { TeamsScreen(it.org) }
         entry<Route.Team> { TeamScreen(it.org, it.slug) }
+        entry<Route.OrgSettings> { OrgSettingsScreen(it.org, it.section) }
     },
 )

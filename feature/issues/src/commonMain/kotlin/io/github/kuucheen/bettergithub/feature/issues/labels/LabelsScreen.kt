@@ -47,6 +47,7 @@ fun LabelsScreen(repo: RepoId, model: LabelsModel = koinViewModel { parametersOf
     val navigator = LocalNavigator.current
     val header = rememberRepoHeader(repo)
     val state by model.labels.state.collectAsStateWithLifecycle()
+    val openCounts by model.openCounts.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<RepoLabel?>(null) }
     var deleting by remember { mutableStateOf<RepoLabel?>(null) }
@@ -65,6 +66,7 @@ fun LabelsScreen(repo: RepoId, model: LabelsModel = koinViewModel { parametersOf
         ) { label ->
             LabelItem(
                 label = label,
+                openCount = openCounts[label.id] ?: 0,
                 onClick = { navigator.navigate(Route.Issues(repo, "${IssueQuery.Default.with(IssueFilter.Label, listOf(label.name))}")) },
                 onEdit = { editing = label }.takeIf { header?.canTriage == true },
                 onDelete = { deleting = label }.takeIf { header?.canTriage == true },
@@ -72,7 +74,9 @@ fun LabelsScreen(repo: RepoId, model: LabelsModel = koinViewModel { parametersOf
         }
     }
     if (creating && header != null) {
-        LabelEditor(null, model, onSave = { input -> model.create(header.id, input) { creating = false } }, onDismiss = { creating = false })
+        LabelEditor(
+            null, model, onSave = { input -> model.create(header.id, input) { creating = false } }, onDismiss = { creating = false },
+        )
     }
     editing?.let { label ->
         LabelEditor(label, model, onSave = { input -> model.edit(label, input) { editing = null } }, onDismiss = { editing = null })
@@ -111,14 +115,18 @@ private fun LabelCount(count: Int) {
 }
 
 @Composable
-private fun LabelItem(label: RepoLabel, onClick: () -> Unit, onEdit: (() -> Unit)?, onDelete: (() -> Unit)?) {
+private fun LabelItem(label: RepoLabel, openCount: Int, onClick: () -> Unit, onEdit: (() -> Unit)?, onDelete: (() -> Unit)?) {
     ActionListItem(
         onClick = onClick,
         trailing = if (onEdit == null || onDelete == null) {
             null
         } else {
             {
-                ActionMenu(listOf(MenuItem("Edit", Octicons.Pencil16, onClick = onEdit), MenuItem("Delete", Octicons.Trash16, danger = true, onClick = onDelete))) {
+                val menu = listOf(
+                    MenuItem("Edit", Octicons.Pencil16, onClick = onEdit),
+                    MenuItem("Delete", Octicons.Trash16, danger = true, onClick = onDelete),
+                )
+                ActionMenu(menu) {
                     KebabButton(it, contentDescription = "Options for ${label.name}")
                 }
             }
@@ -126,11 +134,17 @@ private fun LabelItem(label: RepoLabel, onClick: () -> Unit, onEdit: (() -> Unit
     ) {
         IssueLabel(label.name, label.color)
         if (label.description.isNotBlank()) {
-            Text(label.description, Modifier.padding(top = 6.dp), style = PrimerTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        }
-        if (label.openCount > 0) {
             Text(
-                plural(label.openCount, "open issue or pull request", "open issues and pull requests"),
+                label.description,
+                Modifier.padding(top = 6.dp),
+                style = PrimerTheme.typography.bodySmall,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (openCount > 0) {
+            Text(
+                plural(openCount, "open issue"),
                 Modifier.padding(top = 4.dp),
                 style = PrimerTheme.typography.caption,
                 color = PrimerTheme.colors.foreground.muted,

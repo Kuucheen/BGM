@@ -52,8 +52,12 @@ fun MilestonesScreen(repo: RepoId, model: MilestonesModel = koinViewModel { para
             if (canEdit) IconButton(Octicons.Plus24, "New milestone", { creating = true })
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            OpenClosedTabs(!filter.closed, counts?.open, counts?.closed, { model.filter(filter.copy(closed = !it)) }, openIcon = Octicons.Milestone16)
-            val sorts = MilestoneSort.entries.map { MenuItem(it.title, selected = it == filter.sort) { model.filter(filter.copy(sort = it)) } }
+            OpenClosedTabs(
+                !filter.closed, counts?.open, counts?.closed, { model.filter(filter.copy(closed = !it)) }, openIcon = Octicons.Milestone16,
+            )
+            val sorts = MilestoneSort.entries.map { sort ->
+                MenuItem(sort.title, selected = sort == filter.sort) { model.filter(filter.copy(sort = sort)) }
+            }
             ActionMenu(sorts) { open -> FilterChip("Sort", active = filter.sort != MilestoneSort.Updated, onClick = open) }
         }
         Divider()
@@ -92,10 +96,14 @@ private fun MilestoneRow(milestone: Milestone, onClick: () -> Unit, menu: List<M
     ActionListItem(
         onClick = onClick,
         verticalAlignment = Alignment.Top,
-        trailing = if (menu.isEmpty()) null else ({ ActionMenu(menu) { KebabButton(it, contentDescription = "Options for ${milestone.title}") } }),
+        trailing = if (menu.isEmpty()) {
+            null
+        } else {
+            { ActionMenu(menu) { KebabButton(it, contentDescription = "Options for ${milestone.title}") } }
+        },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(milestone.title, style = PrimerTheme.typography.titleSmall)
+            Text(milestone.title.trim(), style = PrimerTheme.typography.titleSmall)
             MilestoneDates(milestone)
             if (milestone.description.isNotBlank()) {
                 Text(

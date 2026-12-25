@@ -43,6 +43,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Opened by notifications. A task of its own keeps it out of the way of the app's screens and the recent apps. -->
+        <activity
+            android:name=".notifications.OpenAlertActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <receiver
             android:name=".notifications.AlertActionReceiver"
             android:exported="false" />

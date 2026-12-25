@@ -45,7 +45,14 @@ import io.github.kuucheen.bettergithub.core.ui.LoadContent
 
 /** All checks of the last commit, grouped by the workflow or app that runs them. */
 @Composable
-fun ChecksTab(repo: RepoId, model: ChecksModel, headSha: String?, requiredChecks: Set<String>, canWrite: Boolean, contentPadding: PaddingValues = PaddingValues()) {
+fun ChecksTab(
+    repo: RepoId,
+    model: ChecksModel,
+    headSha: String?,
+    requiredChecks: Set<String>,
+    canWrite: Boolean,
+    contentPadding: PaddingValues = PaddingValues(),
+) {
     val awaitingApproval by model.awaitingApproval.state.collectAsStateWithLifecycle()
     var opened by remember { mutableStateOf<Check?>(null) }
     LoadContent(model.checks) { reported ->
@@ -60,7 +67,11 @@ fun ChecksTab(repo: RepoId, model: ChecksModel, headSha: String?, requiredChecks
             if (canWrite && approvals.isNotEmpty()) item(key = "approval") { WorkflowApproval(model, approvals) }
             if (checks.isEmpty()) {
                 item(key = "empty") {
-                    Blankslate("No checks", description = "Workflows and apps that test this pull request will show up here.", icon = Octicons.Checklist24)
+                    Blankslate(
+                        "No checks",
+                        description = "Workflows and apps that test this pull request will show up here.",
+                        icon = Octicons.Checklist24,
+                    )
                 }
             } else {
                 item(key = "summary") { ChecksHeadline(checks) }
@@ -105,10 +116,13 @@ private fun CheckGroupBox(repo: RepoId, group: CheckGroup, model: ChecksModel, c
     val runId = group.key.workflowRunId
     BorderBox(
         header = {
-            if (group.key.logoUrl != null && runId == null) Avatar(group.key.logoUrl, null, size = 20.dp, square = true) else CheckIcon(group.state)
+            if (group.key.logoUrl == null || runId != null) CheckIcon(group.state)
+            else Avatar(group.key.logoUrl, null, size = 20.dp, square = true)
             Column(Modifier.weight(1f)) {
                 Text(group.key.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                group.key.event?.let { Text("on: $it", style = PrimerTheme.typography.caption, color = PrimerTheme.colors.foreground.muted) }
+                group.key.event?.let {
+                    Text("on: $it", style = PrimerTheme.typography.caption, color = PrimerTheme.colors.foreground.muted)
+                }
             }
             val menu = groupMenu(repo, group, model, canWrite, onOpenRun = { navigator.navigate(it) })
             if (menu.isNotEmpty()) ActionMenu(menu) { open -> KebabButton(open) }
@@ -116,7 +130,11 @@ private fun CheckGroupBox(repo: RepoId, group: CheckGroup, model: ChecksModel, c
     ) {
         group.checks.forEachIndexed { index, check ->
             if (index > 0) Divider()
-            CheckRow(check, onClick = { check.jobRoute(repo)?.let(navigator::navigate) ?: onDetails(check) }, onDetails = { onDetails(check) })
+            CheckRow(
+                check,
+                onClick = { check.jobRoute(repo)?.let(navigator::navigate) ?: onDetails(check) },
+                onDetails = { onDetails(check) },
+            )
         }
     }
 }
@@ -127,7 +145,8 @@ private fun groupMenu(repo: RepoId, group: CheckGroup, model: ChecksModel, canWr
     val isFinished = group.checks.none { it.isRunning }
     return listOfNotNull(
         runId?.let { MenuItem("View workflow run", Octicons.Workflow16) { onOpenRun(Route.WorkflowRun(repo, it)) } },
-        MenuItem("Re-run failed checks", Octicons.Sync16) { model.rerunFailed(group) }.takeIf { canWrite && hasFailed && isFinished && group.key.suiteId != null },
+        MenuItem("Re-run failed checks", Octicons.Sync16) { model.rerunFailed(group) }
+            .takeIf { canWrite && hasFailed && isFinished && group.key.suiteId != null },
         MenuItem("Re-run all checks", Octicons.Sync16) { model.rerunAll(group) }.takeIf { canWrite && isFinished && runId != null },
     )
 }
@@ -157,7 +176,9 @@ fun CheckRow(check: Check, onClick: () -> Unit, modifier: Modifier = Modifier, o
     ) {
         Text(check.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
         val status = check.statusText()
-        if (status.isNotEmpty()) Text(status, style = PrimerTheme.typography.caption, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (status.isNotEmpty()) {
+            Text(status, style = PrimerTheme.typography.caption, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

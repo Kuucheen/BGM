@@ -48,7 +48,7 @@ internal fun IssueRow(
 ) {
     val background = if (selected == true) PrimerTheme.colors.background.accentMuted else Color.Transparent
     Row(Modifier.fillMaxWidth().background(background), verticalAlignment = Alignment.Top) {
-        if (selected != null) Checkbox(selected, { onClick() }, Modifier.padding(start = 4.dp))
+        if (selected != null) Checkbox(selected, { onClick() }, Modifier.padding(start = 12.dp, top = 7.dp))
         SubjectRow(
             subject = issue.toSummary(),
             onClick = onClick,
@@ -83,7 +83,9 @@ internal fun PinnedIssues(issues: List<IssueItem>, onOpen: (IssueItem) -> Unit, 
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         issues.forEach { issue ->
-            BorderBox(Modifier.width(if (issues.size == 1) 340.dp else 280.dp).fillMaxHeight().clip(PrimerShape).clickable { onOpen(issue) }) {
+            BorderBox(
+                Modifier.width(if (issues.size == 1) 340.dp else 280.dp).fillMaxHeight().clip(PrimerShape).clickable { onOpen(issue) },
+            ) {
                 Column(Modifier.padding(12.dp), Arrangement.spacedBy(6.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StateIcon(issue.subject.state, Modifier.padding(top = 2.dp))

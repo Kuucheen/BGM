@@ -13,6 +13,7 @@ import io.github.kuucheen.bettergithub.core.ui.Pager
 import io.github.kuucheen.bettergithub.core.ui.ScreenModel
 import io.github.kuucheen.bettergithub.feature.issues.graphql.CreateRepoLabelMutation
 import io.github.kuucheen.bettergithub.feature.issues.graphql.DeleteRepoLabelMutation
+import io.github.kuucheen.bettergithub.feature.issues.graphql.LabelCountsQuery
 import io.github.kuucheen.bettergithub.feature.issues.graphql.RepoLabelsQuery
 import io.github.kuucheen.bettergithub.feature.issues.graphql.UpdateRepoLabelMutation
 import io.github.kuucheen.bettergithub.feature.issues.graphql.fragment.LabelRow
@@ -21,10 +22,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @Immutable
-data class RepoLabel(val id: String, val name: String, val color: String, val description: String, val openCount: Int)
+data class RepoLabel(val id: String, val name: String, val color: String, val description: String)
 
 /** What the user enters for a new or existing label. */
 data class LabelInput(val name: String, val color: String, val description: String)
@@ -43,13 +45,31 @@ class LabelsModel(private val repo: RepoId, private val github: GitHubClient) : 
     private val _sort = MutableStateFlow(LabelSort.NameAscending)
     val sort: StateFlow<LabelSort> = _sort.asStateFlow()
 
+    private val _openCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    /** The number of open issues by the id of the label. Arrives after the labels themselves. */
+    val openCounts: StateFlow<Map<String, Int>> = _openCounts.asStateFlow()
+
     private var searchJob: Job? = null
 
     val labels: Pager<RepoLabel> = pager(RepoLabel::id) { cursor ->
         val order = LabelOrder(field = _sort.value.field, direction = _sort.value.direction)
         val query = RepoLabelsQuery(repo.owner, repo.name, _search.value.trim().ifEmpty { null }, order, cursor)
         val page = github.query(query).repository?.labels ?: throw GitHubException.NotFound()
-        Page(page.nodes.orEmpty().mapNotNull { it?.labelRow?.toLabel() }, page.pageInfo.endCursor.takeIf { page.pageInfo.hasNextPage }, page.totalCount)
+        val labels = page.nodes.orEmpty().mapNotNull { it?.labelRow?.toLabel() }
+        countIssues(labels)
+        Page(labels, page.pageInfo.endCursor.takeIf { page.pageInfo.hasNextPage }, page.totalCount)
+    }
+
+    private fun countIssues(labels: List<RepoLabel>) {
+        viewModelScope.launch {
+            try {
+                val counted = github.query(LabelCountsQuery(labels.map { it.id })).nodes.mapNotNull { it?.onLabel }
+                _openCounts.update { counts -> counts + counted.associate { it.id to it.issues.totalCount } }
+            } catch (_: GitHubException) {
+                // The list is just as useful without the counts.
+            }
+        }
     }
 
     fun search(text: String) {
@@ -99,4 +119,4 @@ class LabelsModel(private val repo: RepoId, private val github: GitHubClient) : 
     }
 }
 
-private fun LabelRow.toLabel() = RepoLabel(id, name, color, description.orEmpty(), issues.totalCount + pullRequests.totalCount)
+private fun LabelRow.toLabel() = RepoLabel(id, name, color, description.orEmpty())

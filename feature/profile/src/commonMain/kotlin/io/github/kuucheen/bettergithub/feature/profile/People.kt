@@ -26,7 +26,6 @@ data class PersonItem(
     val isFollowing: Boolean = false,
     val canFollow: Boolean = false,
     val isViewer: Boolean = false,
-    val isAdministered: Boolean = false,
 ) {
     val login: String get() = summary.login
 
@@ -49,7 +48,6 @@ internal fun OrganizationFields.toItem() = PersonItem(
     summary = UserSummary(login, name, avatarUrl, description, isOrganization = true),
     isFollowing = viewerIsFollowing,
     canFollow = true,
-    isAdministered = viewerCanAdminister,
 )
 
 /** The fields shared by all REST responses about people. */

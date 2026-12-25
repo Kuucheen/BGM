@@ -11,6 +11,8 @@ fun WorkflowRun.cause(): String {
         "pull_request", "pull_request_target" -> "Pull request${pullRequests.firstOrNull()?.let { " #${it.number}" }.orEmpty()}$by"
         "workflow_dispatch" -> "Manually run$by"
         "schedule" -> "Scheduled"
+        // Workflows of GitHub itself, such as code reviews by Copilot.
+        "dynamic" -> "Started$by"
         else -> eventTitle(event) + by
     }
 }

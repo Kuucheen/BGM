@@ -80,10 +80,10 @@ query TeamDetails($org: String!, $slug: String!) {
   }
 }
 
-query TeamMembers($org: String!, $slug: String!, $query: String, $after: String) {
+query TeamMembers($org: String!, $slug: String!, $after: String) {
   organization(login: $org) {
     team(slug: $slug) {
-      members(first: 30, after: $after, query: $query, orderBy: { field: LOGIN, direction: ASC }) {
+      members(first: 30, after: $after, orderBy: { field: LOGIN, direction: ASC }) {
         totalCount
         pageInfo {
           hasNextPage
@@ -100,10 +100,10 @@ query TeamMembers($org: String!, $slug: String!, $query: String, $after: String)
   }
 }
 
-query TeamRepositories($org: String!, $slug: String!, $query: String, $after: String) {
+query TeamRepositories($org: String!, $slug: String!, $after: String) {
   organization(login: $org) {
     team(slug: $slug) {
-      repositories(first: 30, after: $after, query: $query, orderBy: { field: NAME, direction: ASC }) {
+      repositories(first: 30, after: $after, orderBy: { field: NAME, direction: ASC }) {
         totalCount
         pageInfo {
           hasNextPage

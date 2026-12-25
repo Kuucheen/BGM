@@ -40,7 +40,15 @@ class CheckDetailsModel(private val repo: RepoId, private val checkId: String, p
             summaryHtml = run.summary?.render(),
             textHtml = run.text?.render(),
             annotations = run.annotations?.nodes.orEmpty().filterNotNull().map {
-                CheckAnnotation(it.annotationLevel, it.path, it.location.start.line, it.location.end.line, it.title, it.message, it.rawDetails)
+                CheckAnnotation(
+                    it.annotationLevel,
+                    it.path,
+                    it.location.start.line,
+                    it.location.end.line,
+                    it.title,
+                    it.message,
+                    it.rawDetails,
+                )
             },
             annotationCount = run.annotations?.totalCount ?: 0,
         )

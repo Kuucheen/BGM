@@ -56,7 +56,12 @@ fun AnnotationRow(annotation: Annotation, onClick: () -> Unit) {
         leading = { Octicon(icon, annotation.level.name, Modifier.padding(top = 2.dp), color) },
         verticalAlignment = Alignment.Top,
     ) {
-        Text(annotation.title ?: annotation.jobName, style = PrimerTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(
+            annotation.title ?: annotation.jobName,
+            style = PrimerTheme.typography.titleSmall,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
         Text(annotation.message, style = PrimerTheme.typography.bodySmall, maxLines = 6, overflow = TextOverflow.Ellipsis)
         val place = listOfNotNull(
             annotation.jobName.takeIf { annotation.title != null },
@@ -80,7 +85,11 @@ fun ArtifactRow(artifact: Artifact, mayDelete: Boolean, model: RunModel) {
         leading = { Octicon(Octicons.Package16, null, tint = PrimerTheme.colors.foreground.muted) },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (artifact.expired) Label("Expired") else IconButton(Octicons.Download16, "Download ${artifact.name}", { model.download(artifact) })
+                if (artifact.expired) {
+                    Label("Expired")
+                } else {
+                    IconButton(Octicons.Download16, "Download ${artifact.name}", { model.download(artifact) })
+                }
                 if (menu.isNotEmpty()) ActionMenu(menu) { KebabButton(it, contentDescription = "Options for ${artifact.name}") }
             }
         },
@@ -115,7 +124,9 @@ fun UsageSheet(model: RunModel, onDismiss: () -> Unit) {
                 val billable = state.value.billable.filterValues { it.totalMs > 0 }
                 state.value.runDurationMs?.let { UsageRow("Total duration", it.milliseconds) }
                 billable.forEach { (system, time) -> UsageRow("Billable time on ${systemName(system)}", time.totalMs.milliseconds) }
-                if (billable.isEmpty()) MutedCaption("This run has no billable time.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                if (billable.isEmpty()) {
+                    MutedCaption("This run has no billable time.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                }
             }
         }
         if (times.isNotEmpty()) {

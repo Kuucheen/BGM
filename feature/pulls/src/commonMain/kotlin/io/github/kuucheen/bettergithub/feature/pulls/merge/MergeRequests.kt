@@ -79,7 +79,9 @@ class MergeRequests(private val repo: RepoId, private val number: Int, private v
             delay(2.seconds)
             result = github.get("$path/$uuid")
         }
-        if (result.status == "failed") throw GitHubException.Validation(result.details?.message ?: "GitHub could not merge this pull request.")
+        if (result.status == "failed") {
+            throw GitHubException.Validation(result.details?.message ?: "GitHub could not merge this pull request.")
+        }
     }
 
     suspend fun enableAutoMerge(status: MergeStatus, choice: MergeChoice) {

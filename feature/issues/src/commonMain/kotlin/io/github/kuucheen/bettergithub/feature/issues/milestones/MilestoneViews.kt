@@ -39,9 +39,10 @@ internal fun MilestoneDates(milestone: Milestone, modifier: Modifier = Modifier)
 @Composable
 internal fun MilestoneProgress(milestone: Milestone, modifier: Modifier = Modifier) {
     Column(modifier, Arrangement.spacedBy(6.dp)) {
+        val percent = (milestone.progress * 100).roundToInt()
         ProgressBar(milestone.progress)
         Text(
-            "${(milestone.progress * 100).roundToInt()}% complete · ${formatNumber(milestone.openCount)} open · ${formatNumber(milestone.closedCount)} closed",
+            "$percent% complete · ${formatNumber(milestone.openCount)} open · ${formatNumber(milestone.closedCount)} closed",
             style = PrimerTheme.typography.caption,
             color = PrimerTheme.colors.foreground.muted,
         )
@@ -65,7 +66,12 @@ internal fun rememberMilestoneDeletion(onDelete: (Milestone) -> Unit): (Mileston
     return { deleting = it }
 }
 
-internal fun milestoneMenu(milestone: Milestone, onEdit: () -> Unit, onSetClosed: (Boolean) -> Unit, onDelete: () -> Unit): List<MenuItem> = listOf(
+internal fun milestoneMenu(
+    milestone: Milestone,
+    onEdit: () -> Unit,
+    onSetClosed: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+): List<MenuItem> = listOf(
     MenuItem("Edit", Octicons.Pencil16, onClick = onEdit),
     if (milestone.isClosed) {
         MenuItem("Reopen", Octicons.IssueReopened16) { onSetClosed(false) }

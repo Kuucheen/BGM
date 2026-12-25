@@ -53,6 +53,22 @@ data class MergeBox(
         }
 }
 
+/** The whole box in a title and a description, for places without room for the sections. */
+data class MergeHeadline(val tone: MergeTone, val title: String, val description: String)
+
+fun MergeBox.headline(): MergeHeadline {
+    val open = sections.filter { it.tone == MergeTone.Blocking || it.tone == MergeTone.Pending }
+    val title = when {
+        tone == MergeTone.Blocking -> "Merging is blocked"
+        tone == MergeTone.Pending -> "Not ready to merge yet"
+        sections.any { it.topic == MergeTopic.Draft } -> "Still a work in progress"
+        else -> "Ready to merge"
+    }
+    val details = open.ifEmpty { sections.filter { it.topic != MergeTopic.Draft } }.map { it.title }
+    // A section may already say the same as the title.
+    return MergeHeadline(tone, title, details.filter { it != title }.ifEmpty { open.map { it.description } }.joinToString(" · "))
+}
+
 private val READY = setOf(MergeStateStatus.CLEAN, MergeStateStatus.HAS_HOOKS, MergeStateStatus.UNSTABLE)
 
 /** Decides what the merge box of an open pull request says. [checks] is null while they are loading. */
@@ -86,13 +102,23 @@ private fun MergeStatus.mergeAction(): MergeAction? = when {
 private fun MergeStatus.queueSection(): MergeSection? {
     val position = queue?.position ?: return null
     val time = queue.secondsToMerge?.let { " It should be merged in about ${plural((it / 60).coerceAtLeast(1), "minute")}." }
-    return MergeSection(MergeTopic.Queue, MergeTone.Pending, "Queued to merge into $baseBranch", "This pull request is #$position in the merge queue.${time.orEmpty()}")
+    return MergeSection(
+        MergeTopic.Queue,
+        MergeTone.Pending,
+        "Queued to merge into $baseBranch",
+        "This pull request is #$position in the merge queue.${time.orEmpty()}",
+    )
 }
 
 private fun MergeStatus.autoMergeSection(): MergeSection? = autoMerge?.let {
     val by = it.enabledBy?.let { login -> " $login enabled this." }.orEmpty()
     val outcome = if (queue != null) "be added to the merge queue" else "be merged"
-    MergeSection(MergeTopic.AutoMerge, MergeTone.Neutral, "Auto-merge enabled", "This pull request will $outcome automatically when all requirements are met.$by")
+    MergeSection(
+        MergeTopic.AutoMerge,
+        MergeTone.Neutral,
+        "Auto-merge enabled",
+        "This pull request will $outcome automatically when all requirements are met.$by",
+    )
 }
 
 private fun MergeStatus.reviewSection(): MergeSection? {
@@ -105,8 +131,16 @@ private fun MergeStatus.reviewSection(): MergeSection? {
             "Changes requested",
             "${plural(objections.coerceAtLeast(1), "review")} requesting changes by reviewers with write access.",
         )
-        reviews.decision == PullRequestReviewDecision.REVIEW_REQUIRED -> section(MergeTone.Blocking, "Review required", requiredReviewText(approvals))
-        approvals > 0 -> section(MergeTone.Success, "Changes approved", "${plural(approvals, "approving review")} by reviewers with write access.")
+        reviews.decision == PullRequestReviewDecision.REVIEW_REQUIRED -> section(
+            MergeTone.Blocking,
+            "Review required",
+            requiredReviewText(approvals),
+        )
+        approvals > 0 -> section(
+            MergeTone.Success,
+            "Changes approved",
+            "${plural(approvals, "approving review")} by reviewers with write access.",
+        )
         reviews.awaiting.isNotEmpty() ->
             section(MergeTone.Neutral, "Review requested", "Review has been requested on this pull request. It is not required to merge.")
         else -> null
@@ -116,7 +150,8 @@ private fun MergeStatus.reviewSection(): MergeSection? {
 private fun MergeStatus.requiredReviewText(approvals: Int): String {
     val missingOwners = rules.codeOwners && (reviews.awaitingCodeOwners.isNotEmpty() || approvals >= rules.approvals)
     return when {
-        missingOwners && reviews.awaitingCodeOwners.isNotEmpty() -> "Code owner review required by ${reviews.awaitingCodeOwners.joinToString(", ")}."
+        missingOwners && reviews.awaitingCodeOwners
+            .isNotEmpty() -> "Code owner review required by ${reviews.awaitingCodeOwners.joinToString(", ")}."
         missingOwners -> "Code owner review required by reviewers with write access."
         rules.lastPushApproval && approvals >= rules.approvals -> "New changes require approval from someone other than the last pusher."
         rules.approvals > 1 -> {
@@ -130,7 +165,12 @@ private fun MergeStatus.requiredReviewText(approvals: Int): String {
 private fun MergeStatus.conversationSection(): MergeSection? {
     if (!rules.resolvedConversations || unresolvedConversations == 0) return null
     val subject = if (unresolvedConversations == 1) "1 conversation" else "$unresolvedConversations conversations"
-    return MergeSection(MergeTopic.Conversations, MergeTone.Blocking, "Unresolved conversations", "$subject must be resolved before merging.")
+    return MergeSection(
+        MergeTopic.Conversations,
+        MergeTone.Blocking,
+        "Unresolved conversations",
+        "$subject must be resolved before merging.",
+    )
 }
 
 private fun checkSection(checks: List<Check>): MergeSection? = checks.summary()?.let {
@@ -149,7 +189,11 @@ private fun MergeStatus.branchSection(explained: Boolean): MergeSection? = when 
         MergeTopic.Conflicts,
         MergeTone.Blocking,
         "This branch has conflicts that must be resolved",
-        if (head.canPush) "Resolve them on github.com or with the command line before continuing." else "Only those with write access to this repository can resolve them.",
+        if (head.canPush) {
+            "Resolve them on github.com or with the command line before continuing."
+        } else {
+            "Only those with write access to this repository can resolve them."
+        },
     )
     mergeable != MergeableState.MERGEABLE -> MergeSection(
         MergeTopic.Mergeability,
@@ -165,7 +209,12 @@ private fun MergeStatus.branchSection(explained: Boolean): MergeSection? = when 
     )
     mergeState == MergeStateStatus.BLOCKED && !explained && state != SubjectState.PullDraft && queue == null ->
         MergeSection(MergeTopic.Requirements, MergeTone.Blocking, "Merging is blocked", otherRequirements())
-    else -> MergeSection(MergeTopic.Mergeability, MergeTone.Success, "No conflicts with base branch", "Merging can be performed automatically.")
+    else -> MergeSection(
+        MergeTopic.Mergeability,
+        MergeTone.Success,
+        "No conflicts with base branch",
+        "Merging can be performed automatically.",
+    )
 }
 
 /** GitHub doesn't tell which rule blocks, so this names the ones that can't be checked from here. */
@@ -175,12 +224,21 @@ private fun MergeStatus.otherRequirements(): String {
         "the history must be linear".takeIf { rules.linearHistory },
         "it must be deployed to ${rules.deployments.joinToString(", ")}".takeIf { rules.deployments.isNotEmpty() },
     )
-    return if (rules.isEmpty()) "The rules of $baseBranch don't allow this merge." else "The rules of $baseBranch require that ${rules.joinToString(" and ")}."
+    if (rules.isEmpty()) return "The rules of $baseBranch don't allow this merge."
+    return "The rules of $baseBranch require that ${rules.joinToString(" and ")}."
 }
 
 private fun MergeStatus.draftSection(): MergeSection? =
-    if (state != SubjectState.PullDraft) null
-    else MergeSection(MergeTopic.Draft, MergeTone.Neutral, "This pull request is still a work in progress", "Draft pull requests cannot be merged.")
+    if (state != SubjectState.PullDraft) {
+        null
+    } else {
+        MergeSection(
+            MergeTopic.Draft,
+            MergeTone.Neutral,
+            "This pull request is still a work in progress",
+            "Draft pull requests cannot be merged.",
+        )
+    }
 
 val PullRequestMergeMethod.title: String
     get() = when (this) {
@@ -188,6 +246,10 @@ val PullRequestMergeMethod.title: String
         PullRequestMergeMethod.REBASE -> "Rebase and merge"
         else -> "Create a merge commit"
     }
+
+/** The text of the button, which is shorter than the [title] for merge commits. */
+val PullRequestMergeMethod.buttonText: String
+    get() = if (this == PullRequestMergeMethod.MERGE) "Merge pull request" else title
 
 val PullRequestMergeMethod.description: String
     get() = when (this) {

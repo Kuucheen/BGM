@@ -85,7 +85,7 @@ private fun DispatchSheet(
     val loaded = file as? LoadState.Loaded
     val inputs = loaded?.value?.inputs
     BottomSheet(onDismiss, title = "Run ${workflow.title}") {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
             FormField("Use workflow from") {
                 FilterChip(branch ?: defaultBranch, false, { choosingBranch = true }, icon = Octicons.GitBranch16)
             }

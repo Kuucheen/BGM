@@ -17,6 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.conversation.ActorUi
 import io.github.kuucheen.bettergithub.core.conversation.AssigneePicker
@@ -56,17 +58,29 @@ internal fun IssueActionsSheet(issue: IssueItem, model: IssueListModel, onSelect
     if (picker != null) return
     BottomSheet(onDismiss, title = "${issue.subject.title} #${issue.subject.number}") {
         if (issue.isOpen && permissions.canClose) {
-            ActionListItem("Close as completed", icon = Octicons.CheckCircle16, onClick = { run { model.close(listOf(issue), IssueClosedStateReason.COMPLETED) } })
-            ActionListItem("Close as not planned", icon = Octicons.Skip16, onClick = { run { model.close(listOf(issue), IssueClosedStateReason.NOT_PLANNED) } })
+            ActionListItem(
+                "Close as completed",
+                icon = Octicons.CheckCircle16,
+                onClick = { run { model.close(listOf(issue), IssueClosedStateReason.COMPLETED) } },
+            )
+            ActionListItem(
+                "Close as not planned",
+                icon = Octicons.Skip16,
+                onClick = { run { model.close(listOf(issue), IssueClosedStateReason.NOT_PLANNED) } },
+            )
         }
         if (!issue.isOpen && permissions.canReopen) {
             ActionListItem("Reopen issue", icon = Octicons.IssueReopened16, onClick = { run { model.reopen(listOf(issue)) } })
         }
         if (permissions.canLabel) ActionListItem("Labels", icon = Octicons.Tag16, onClick = { picker = IssuePicker.Labels })
         if (permissions.canAssign) ActionListItem("Assignees", icon = Octicons.Person16, onClick = { picker = IssuePicker.Assignees })
-        if (permissions.canSetMilestone) ActionListItem("Milestone", icon = Octicons.Milestone16, onClick = { picker = IssuePicker.Milestone })
+        if (permissions.canSetMilestone) {
+            ActionListItem("Milestone", icon = Octicons.Milestone16, onClick = { picker = IssuePicker.Milestone })
+        }
         if (permissions.canLabel || permissions.canAssign) {
-            ActionListItem("Select issues", description = "Change several at once", icon = Octicons.MultiSelect16, onClick = { run(onSelect) })
+            ActionListItem(
+                "Select issues", description = "Change several at once", icon = Octicons.MultiSelect16, onClick = { run(onSelect) },
+            )
         }
         ActionListItem("Copy link", icon = Octicons.Copy16, onClick = { run { copy(issue.subject.url, "Link copied") } })
         ActionListItem("Share", icon = Octicons.ShareAndroid16, onClick = { run { navigator.share(issue.subject.url) } })
@@ -82,11 +96,17 @@ internal fun SelectionBar(issues: List<IssueItem>, model: IssueListModel, modifi
         Divider(color = colors.border.default)
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(Octicons.X16, "Cancel selection", model::clearSelection)
-            Text("${issues.size} selected", Modifier.weight(1f), style = PrimerTheme.typography.titleSmall)
+            Text(
+                "${issues.size}",
+                Modifier.weight(1f).semantics { contentDescription = "${issues.size} selected" },
+                style = PrimerTheme.typography.titleMedium,
+            )
             IconButton(Octicons.Tag16, "Labels", { picker = IssuePicker.Labels })
             IconButton(Octicons.Person16, "Assignees", { picker = IssuePicker.Assignees })
             IconButton(Octicons.Milestone16, "Milestone", { picker = IssuePicker.Milestone })
-            ActionMenu(stateMenu(issues, model)) { open -> Button("Mark as", open, Modifier.padding(horizontal = 8.dp), trailingIcon = Octicons.TriangleDown16) }
+            ActionMenu(stateMenu(issues, model)) { open ->
+                Button("Mark as", open, Modifier.padding(horizontal = 8.dp), trailingIcon = Octicons.TriangleDown16)
+            }
         }
     }
     picker?.let { IssuePickers(it, issues, model) { picker = null } }

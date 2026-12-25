@@ -81,7 +81,9 @@ private fun PullFacts(pull: PullSummary) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        if (pull.state == SubjectState.PullQueued) IconText("Queued", Octicons.GitMergeQueue16, color = PrimerTheme.colors.foreground.attention)
+        if (pull.state == SubjectState.PullQueued) {
+            IconText("Queued", Octicons.GitMergeQueue16, color = PrimerTheme.colors.foreground.attention)
+        }
         if (pull.state == SubjectState.PullDraft) IconText("Draft", null)
         ReviewDecisionText(pull.reviewDecision, pull.state)
         pull.stack?.let { (position, size) -> IconText("$position of $size", Octicons.Stack16) }
@@ -101,7 +103,9 @@ private fun ReviewDecisionText(decision: PullRequestReviewDecision?, state: Subj
         PullRequestReviewDecision.CHANGES_REQUESTED -> IconText("Changes requested", Octicons.FileDiff16, iconColor = colors.danger)
         // What a finished pull request would have needed is no longer interesting.
         PullRequestReviewDecision.REVIEW_REQUIRED ->
-            if (state !in setOf(SubjectState.PullMerged, SubjectState.PullClosed)) IconText("Review required", Octicons.DotFill16, iconColor = colors.attention)
+            if (state !in setOf(SubjectState.PullMerged, SubjectState.PullClosed)) {
+                IconText("Review required", Octicons.DotFill16, iconColor = colors.attention)
+            }
         else -> Unit
     }
 }

@@ -5,11 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,12 +36,20 @@ import io.github.kuucheen.bettergithub.core.navigation.RepoId
 /** The questions of an issue form. [rendered] has the HTML for the explanations as soon as GitHub has sent it. */
 @Composable
 internal fun FormFields(form: IssueForm, draft: IssueDraft, repo: RepoId, rendered: Map<String, String>) {
+    val firstError = form.fields.firstOrNull { draft.errorFor(it) != null }
+    val errorPosition = remember { BringIntoViewRequester() }
+    LaunchedEffect(draft.attempts) { if (firstError != null) errorPosition.bringIntoView() }
     form.elements.forEach { element ->
         when (element) {
             is FormElement.Markdown -> Explanation(element.text, repo, rendered)
-            is FormElement.Field -> FormField(element.label, required = element.required, error = draft.errorFor(element)) {
+            is FormElement.Field -> FormField(
+                label = element.label,
+                modifier = if (element == firstError) Modifier.bringIntoViewRequester(errorPosition) else Modifier,
+                required = element.required,
+                error = draft.errorFor(element),
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (element.description.isNotEmpty()) Explanation(element.description, repo, rendered, isHint = true)
+                    if (element.description.isNotEmpty()) Explanation(element.description, repo, rendered)
                     FieldInput(element, draft.answer(element), repo, rendered) { draft.changeAnswer(element, it) }
                 }
             }
@@ -49,18 +58,23 @@ internal fun FormFields(form: IssueForm, draft: IssueDraft, repo: RepoId, render
 }
 
 @Composable
-private fun Explanation(text: String, repo: RepoId, rendered: Map<String, String>, modifier: Modifier = Modifier, isHint: Boolean = false) {
+private fun Explanation(text: String, repo: RepoId, rendered: Map<String, String>, modifier: Modifier = Modifier) {
     val html = rendered[text]
-    val color = if (isHint) PrimerTheme.colors.foreground.muted else PrimerTheme.colors.foreground.default
     if (html == null) {
-        Text(text.trim(), modifier, style = PrimerTheme.typography.bodySmall, color = color)
+        Text(text.trim(), modifier, style = PrimerTheme.typography.bodySmall)
     } else {
-        CompositionLocalProvider(LocalContentColor provides color) { GitHubHtml(html, modifier, repo, compact = true) }
+        GitHubHtml(html, modifier, repo, compact = true)
     }
 }
 
 @Composable
-private fun FieldInput(field: FormElement.Field, value: FormValue, repo: RepoId, rendered: Map<String, String>, onChange: (FormValue) -> Unit) {
+private fun FieldInput(
+    field: FormElement.Field,
+    value: FormValue,
+    repo: RepoId,
+    rendered: Map<String, String>,
+    onChange: (FormValue) -> Unit,
+) {
     val text = (value as? FormValue.Text)?.text.orEmpty()
     val chosen = (value as? FormValue.Choice)?.indices.orEmpty()
     val changeText = { it: String -> onChange(FormValue.Text(it)) }
@@ -74,7 +88,9 @@ private fun FieldInput(field: FormElement.Field, value: FormValue, repo: RepoId,
             }
         is FormInput.Dropdown -> Dropdown(field, input, chosen) { onChange(FormValue.Choice(it)) }
         is FormInput.Checkboxes -> input.options.forEachIndexed { index, option ->
-            CheckboxOption(option, index in chosen, repo, rendered) { onChange(FormValue.Choice(if (it) chosen + index else chosen - index)) }
+            CheckboxOption(option, index in chosen, repo, rendered) { checked ->
+                onChange(FormValue.Choice(if (checked) chosen + index else chosen - index))
+            }
         }
         FormInput.Upload -> {
             Text(
@@ -107,7 +123,13 @@ private fun Dropdown(field: FormElement.Field, input: FormInput.Dropdown, chosen
 }
 
 @Composable
-private fun CheckboxOption(option: FormCheckbox, checked: Boolean, repo: RepoId, rendered: Map<String, String>, onChange: (Boolean) -> Unit) {
+private fun CheckboxOption(
+    option: FormCheckbox,
+    checked: Boolean,
+    repo: RepoId,
+    rendered: Map<String, String>,
+    onChange: (Boolean) -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).heightIn(min = 44.dp),
         Arrangement.spacedBy(8.dp),

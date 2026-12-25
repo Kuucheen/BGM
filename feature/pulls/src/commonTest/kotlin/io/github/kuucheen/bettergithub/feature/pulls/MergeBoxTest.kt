@@ -68,7 +68,8 @@ class MergeBoxTest {
 
     @Test
     fun optionalFailuresDoNotPreventMerging() {
-        val box = ready.copy(mergeState = MergeStateStatus.UNSTABLE).mergeBox(listOf(check("flaky", CheckState.Failure), check("build", CheckState.Success)))
+        val box = ready.copy(mergeState = MergeStateStatus.UNSTABLE)
+            .mergeBox(listOf(check("flaky", CheckState.Failure), check("build", CheckState.Success)))
 
         assertEquals(MergeAction.Merge, box.action)
         assertEquals("Some checks were not successful", box.section(MergeTopic.Checks)?.title)
@@ -172,7 +173,10 @@ class MergeBoxTest {
 
         val section = status.mergeBox(emptyList()).section(MergeTopic.Requirements)
 
-        assertEquals("The rules of main require that commits must have verified signatures and the history must be linear.", section?.description)
+        assertEquals(
+            "The rules of main require that commits must have verified signatures and the history must be linear.",
+            section?.description,
+        )
     }
 
     @Test
@@ -202,7 +206,10 @@ class MergeBoxTest {
         assertEquals(MergeAction.MergeWhenReady, ready.copy(queue = queue, mergeState = MergeStateStatus.BLOCKED).mergeBox(null).action)
         val box = ready.copy(queue = queued, state = SubjectState.PullQueued).mergeBox(null)
         assertEquals(MergeAction.LeaveQueue, box.action)
-        assertEquals("This pull request is #2 in the merge queue. It should be merged in about 10 minutes.", box.section(MergeTopic.Queue)?.description)
+        assertEquals(
+            "This pull request is #2 in the merge queue. It should be merged in about 10 minutes.",
+            box.section(MergeTopic.Queue)?.description,
+        )
     }
 
     @Test
@@ -231,10 +238,17 @@ class MergeBoxTest {
             {"type": "required_status_checks", "parameters": {"strict_required_status_checks_policy": true, "required_status_checks": [{"context": "lint", "integration_id": 1}]}}
         ]"""
 
-        val rules = GitHubClient.json.decodeFromString<List<RuleResponse>>(response).fold(BranchRules()) { all, rule -> all + rule.toRules() }
+        val rules = GitHubClient.json.decodeFromString<List<RuleResponse>>(response)
+            .fold(BranchRules()) { all, rule -> all + rule.toRules() }
 
         assertEquals(
-            BranchRules(approvals = 2, codeOwners = true, checks = setOf("lint"), upToDate = true, mergeMethods = setOf(PullRequestMergeMethod.SQUASH)),
+            BranchRules(
+                approvals = 2,
+                codeOwners = true,
+                checks = setOf("lint"),
+                upToDate = true,
+                mergeMethods = setOf(PullRequestMergeMethod.SQUASH),
+            ),
             rules,
         )
     }

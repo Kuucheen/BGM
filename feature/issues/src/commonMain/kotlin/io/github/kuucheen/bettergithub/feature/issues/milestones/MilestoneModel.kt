@@ -42,7 +42,9 @@ class MilestoneModel(private val start: MilestoneStart, private val github: GitH
     val issues: Pager<IssueItem> = pager(IssueItem::id) { cursor ->
         val title = milestone.state.value.valueOrNull?.title ?: throw GitHubException.NotFound()
         val query = IssueQuery.parse("repo:$repo").with(IssueFilter.Milestone, listOf(title)).withState(_showsOpen.value)
-        github.searchIssues("$query sort:updated-desc", cursor)
+        val page = github.searchIssues("$query sort:updated-desc", cursor)
+        // All of them belong to this milestone, so the rows don't have to repeat it.
+        page.copy(items = page.items.map { it.copy(milestone = null) })
     }
 
     fun show(open: Boolean) {
@@ -61,7 +63,9 @@ class MilestoneModel(private val start: MilestoneStart, private val github: GitH
 
     fun setClosed(closed: Boolean) {
         milestone.update { it.copy(isClosed = closed, closedAt = if (closed) Clock.System.now() else null) }
-        action("state", onError = { milestone.update { it.copy(isClosed = !closed, closedAt = null) } }) { api.setClosed(start.number, closed) }
+        action("state", onError = { milestone.update { it.copy(isClosed = !closed, closedAt = null) } }) {
+            api.setClosed(start.number, closed)
+        }
     }
 
     fun delete(onDone: () -> Unit) {

@@ -164,7 +164,8 @@ class IssueModel(private val start: IssueStart, private val github: GitHubClient
     }
 
     /** Moves the issue to another repository, where it gets a new number. */
-    suspend fun transfer(repositoryId: String, createLabels: Boolean): LinkedSubject = api.transfer(current.subject.id, repositoryId, createLabels)
+    suspend fun transfer(repositoryId: String, createLabels: Boolean): LinkedSubject =
+        api.transfer(current.subject.id, repositoryId, createLabels)
 
     suspend fun createSubIssue(title: String, body: String) {
         val child = api.createSubIssue(current.repositoryId, current.subject.id, title, body)

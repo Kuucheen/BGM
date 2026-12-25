@@ -113,7 +113,11 @@ private fun AnnotationCard(annotation: CheckAnnotation, onClick: () -> Unit) {
                 Text(annotation.message)
                 // Annotations without a real place point at the workflow folder.
                 if (annotation.path != ".github") {
-                    Text("${annotation.path}#L${annotation.firstLine}", style = PrimerTheme.typography.codeInline, color = colors.foreground.muted)
+                    Text(
+                        "${annotation.path}#L${annotation.firstLine}",
+                        style = PrimerTheme.typography.codeInline,
+                        color = colors.foreground.muted,
+                    )
                 }
                 annotation.details?.ifBlank { null }?.let { CodeBlock(it, null) }
             }

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** The teams of an organization: a tree, or a flat list while searching. */
 class TeamsModel(private val org: String, private val github: GitHubClient) : ScreenModel() {

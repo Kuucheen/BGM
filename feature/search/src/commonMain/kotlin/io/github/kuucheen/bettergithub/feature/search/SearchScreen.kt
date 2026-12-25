@@ -3,12 +3,14 @@ package io.github.kuucheen.bettergithub.feature.search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -90,7 +92,7 @@ fun SearchScreen(
                     modifier = Modifier.weight(1f).focusRequester(focus).onFocusChanged { if (it.isFocused) editing = true },
                 )
                 if (editing || active == null) {
-                    Row(Modifier.padding(end = 12.dp)) { }
+                    Spacer(Modifier.width(12.dp))
                 } else {
                     IconButton(
                         if (isSaved) Octicons.BookmarkFilled16 else Octicons.Bookmark16,

@@ -46,7 +46,11 @@ data class IssueQuery(private val terms: List<String>) {
             return states.singleOrNull()
         }
 
-    val sort: IssueSort get() = sortValue()?.let { value -> IssueSort.entries.firstOrNull { it.key == value.withoutDirection() } } ?: IssueSort.Created
+    val sort: IssueSort
+        get() {
+            val key = sortValue()?.withoutDirection()
+            return IssueSort.entries.firstOrNull { it.key == key } ?: IssueSort.Created
+        }
     val descending: Boolean get() = sortValue()?.endsWith("-asc") != true
 
     /** The chosen values of [filter], without quotes. Excluded values such as `-label:bug` are not included. */
@@ -69,7 +73,8 @@ data class IssueQuery(private val terms: List<String>) {
 
     fun sortedBy(sort: IssueSort, descending: Boolean): IssueQuery {
         val isDefault = sort == IssueSort.Created && descending
-        return replace({ it.isQualifier("sort") }, if (isDefault) emptyList() else listOf("sort:${sort.key}-${if (descending) "desc" else "asc"}"))
+        val term = "sort:${sort.key}-${if (descending) "desc" else "asc"}"
+        return replace({ it.isQualifier("sort") }, listOfNotNull(term.takeIf { !isDefault }))
     }
 
     /** Which of the lists of the viewer's own issues this is, or null when the query asks for something else. */

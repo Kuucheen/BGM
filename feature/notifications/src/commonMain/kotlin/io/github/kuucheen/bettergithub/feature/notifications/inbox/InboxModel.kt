@@ -275,6 +275,7 @@ class InboxModel(
 
     fun acceptAlerts() {
         preferences.enabled.value = true
+        platform?.updateSchedule()
         platform?.requestPermission()
     }
 

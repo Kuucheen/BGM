@@ -70,8 +70,9 @@ internal suspend fun GitHubClient.myRepositories(search: String?): List<FilterOp
 
 internal suspend fun GitHubClient.myOrganizations(search: String?): List<FilterOption> {
     val viewer = query(MyOrganizationsQuery()).viewer
-    val organizations = viewer.organizations.nodes.orEmpty().filterNotNull().map { FilterOption(it.login, description = it.name, avatarUrl = it.avatarUrl) }
-    return organizations.filter { search == null || it.value.contains(search, ignoreCase = true) || it.description?.contains(search, ignoreCase = true) == true }
+    return viewer.organizations.nodes.orEmpty().filterNotNull()
+        .map { FilterOption(it.login, description = it.name, avatarUrl = it.avatarUrl) }
+        .filter { search == null || "${it.value} ${it.description.orEmpty()}".contains(search, ignoreCase = true) }
 }
 
 private val LOGIN = Regex("[A-Za-z0-9][A-Za-z0-9-]*(\\[bot])?")

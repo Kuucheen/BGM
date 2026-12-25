@@ -41,10 +41,15 @@ class MilestonesModel(private val repo: RepoId, private val github: GitHubClient
         val (closed, sort) = _filter.value
         val order = MilestoneOrder(field = sort.field, direction = sort.direction)
         val state = if (closed) MilestoneState.CLOSED else MilestoneState.OPEN
-        val data = github.query(RepoMilestonesQuery(repo.owner, repo.name, state, order, cursor)).repository ?: throw GitHubException.NotFound()
+        val data = github.query(RepoMilestonesQuery(repo.owner, repo.name, state, order, cursor)).repository
+            ?: throw GitHubException.NotFound()
         _counts.value = MilestoneCounts(data.open?.totalCount ?: 0, data.closed?.totalCount ?: 0)
         val page = data.milestones ?: throw GitHubException.NotFound()
-        Page(page.nodes.orEmpty().mapNotNull { it?.milestoneDetails?.toMilestone() }, page.pageInfo.endCursor.takeIf { page.pageInfo.hasNextPage }, page.totalCount)
+        Page(
+            page.nodes.orEmpty().mapNotNull { it?.milestoneDetails?.toMilestone() },
+            page.pageInfo.endCursor.takeIf { page.pageInfo.hasNextPage },
+            page.totalCount,
+        )
     }
 
     fun filter(filter: MilestonesFilter) {

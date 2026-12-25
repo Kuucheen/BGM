@@ -4,6 +4,7 @@ import io.github.kuucheen.bettergithub.feature.search.explore.ExploreDocument
 import io.github.kuucheen.bettergithub.feature.search.results.FragmentLine
 import io.github.kuucheen.bettergithub.feature.search.results.HighlightedText
 import io.github.kuucheen.bettergithub.feature.search.results.firstLineOf
+import io.github.kuucheen.bettergithub.feature.search.results.inOneLine
 import io.github.kuucheen.bettergithub.feature.search.results.toLines
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,6 +37,16 @@ class ResultTextTest {
     fun findsTheLineOfAFragment() {
         assertEquals(3, firstLineOf("a\nb\nc d\ne", "d\ne"))
         assertEquals(null, firstLineOf("a", "b"))
+    }
+
+    @Test
+    fun matchesAreShownInOneLine() {
+        val text = "\n  val crash =\n    \"crash\" "
+        val first = text.indexOf("crash")
+        val second = text.lastIndexOf("crash")
+        val line = HighlightedText(text, listOf(first until first + 5, second until second + 5, 9 until 4, 90 until 95)).inOneLine()
+        assertEquals("val crash = \"crash\" ", line.text)
+        assertEquals(listOf("crash", "crash", ""), line.highlights.map { line.text.substring(it) })
     }
 
     @Test

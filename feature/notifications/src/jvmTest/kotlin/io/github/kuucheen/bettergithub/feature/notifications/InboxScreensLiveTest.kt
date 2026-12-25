@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
@@ -131,12 +132,14 @@ class InboxScreensLiveTest {
 
     @Test
     fun groupAndSelect() = inboxTest(Route.Inbox, PrimerThemeName.Light, permission = NotificationPermission.NotAsked) {
-        compose.onNode(hasText("Group by: Date")).performClick()
         screenshot("inbox-offer")
+        compose.onNode(hasText("Group by: Date")).performScrollTo().performClick()
+        compose.waitForIdle()
         val options = compose.onAllNodes(hasText("Repository"))
         options[options.fetchSemanticsNodes().size - 1].performClick()
         compose.waitForIdle()
         compose.onNode(hasText(threads[1].subject.title)).performTouchInput { longClick() }
+        compose.onNode(hasText("1 selected")).assertExists()
         waitForContent(settleMillis = 300)
         screenshot("inbox-selection")
     }
@@ -150,10 +153,17 @@ class InboxScreensLiveTest {
     }
 
     @Test
+    fun filters() = inboxTest(Route.Inbox, PrimerThemeName.Dark) {
+        compose.onNode(hasText("Filters")).performClick()
+        waitForContent(settleMillis = 300)
+        screenshot("inbox-filters")
+    }
+
+    @Test
     fun emptyInbox() = inboxTest(Route.Inbox, PrimerThemeName.Dark, inbox = emptyList()) { screenshot("inbox-empty") }
 
     @Test
-    fun settings() = inboxTest(Route.NotificationSettings, PrimerThemeName.Light, permission = NotificationPermission.Denied) {
+    fun settings() = inboxTest(Route.NotificationSettings, PrimerThemeName.Dark, permission = NotificationPermission.Denied) {
         screenshot("notification-settings")
         compose.onNode(hasText("Watching")).performClick()
         waitForContent()

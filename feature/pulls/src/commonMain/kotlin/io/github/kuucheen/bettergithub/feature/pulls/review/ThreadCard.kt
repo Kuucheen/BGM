@@ -75,7 +75,10 @@ fun ThreadCard(
         if (!expanded) return@BorderBox
         Divider()
         if (showExcerpt && thread.diffHunk.isNotEmpty() && !thread.isOnFile) {
-            DiffExcerpt(thread, if (onOpenDiff != null) Modifier.clickable(onClickLabel = "Show in diff", onClick = onOpenDiff) else Modifier)
+            DiffExcerpt(
+                thread,
+                if (onOpenDiff != null) Modifier.clickable(onClickLabel = "Show in diff", onClick = onOpenDiff) else Modifier,
+            )
             Divider()
         }
         thread.comments.forEach { entry ->
@@ -106,7 +109,7 @@ private fun ThreadHeader(thread: ReviewThread, showPath: Boolean, expanded: Bool
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
             if (showPath) {
                 Text(
                     thread.path,
@@ -115,10 +118,12 @@ private fun ThreadHeader(thread: ReviewThread, showPath: Boolean, expanded: Bool
                     overflow = TextOverflow.StartEllipsis,
                 )
             }
-            Text(thread.subtitle(expanded), style = PrimerTheme.typography.caption, color = colors.foreground.muted, maxLines = 1)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(thread.subtitle(expanded), style = PrimerTheme.typography.caption, color = colors.foreground.muted)
+                if (thread.isOutdated) Label("Outdated", variant = LabelVariant.Attention)
+                if (thread.isResolved) Label("Resolved", variant = LabelVariant.Done)
+            }
         }
-        if (thread.isOutdated) Label("Outdated", variant = LabelVariant.Attention)
-        if (thread.isResolved) Label("Resolved", variant = LabelVariant.Done)
         Octicon(if (expanded) Octicons.Fold16 else Octicons.Unfold16, null, tint = colors.foreground.muted)
     }
 }

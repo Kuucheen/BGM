@@ -103,7 +103,9 @@ private fun ActorPanel(model: ActionsModel, filter: RunFilter, onDismiss: () -> 
     var query by remember { mutableStateOf("") }
     LaunchedEffect(model) { model.people.search("") }
     val seen = runs.items.mapNotNull { it.actor }.distinct().filter { it.login.contains(query.trim(), ignoreCase = true) }
-    val people = (seen + found.orEmpty().map { Actor(it.login, it.avatarUrl) } + listOfNotNull(query.trim().ifEmpty { null }?.let { Actor(it) }))
+    val people = (seen + found.orEmpty().map { Actor(it.login, it.avatarUrl) } + listOfNotNull(
+        query.trim().ifEmpty { null }?.let { Actor(it) },
+    ))
         .distinctBy { it.login.lowercase() }
     SelectPanel(
         title = "Filter by actor",

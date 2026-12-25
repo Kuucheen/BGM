@@ -47,6 +47,7 @@ internal fun StatusSheet(current: StatusFields?, model: ProfileModel, onDismiss:
             "Busy",
             draft.isBusy,
             { draft = draft.copy(isBusy = it) },
+            Modifier.padding(horizontal = 16.dp),
             description = "When others mention you, assign you, or request your review, GitHub will let them know that you have limited availability.",
         )
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {

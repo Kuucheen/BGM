@@ -78,7 +78,9 @@ fun FinishReviewSheet(threads: PullThreads, context: ThreadContext, isAuthor: Bo
             }
             summary.error?.let { Banner(it, variant = BannerVariant.Critical, title = "Your review wasn't submitted") }
             FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Arrangement.spacedBy(8.dp)) {
-                if (threads.pendingReviewId != null) Button("Discard review", { discarding = true }, variant = ButtonVariant.Danger, enabled = !summary.isSending)
+                if (threads.pendingReviewId != null) {
+                    Button("Discard review", { discarding = true }, variant = ButtonVariant.Danger, enabled = !summary.isSending)
+                }
                 Button(
                     text = "Submit review",
                     onClick = {
@@ -114,7 +116,12 @@ fun FinishReviewSheet(threads: PullThreads, context: ThreadContext, isAuthor: Bo
 private fun VerdictRow(verdict: ReviewVerdict, isSelected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
     val colors = PrimerTheme.colors.foreground
     Row(
-        Modifier.fillMaxWidth().selectable(isSelected, enabled, Role.RadioButton, onClick = onSelect).heightIn(min = 44.dp).padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().selectable(
+            isSelected,
+            enabled,
+            Role.RadioButton,
+            onClick = onSelect,
+        ).heightIn(min = 44.dp).padding(vertical = 6.dp),
         Arrangement.spacedBy(12.dp),
         Alignment.CenterVertically,
     ) {

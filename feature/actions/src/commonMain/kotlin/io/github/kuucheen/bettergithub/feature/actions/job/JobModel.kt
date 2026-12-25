@@ -1,5 +1,8 @@
 package io.github.kuucheen.bettergithub.feature.actions.job
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import io.github.kuucheen.bettergithub.core.data.AppSettings
 import io.github.kuucheen.bettergithub.core.data.FileActions
@@ -18,7 +21,6 @@ import io.github.kuucheen.bettergithub.feature.actions.log.LogSection
 import io.github.kuucheen.bettergithub.feature.actions.log.LogText
 import io.github.kuucheen.bettergithub.feature.actions.log.findInLogs
 import io.github.kuucheen.bettergithub.feature.actions.log.splitIntoSteps
-import io.github.kuucheen.bettergithub.feature.actions.workflow.text
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -28,7 +30,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -70,7 +71,8 @@ class JobModel(
     val log: StateFlow<JobLog> = _log.asStateFlow()
 
     /** Numbers of the steps whose output is shown. */
-    val openSteps = mutableStateSetOf<Int>()
+    var openSteps by mutableStateOf(emptySet<Int>())
+        private set
 
     val wrapLines = settings.boolean("log_wrap_lines", true)
     val showTimestamps = settings.boolean("log_show_timestamps", false)
@@ -94,11 +96,11 @@ class JobModel(
     fun loadLog(job: Job) = action("log") {
         if (_log.value.text != null) return@action
         _log.update { it.copy(problem = null) }
+        job.steps.firstOrNull { it.state.isFailure }?.let { open(it.number) }
         try {
             val text = LogText.parse(downloadLog(job))
             val steps = withContext(Dispatchers.Default) { splitIntoSteps(text, job.steps).mapValues { FoldedLog(it.value) } }
             _log.value = JobLog(steps, text = text)
-            job.steps.firstOrNull { it.state.isFailure }?.let { openSteps += it.number }
         } catch (_: GitHubException.NotFound) {
             _log.update { it.copy(problem = "The logs for this run have expired and are no longer available.") }
         } catch (e: GitHubException) {
@@ -120,9 +122,15 @@ class JobModel(
         return api.jobLog(jobId)
     }
 
+    fun open(step: Int) {
+        openSteps += step
+    }
+
     fun toggle(step: Step) {
-        if (!openSteps.remove(step.number)) {
-            openSteps += step.number
+        if (step.number in openSteps) {
+            openSteps -= step.number
+        } else {
+            open(step.number)
             if (_log.value.text == null && step.number !in _log.value.steps) loadStep(step)
         }
     }

@@ -23,14 +23,20 @@ data class LogHighlight(val query: String, val current: Int?)
 private val LINK = Regex("""https?://[^\s"'<>`|\\]+""")
 
 /** Turns a line of a log into styled text. */
-fun formatLogLine(line: LogLine, colors: PrimerColors, showTimestamp: Boolean, highlight: LogHighlight?, onLink: (String) -> Unit): AnnotatedString {
+fun formatLogLine(
+    line: LogLine,
+    colors: PrimerColors,
+    showTimestamp: Boolean,
+    highlight: LogHighlight?,
+    onLink: (String) -> Unit,
+): AnnotatedString {
     val ansi = parseAnsi(line.text)
     val shown = ansi.text.take(MAX_SHOWN_CHARACTERS)
     return buildAnnotatedString {
         if (showTimestamp && line.timestamp != null) {
             withStyle(SpanStyle(color = colors.foreground.muted)) { append(line.timestamp.substring(11, 19)).also { append("  ") } }
         }
-        if (line.kind.prefix.isNotEmpty()) withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(line.kind.prefix) }
+        if (line.prefix.isNotEmpty()) withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(line.prefix) }
         val offset = length
         append(shown)
         fun mark(style: SpanStyle, start: Int, end: Int) {

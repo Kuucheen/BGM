@@ -61,7 +61,7 @@ private fun ResultList(search: ActiveSearch, filters: List<SearchFilter>, model:
         LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(bottom = 16.dp)) {
             if (isCode) item(key = "code-limits") { CodeSearchLimits(search.query) }
             val error = state.error
-            if (error is GitHubException.Validation && state.items.isEmpty()) {
+            if (error is GitHubException.Validation && !error.isInternal && state.items.isEmpty()) {
                 item(key = "invalid") { InvalidSearch(search.query, error.message) }
             } else {
                 pagedItems(
@@ -75,6 +75,9 @@ private fun ResultList(search: ActiveSearch, filters: List<SearchFilter>, model:
         }
     }
 }
+
+/** GitHub reports its own failures in the same way as mistakes in the search. */
+private val GitHubException.Validation.isInternal get() = message.startsWith("Something went wrong")
 
 @Composable
 private fun InvalidSearch(query: SearchQuery, message: String) {

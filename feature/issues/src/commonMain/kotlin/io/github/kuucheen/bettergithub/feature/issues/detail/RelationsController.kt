@@ -20,7 +20,9 @@ class RelationsController internal constructor(private val api: IssueApi, privat
         val moved = issue.relations.subIssues.moved(child, steps)
         val position = moved.indexOf(child)
         change(issue, { it.copy(subIssues = moved) }) {
-            api.moveSubIssue(issue.subject.id, child.id, afterId = moved.getOrNull(position - 1)?.id, beforeId = moved.getOrNull(position + 1)?.id)
+            val previous = moved.getOrNull(position - 1)
+            val next = moved.getOrNull(position + 1)
+            api.moveSubIssue(issue.subject.id, child.id, afterId = previous?.id, beforeId = next?.id)
         }
     }
 
@@ -28,7 +30,10 @@ class RelationsController internal constructor(private val api: IssueApi, privat
     fun setParent(issue: IssueDetails, parent: RelatedIssueUi?) {
         val before = issue.relations.parent
         change(issue, { it.copy(parent = parent) }) {
-            if (parent != null) api.addSubIssue(parent.id, issue.subject.id) else if (before != null) api.removeSubIssue(before.id, issue.subject.id)
+            when {
+                parent != null -> api.addSubIssue(parent.id, issue.subject.id)
+                before != null -> api.removeSubIssue(before.id, issue.subject.id)
+            }
         }
     }
 

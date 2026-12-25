@@ -53,7 +53,11 @@ fun CommitsTab(repo: RepoId, model: CommitsModel, onShowChanges: (CommitUi) -> U
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 24.dp)) {
             days.forEach { (day, commits) ->
                 item(key = "day-$day") {
-                    Row(Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Row(
+                        Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp),
+                        Arrangement.spacedBy(8.dp),
+                        Alignment.CenterVertically,
+                    ) {
                         Octicon(Octicons.GitCommit16, null, tint = PrimerTheme.colors.foreground.muted)
                         Text("Commits on $day", color = PrimerTheme.colors.foreground.muted, style = PrimerTheme.typography.bodySmall)
                     }
@@ -64,7 +68,12 @@ fun CommitsTab(repo: RepoId, model: CommitsModel, onShowChanges: (CommitUi) -> U
                     if (commit == commits.last()) Divider()
                 }
             }
-            pagedItems(state.copy(items = emptyList(), endReached = state.endReached), model.commits::retry, { it.commit.oid }, empty = {}) {}
+            pagedItems(
+                state.copy(items = emptyList(), endReached = state.endReached),
+                model.commits::retry,
+                { it.commit.oid },
+                empty = {},
+            ) {}
         }
     }
 }
@@ -77,7 +86,10 @@ private fun CommitRow(repo: RepoId, entry: PullCommit, onShowChanges: () -> Unit
     val commit = entry.commit
     var expanded by rememberSaveable { mutableStateOf(false) }
     val menu = listOfNotNull(
-        MenuItem(if (expanded) "Hide description" else "Show description", Octicons.Unfold16) { expanded = !expanded }.takeIf { entry.description.isNotEmpty() },
+        MenuItem(
+            if (expanded) "Hide description" else "Show description",
+            Octicons.Unfold16,
+        ) { expanded = !expanded }.takeIf { entry.description.isNotEmpty() },
         MenuItem("Review these changes", Octicons.FileDiff16) { onShowChanges() },
         MenuItem("Browse files", Octicons.Code16) { navigator.navigate(Route.Tree(repo, commit.oid)) },
         MenuItem("Copy full SHA", Octicons.Copy16) { copy(commit.oid, "the commit hash") },

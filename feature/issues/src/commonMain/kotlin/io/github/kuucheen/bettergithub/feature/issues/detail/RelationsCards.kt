@@ -60,7 +60,11 @@ private fun SubIssuesCard(issue: IssueDetails, controller: RelationsController) 
     BorderBox(
         header = {
             Text("Sub-issues", Modifier.weight(1f), style = PrimerTheme.typography.titleSmall)
-            Text("${progress.completed} of ${progress.total}", style = PrimerTheme.typography.caption, color = PrimerTheme.colors.foreground.muted)
+            Text(
+                "${progress.completed} of ${progress.total}",
+                style = PrimerTheme.typography.caption,
+                color = PrimerTheme.colors.foreground.muted,
+            )
         },
     ) {
         ProgressBar(
@@ -72,11 +76,14 @@ private fun SubIssuesCard(issue: IssueDetails, controller: RelationsController) 
         children.forEachIndexed { index, child ->
             Divider()
             RelatedRow(child, issue, "Options for sub-issue") {
-                listOfNotNull(
-                    if (index > 0) MenuItem("Move up", Octicons.ArrowUp16) { controller.moveSubIssue(issue, child, -1) } else null,
-                    if (index < children.lastIndex) MenuItem("Move down", Octicons.ArrowDown16) { controller.moveSubIssue(issue, child, 1) } else null,
-                    MenuItem("Remove sub-issue", Octicons.X16, danger = true, startsGroup = true) { controller.removeSubIssue(issue, child) },
-                )
+                buildList {
+                    if (index > 0) add(MenuItem("Move up", Octicons.ArrowUp16) { controller.moveSubIssue(issue, child, -1) })
+                    if (index < children.lastIndex) add(
+                        MenuItem("Move down", Octicons.ArrowDown16) { controller.moveSubIssue(issue, child, 1) },
+                    )
+                    val remove = { controller.removeSubIssue(issue, child) }
+                    add(MenuItem("Remove sub-issue", Octicons.X16, danger = true, startsGroup = true, onClick = remove))
+                }
             }
         }
     }
@@ -92,7 +99,13 @@ private fun DependenciesCard(issue: IssueDetails, controller: RelationsControlle
 }
 
 @Composable
-private fun Dependencies(title: String, icon: ImageVector, others: List<RelatedIssueUi>, issue: IssueDetails, onRemove: (RelatedIssueUi) -> Unit) {
+private fun Dependencies(
+    title: String,
+    icon: ImageVector,
+    others: List<RelatedIssueUi>,
+    issue: IssueDetails,
+    onRemove: (RelatedIssueUi) -> Unit,
+) {
     if (others.isEmpty()) return
     IconText(title, icon, Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp), iconColor = PrimerTheme.colors.foreground.danger)
     others.forEach { other ->
@@ -102,9 +115,10 @@ private fun Dependencies(title: String, icon: ImageVector, others: List<RelatedI
 
 @Composable
 private fun RelatedRow(related: RelatedIssueUi, issue: IssueDetails, menuDescription: String, menu: () -> List<MenuItem>) {
-    LinkedSubjectRow(related.subject, issue.subject.repo, Modifier.padding(start = 16.dp, end = 4.dp)) {
+    val canRelate = issue.permissions.canRelate
+    LinkedSubjectRow(related.subject, issue.subject.repo, Modifier.padding(start = 16.dp, end = if (canRelate) 4.dp else 16.dp)) {
         if (related.progress.total > 0) IconText("${related.progress.completed}/${related.progress.total}", Octicons.IssueTracks16)
-        if (issue.permissions.canRelate) ActionMenu(menu()) { KebabButton(it, contentDescription = menuDescription) }
+        if (canRelate) ActionMenu(menu()) { KebabButton(it, contentDescription = menuDescription) }
     }
 }
 
@@ -137,10 +151,15 @@ internal fun RelationsSheet(issue: IssueDetails, model: IssueModel, onDismiss: (
                 ActionListItem(option.title, icon = option.icon, onClick = { relation = option })
             }
             issue.relations.parent?.let { parent ->
-                ActionListItem("Remove parent", description = "#${parent.subject.number} ${parent.subject.title}", icon = Octicons.X16, onClick = {
-                    model.relations.setParent(issue, null)
-                    onDismiss()
-                })
+                ActionListItem(
+                    "Remove parent",
+                    description = "#${parent.subject.number} ${parent.subject.title}",
+                    icon = Octicons.X16,
+                    onClick = {
+                        model.relations.setParent(issue, null)
+                        onDismiss()
+                    },
+                )
             }
         }
     }

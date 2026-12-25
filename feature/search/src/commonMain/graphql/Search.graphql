@@ -31,14 +31,14 @@ query SearchRepositories($query: String!, $first: Int!, $after: String) {
   }
 }
 
-query SearchIssues($query: String!, $first: Int!, $after: String) {
+query SearchIssues($query: String!, $first: Int!, $after: String, $matches: Boolean!) {
   search(query: $query, type: ISSUE_ADVANCED, first: $first, after: $after) {
     issueCount
     pageInfo {
       ...NextPage
     }
     edges {
-      textMatches {
+      textMatches @include(if: $matches) {
         ...Match
       }
       node {
@@ -49,14 +49,14 @@ query SearchIssues($query: String!, $first: Int!, $after: String) {
   }
 }
 
-query SearchDiscussions($query: String!, $after: String) {
+query SearchDiscussions($query: String!, $after: String, $matches: Boolean!) {
   search(query: $query, type: DISCUSSION, first: 30, after: $after) {
     discussionCount
     pageInfo {
       ...NextPage
     }
     edges {
-      textMatches {
+      textMatches @include(if: $matches) {
         ...Match
       }
       node {

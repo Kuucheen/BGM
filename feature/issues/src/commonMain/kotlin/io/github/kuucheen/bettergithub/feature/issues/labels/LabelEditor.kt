@@ -48,7 +48,10 @@ internal fun LabelEditor(label: RepoLabel?, model: LabelsModel, onSave: (LabelIn
                 IssueLabel(name.ifBlank { "Label preview" }, color ?: "ededed")
             }
             FormField("Name", required = true) { TextInput(name, { name = it }, placeholder = "Label name") }
-            FormField("Description", error = "Descriptions can have at most $MAX_DESCRIPTION characters".takeIf { description.length > MAX_DESCRIPTION }) {
+            FormField(
+                "Description",
+                error = "Descriptions can have at most $MAX_DESCRIPTION characters".takeIf { description.length > MAX_DESCRIPTION },
+            ) {
                 TextInput(description, { description = it }, placeholder = "Description (optional)")
             }
             FormField("Color", error = "Enter a color such as #d73a4a".takeIf { color == null }) {

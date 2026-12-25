@@ -62,7 +62,9 @@ class ActionsModel(repo: RepoId, workflowId: Long?, github: GitHubClient) : Scre
     fun send(command: RunCommand, run: WorkflowRun, debug: Boolean) {
         val before = runs.state.value.items
         runs.update { shown ->
-            if (command == RunCommand.Delete) shown.filter { it.id != run.id } else shown.map { if (it.id == run.id) it.after(command) else it }
+            if (command == RunCommand.Delete) shown.filter { it.id != run.id } else shown.map { if (it.id == run.id) it.after(
+                command,
+            ) else it }
         }
         action("run:${run.id}", onError = { runs.update { before } }) {
             api.send(command, run.id, debug)

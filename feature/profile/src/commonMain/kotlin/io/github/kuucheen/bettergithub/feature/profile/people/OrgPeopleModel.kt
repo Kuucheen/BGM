@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 /** What the user may do in an organization. */
@@ -105,12 +106,14 @@ class OrgPeopleModel(private val org: String, private val github: GitHubClient) 
     fun changeFilter(change: (MemberFilter) -> MemberFilter) = _filter.update(change)
 
     fun toggleFollow(person: PersonItem) {
+        if (person.id in running.value) return
         val show = { following: Boolean -> showMember(person) { it.copy(person = it.person.copy(isFollowing = following)) } }
         show(!person.isFollowing)
         action(person.id, onError = { show(person.isFollowing) }) { github.setFollowing(person, !person.isFollowing) }
     }
 
     fun setOwner(person: PersonItem, isOwner: Boolean) {
+        if (person.id in running.value) return
         showMember(person) { it.copy(isOwner = isOwner) }
         action(person.id, onError = { showMember(person) { it.copy(isOwner = !isOwner) } }) {
             github.put<Unit>("/orgs/$org/memberships/${person.login}", jsonBody("role" to if (isOwner) "admin" else "member"))

@@ -57,7 +57,7 @@ fun TeamsScreen(org: String, model: TeamsModel = koinViewModel { parametersOf(or
     ShowMessages(model)
     LoadMoreEffect(listState, model.teams)
     Column {
-        TopBar(titleWithCount("Teams", state.totalCount.takeIf { query.isBlank() }), subtitle = org, onBack = navigator::back) {
+        TopBar(titleWithCount("Teams", state.totalCount?.takeIf { query.isBlank() && it > 0 }), subtitle = org, onBack = navigator::back) {
             if (access?.canCreateTeams == true) IconButton(Octicons.Plus24, "New team", { isCreating = true })
         }
         Refreshable(state.refreshing, { model.teams.refresh() }) {

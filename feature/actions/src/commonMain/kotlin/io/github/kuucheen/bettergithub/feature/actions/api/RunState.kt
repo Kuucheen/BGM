@@ -51,7 +51,8 @@ enum class RunState(val title: String, val verb: String) {
         /** What a group of jobs looks like as a whole: anything still going on comes first, then the worst result. */
         fun combine(states: Collection<RunState>): RunState {
             val order = listOf(
-                InProgress, Failure, StartupFailure, TimedOut, ActionRequired, Waiting, Queued, Pending, Cancelled, Stale, Success, Neutral, Skipped,
+                InProgress, Failure, StartupFailure, TimedOut, ActionRequired, Waiting, Queued, Pending, Cancelled, Stale, Success, Neutral,
+                Skipped,
             )
             return order.firstOrNull { it in states } ?: Neutral
         }

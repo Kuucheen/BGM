@@ -1,6 +1,5 @@
 package io.github.kuucheen.bettergithub.feature.actions.details
 
-import androidx.compose.runtime.getValue
 import io.github.kuucheen.bettergithub.feature.actions.api.Job
 import io.github.kuucheen.bettergithub.feature.actions.api.RunState
 import io.github.kuucheen.bettergithub.feature.actions.workflow.JobDefinition

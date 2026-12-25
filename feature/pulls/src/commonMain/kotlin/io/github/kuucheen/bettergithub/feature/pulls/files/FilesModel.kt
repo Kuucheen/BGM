@@ -95,7 +95,8 @@ class FilesModel(
         val viewed = mutableSetOf<String>()
         var cursor: String? = null
         while (true) {
-            val files = github.query(PullViewedFilesQuery(repo.owner, repo.name, number, cursor)).repository?.pullRequest?.files ?: return viewed
+            val pull = github.query(PullViewedFilesQuery(repo.owner, repo.name, number, cursor)).repository?.pullRequest
+            val files = pull?.files ?: return viewed
             files.nodes.orEmpty().filter { it?.viewerViewedState == FileViewedState.VIEWED }.mapNotNullTo(viewed) { it?.path }
             cursor = files.pageInfo.endCursor.takeIf { files.pageInfo.hasNextPage } ?: return viewed
         }

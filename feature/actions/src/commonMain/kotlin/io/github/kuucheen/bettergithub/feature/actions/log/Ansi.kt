@@ -130,7 +130,9 @@ private fun extendedColor(codes: List<Int>, from: Int): Pair<AnsiColor?, Int> = 
     5 -> codes.getOrNull(from + 1)?.takeIf { it in 0..255 }?.let { AnsiColor.Palette(it) } to 2
     2 -> {
         val parts = codes.drop(from + 1).take(3)
-        val color = if (parts.size == 3 && parts.all { it in 0..255 }) AnsiColor.Rgb(parts[0] shl 16 or (parts[1] shl 8) or parts[2]) else null
+        val color = if (parts.size == 3 && parts.all { it in 0..255 }) AnsiColor.Rgb(
+            parts[0] shl 16 or (parts[1] shl 8) or parts[2],
+        ) else null
         color to 4
     }
     else -> null to 1

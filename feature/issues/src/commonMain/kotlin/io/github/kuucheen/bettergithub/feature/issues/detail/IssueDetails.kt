@@ -77,7 +77,9 @@ internal fun IssueDetailsQuery.Repository.toDetails(number: Int): IssueDetails? 
     val canWrite = !isArchived && viewerPermission in WRITERS
     val metadata = issue.issueMetadata.toUi(repo, number)
     return IssueDetails(
-        subject = LinkedSubject(issue.id, repo, number, issue.title, issue.url, issueSubjectState(issue.state, issue.stateReason), isPullRequest = false),
+        subject = LinkedSubject(
+            issue.id, repo, number, issue.title, issue.url, issueSubjectState(issue.state, issue.stateReason), isPullRequest = false,
+        ),
         repositoryId = id,
         body = issue.commentFields.toUi(),
         metadata = metadata,

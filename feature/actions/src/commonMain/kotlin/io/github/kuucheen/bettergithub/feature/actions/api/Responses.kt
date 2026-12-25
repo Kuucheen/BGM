@@ -29,12 +29,6 @@ data class Actor(val login: String, val avatarUrl: String? = null) {
 data class RunPullRequest(val number: Int)
 
 @Serializable
-data class HeadCommit(val id: String, val message: String = "", val author: CommitAuthor? = null)
-
-@Serializable
-data class CommitAuthor(val name: String? = null)
-
-@Serializable
 data class HeadRepository(val name: String, val fullName: String, val owner: Actor)
 
 @Serializable
@@ -52,7 +46,6 @@ data class WorkflowRun(
     val path: String = "",
     val headBranch: String? = null,
     val headSha: String,
-    val headCommit: HeadCommit? = null,
     val headRepository: HeadRepository? = null,
     val pullRequests: List<RunPullRequest> = emptyList(),
     val actor: Actor? = null,
@@ -70,7 +63,12 @@ data class WorkflowRun(
     val workflowPath: String get() = path.substringBefore('@')
     val startedAt: Instant get() = runStartedAt ?: createdAt
 
-    fun duration(now: Instant = Clock.System.now()): Duration = (if (isActive) now else updatedAt) - startedAt
+    /**
+     * Null when it isn't known: GitHub also changes [updatedAt] when old logs are deleted, long after the end of the run.
+     * No run can take more than 35 days.
+     */
+    fun duration(now: Instant = Clock.System.now()): Duration? =
+        ((if (isActive) now else updatedAt) - startedAt).takeIf { state != RunState.ActionRequired && it <= 35.days }
 
     /** GitHub refuses to repeat runs that are older than 30 days. */
     fun canRerun(now: Instant = Clock.System.now()): Boolean = !isActive && now - createdAt < 30.days
@@ -94,7 +92,6 @@ data class Job(
     val runId: Long,
     val nodeId: String,
     val name: String,
-    val workflowName: String? = null,
     val status: String? = null,
     val conclusion: String? = null,
     val headSha: String = "",
@@ -106,7 +103,6 @@ data class Job(
     val steps: List<Step> = emptyList(),
     val labels: List<String> = emptyList(),
     val runnerName: String? = null,
-    val runnerGroupName: String? = null,
 ) {
     val state: RunState get() = RunState.of(status, conclusion)
 }
@@ -155,7 +151,6 @@ data class ReviewerSubject(val login: String? = null, val name: String? = null)
 data class PendingDeployment(
     val environment: EnvironmentRef,
     val waitTimer: Int = 0,
-    val waitTimerStartedAt: Instant? = null,
     val currentUserCanApprove: Boolean = false,
     val reviewers: List<Reviewer> = emptyList(),
 )
@@ -198,6 +193,7 @@ data class Cache(
             ref.startsWith("refs/pull/") -> "#" + ref.removePrefix("refs/pull/").substringBefore('/')
             else -> ref.removePrefix("refs/heads/").removePrefix("refs/tags/")
         }
+    val isOfBranch: Boolean get() = ref.startsWith("refs/heads/")
     val pullNumber: Int? get() = if (ref.startsWith("refs/pull/")) refName.drop(1).toIntOrNull() else null
 }
 

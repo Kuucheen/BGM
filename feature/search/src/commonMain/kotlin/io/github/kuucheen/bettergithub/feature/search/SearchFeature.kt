@@ -2,6 +2,7 @@ package io.github.kuucheen.bettergithub.feature.search
 
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.Feature
+import io.github.kuucheen.bettergithub.feature.search.explore.CollectionModel
 import io.github.kuucheen.bettergithub.feature.search.explore.ExploreModel
 import io.github.kuucheen.bettergithub.feature.search.explore.ExploreScreen
 import io.github.kuucheen.bettergithub.feature.search.explore.TopicModel
@@ -20,6 +21,7 @@ val searchFeature = Feature(
         }
         viewModel { SuggestionsModel(get(), get()) }
         viewModel { ExploreModel(get()) }
+        viewModel { parameters -> CollectionModel(parameters.get(), get()) }
         viewModel { TrendingModel(get()) }
         viewModel { parameters -> TopicModel(parameters.get(), get()) }
     },

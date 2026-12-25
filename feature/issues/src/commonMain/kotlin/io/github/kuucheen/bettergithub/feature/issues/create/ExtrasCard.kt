@@ -36,21 +36,23 @@ private enum class Extra { Assignees, Labels, Type, Projects, Milestone }
 internal fun ExtrasCard(repo: RepoId, extras: IssueExtras, onChange: (IssueExtras) -> Unit) {
     var open by remember { mutableStateOf<Extra?>(null) }
     BorderBox {
-        ExtraRow("Assignees", Octicons.Person16, extras.assignees.joinToString { it.login }.ifEmpty { "No one" }) { open = Extra.Assignees }
+        ExtraRow(
+            "Assignees", Octicons.Person16, extras.assignees.joinToString { it.login }.ifEmpty { "No one" }, { open = Extra.Assignees },
+        )
         Divider()
-        ExtraRow("Labels", Octicons.Tag16, "None".takeIf { extras.labels.isEmpty() }, onClick = { open = Extra.Labels }) {
+        ExtraRow("Labels", Octicons.Tag16, "None".takeIf { extras.labels.isEmpty() }, { open = Extra.Labels }) {
             FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(4.dp), Arrangement.spacedBy(4.dp)) {
                 extras.labels.forEach { IssueLabel(it.name, it.color) }
             }
         }
         Divider()
-        ExtraRow("Type", Octicons.IssueOpened16, "None".takeIf { extras.type == null }, onClick = { open = Extra.Type }) {
+        ExtraRow("Type", Octicons.IssueOpened16, "None".takeIf { extras.type == null }, { open = Extra.Type }) {
             extras.type?.let { IssueTypeLabel(it, Modifier.padding(top = 6.dp)) }
         }
         Divider()
-        ExtraRow("Projects", Octicons.Table16, extras.projects.joinToString { it.title }.ifEmpty { "None" }) { open = Extra.Projects }
+        ExtraRow("Projects", Octicons.Table16, extras.projects.joinToString { it.title }.ifEmpty { "None" }, { open = Extra.Projects })
         Divider()
-        ExtraRow("Milestone", Octicons.Milestone16, extras.milestone?.title ?: "None") { open = Extra.Milestone }
+        ExtraRow("Milestone", Octicons.Milestone16, extras.milestone?.title ?: "None", { open = Extra.Milestone })
     }
     val close = { open = null }
     when (open) {

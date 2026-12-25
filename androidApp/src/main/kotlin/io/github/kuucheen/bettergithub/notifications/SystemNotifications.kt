@@ -4,14 +4,11 @@ import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
-import android.net.Uri
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
-import io.github.kuucheen.bettergithub.MainActivity
 import io.github.kuucheen.bettergithub.R
 import io.github.kuucheen.bettergithub.feature.notifications.ReasonCategory
 import io.github.kuucheen.bettergithub.feature.notifications.background.Alert
@@ -31,7 +28,7 @@ internal class SystemNotifications(private val context: Context) {
     )
 
     fun show(alert: Alert, avatar: Bitmap?) {
-        val notification = builder(alert.category.name, alert.title, alert.text, open(alert))
+        val notification = builder(alert.category.name, alert.title, alert.text, OpenAlertActivity.intent(context, alert.url, alert.accountId, alert.threadId))
             .setSubText(listOfNotNull(alert.origin, alert.accountLogin).joinToString(" · "))
             .setLargeIcon(avatar)
             .setWhen(alert.updatedAt.toEpochMilliseconds())
@@ -48,7 +45,7 @@ internal class SystemNotifications(private val context: Context) {
         post(order.threadId, builder(ReasonCategory.Conversations.name, order.title, "Sending your reply…", null).setSilent(true).setTimeoutAfter(SENDING_TIMEOUT).build())
 
     fun showNotSent(order: AlertOrder) {
-        val open = open(order.url, order.accountId, order.threadId)
+        val open = OpenAlertActivity.intent(context, order.url, order.accountId, order.threadId)
         post(order.threadId, builder(ReasonCategory.Conversations.name, "Your reply wasn't sent", order.reply.orEmpty(), open).setSubText(order.title).build())
     }
 
@@ -87,15 +84,6 @@ internal class SystemNotifications(private val context: Context) {
         .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
         .setAutoCancel(true)
         .build()
-
-    private fun open(alert: Alert) = open(alert.url, alert.accountId, alert.threadId)
-
-    private fun open(url: String, accountId: String, threadId: String): PendingIntent {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url), context, MainActivity::class.java)
-            .putExtra(MainActivity.EXTRA_ACCOUNT, accountId)
-            .putExtra(MainActivity.EXTRA_THREAD, threadId)
-        return PendingIntent.getActivity(context, threadId.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-    }
 
     private fun action(alert: Alert, action: AlertAction) =
         NotificationCompat.Action.Builder(0, action.title, AlertActionReceiver.intent(context, alert.order(action), PendingIntent.FLAG_IMMUTABLE)).build()

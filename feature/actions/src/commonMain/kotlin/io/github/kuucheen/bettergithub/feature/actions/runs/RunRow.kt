@@ -67,9 +67,10 @@ fun RunRow(run: WorkflowRun, showWorkflow: Boolean, onClick: () -> Unit, onLongC
         Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             run.headBranch?.let { BranchName(it, Modifier.weight(1f, fill = false)) }
             IconText(run.createdAt.shortRelativeTime(now), Octicons.Calendar16)
-            when {
-                run.state == RunState.InProgress || run.state.isFinished -> IconText(run.duration(now).formatShort(), Octicons.Stopwatch16)
-                else -> Text(run.state.title, style = PrimerTheme.typography.caption, color = muted, maxLines = 1)
+            if (run.state == RunState.ActionRequired || (run.isActive && run.state != RunState.InProgress)) {
+                Text(run.state.title, style = PrimerTheme.typography.caption, color = muted, maxLines = 1)
+            } else {
+                run.duration(now)?.let { IconText(it.formatShort(), Octicons.Stopwatch16) }
             }
         }
     }

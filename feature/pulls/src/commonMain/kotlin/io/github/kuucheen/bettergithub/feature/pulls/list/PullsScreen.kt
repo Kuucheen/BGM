@@ -46,7 +46,12 @@ fun PullsScreen(repo: RepoId, initialQuery: String?) {
             MenuItem("Milestones", Octicons.Milestone16) { navigator.navigate(Route.Milestones(repo)) },
         ),
         floatingAction = {
-            Button("New pull request", { navigator.navigate(Route.NewPull(repo)) }, variant = ButtonVariant.Primary, leadingIcon = Octicons.GitPullRequest16)
+            Button(
+                "New pull request",
+                { navigator.navigate(Route.NewPull(repo)) },
+                variant = ButtonVariant.Primary,
+                leadingIcon = Octicons.GitPullRequest16,
+            )
         },
     ) { PullList(repo, model) }
 }

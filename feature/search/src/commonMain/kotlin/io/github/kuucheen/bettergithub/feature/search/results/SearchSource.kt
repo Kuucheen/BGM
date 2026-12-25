@@ -18,7 +18,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 
 @Serializable
-private data class RestPage<T>(val totalCount: Int, val items: List<T>)
+internal data class RestPage<T>(val totalCount: Int, val items: List<T>)
 
 @Serializable
 private data class OwnerResponse(val login: String, val avatarUrl: String)
@@ -94,7 +94,7 @@ class SearchSource(private val github: GitHubClient) {
     }
 
     private suspend fun conversations(text: String, cursor: String?): Page<SearchResult> {
-        val search = github.query(SearchIssuesQuery(text, PAGE_SIZE, cursor)).search
+        val search = withMatches { github.query(SearchIssuesQuery(text, PAGE_SIZE, cursor, matches = it)) }.search
         val items = search.edges.orEmpty().mapNotNull { edge ->
             val matches = edge?.textMatches.orEmpty().mapNotNull { it?.match }
             edge?.node?.issueInfo?.toResult(matches) ?: edge?.node?.pullInfo?.toResult(matches)
@@ -103,9 +103,16 @@ class SearchSource(private val github: GitHubClient) {
     }
 
     private suspend fun discussions(text: String, cursor: String?): Page<SearchResult> {
-        val search = github.query(SearchDiscussionsQuery(text, cursor)).search
+        val search = withMatches { github.query(SearchDiscussionsQuery(text, cursor, matches = it)) }.search
         val items = search.edges.orEmpty().mapNotNull { edge -> edge?.node?.onDiscussion?.toResult(edge.textMatches.orEmpty().mapNotNull { it?.match }) }
         return Page(items, search.pageInfo.nextPage.cursor, search.discussionCount)
+    }
+
+    /** For some searches GitHub fails to find out what matched, and then sends an error instead of the results. */
+    private suspend fun <T> withMatches(search: suspend (matches: Boolean) -> T): T = try {
+        search(true)
+    } catch (_: GitHubException.Validation) {
+        search(false)
     }
 
     private suspend fun people(text: String, cursor: String?): Page<SearchResult> {

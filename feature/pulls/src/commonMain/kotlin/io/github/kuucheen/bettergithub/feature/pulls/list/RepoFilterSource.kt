@@ -45,6 +45,7 @@ class RepoFilterSource(private val repo: RepoId, private val github: GitHubClien
         val repository = github.query(RepoProjectsQuery(repo.owner, repo.name, query)).repository
         val ofRepo = repository?.projectsV2?.nodes.orEmpty().mapNotNull { it?.projectFields?.toUi() }
         val ofOwner = repository?.owner?.onProjectV2Owner?.projectsV2?.nodes.orEmpty().mapNotNull { it?.projectFields?.toUi() }
-        return (ofRepo + ofOwner).distinctBy { it.id }.map { RepoFilterChoice("${it.owner}/${it.number}", it.title, description = it.owner) }
+        return (ofRepo + ofOwner).distinctBy { it.id }
+            .map { RepoFilterChoice("${it.owner}/${it.number}", it.title, description = it.owner) }
     }
 }

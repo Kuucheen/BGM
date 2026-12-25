@@ -92,7 +92,13 @@ internal fun RepoListsSheet(repo: RepoItem, onDismiss: () -> Unit, onChanged: (l
             LoadState.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { Spinner(size = 24.dp) }
             is LoadState.Failed -> ErrorState(lists.error, model.lists::refresh)
             is LoadState.Loaded -> lists.value.forEach { (list, contained) ->
-                CheckboxRow(list.name, contained, { model.toggle(list, onChanged) }, description = list.description.ifEmpty { null })
+                CheckboxRow(
+                    list.name,
+                    contained,
+                    { model.toggle(list, onChanged) },
+                    Modifier.padding(horizontal = 16.dp),
+                    description = list.description.ifEmpty { null },
+                )
             }
         }
         Divider()

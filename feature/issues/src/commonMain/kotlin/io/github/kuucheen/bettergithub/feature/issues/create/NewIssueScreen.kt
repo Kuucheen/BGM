@@ -55,7 +55,9 @@ fun NewIssueScreen(route: Route.NewIssue, model: NewIssueModel = koinViewModel {
     val current = draft
     val canGoBack = current != null && options?.hasChoice == true
     ShowMessages(model)
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = canGoBack, onBackCompleted = model::chooseTemplate)
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = canGoBack, onBackCompleted = model::chooseTemplate,
+    )
     Column {
         TopBar("New issue", subtitle = "${route.repo}", onBack = if (canGoBack) model::chooseTemplate else navigator::back) {
             if (options != null && options.canCreate && current != null) {
@@ -109,7 +111,10 @@ private fun IssueEditor(draft: IssueDraft, options: NewIssueOptions, model: NewI
     val similar by model.similar.collectAsStateWithLifecycle()
     val rendered by model.rendered.collectAsStateWithLifecycle()
     Column(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)).verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize()
+            .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         Arrangement.spacedBy(20.dp),
     ) {
         FormField("Add a title", required = true, error = "A title is required".takeIf { draft.showsErrors && draft.title.isBlank() }) {

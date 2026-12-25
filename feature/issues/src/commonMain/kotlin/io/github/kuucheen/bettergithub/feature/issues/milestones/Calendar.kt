@@ -59,7 +59,12 @@ internal fun CalendarMonth(selected: LocalDate?, onSelect: (LocalDate) -> Unit, 
     BorderBox(modifier) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(Octicons.ChevronLeft16, "Previous month", { month = month.minus(1, DateTimeUnit.MONTH) }, iconSize = 16.dp)
-            Text("${month.month.title} ${month.year}", Modifier.weight(1f), style = PrimerTheme.typography.titleSmall, textAlign = TextAlign.Center)
+            Text(
+                "${month.month.title} ${month.year}",
+                Modifier.weight(1f),
+                style = PrimerTheme.typography.titleSmall,
+                textAlign = TextAlign.Center,
+            )
             IconButton(Octicons.ChevronRight16, "Next month", { month = month.plus(1, DateTimeUnit.MONTH) }, iconSize = 16.dp)
         }
         Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {

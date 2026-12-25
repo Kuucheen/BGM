@@ -79,5 +79,4 @@ fragment OrganizationFields on Organization {
   avatarUrl
   description
   viewerIsFollowing
-  viewerCanAdminister
 }

@@ -42,10 +42,8 @@ import io.github.kuucheen.bettergithub.feature.actions.log.LogMatch
 import io.github.kuucheen.bettergithub.feature.actions.log.MAX_MATCHES
 import io.github.kuucheen.bettergithub.feature.actions.shared.PollWhileVisible
 import io.github.kuucheen.bettergithub.feature.actions.shared.RerunDialog
-import io.github.kuucheen.bettergithub.feature.actions.workflow.text
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.add
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -98,7 +96,9 @@ fun JobScreen(
             },
         )
         search?.let { SearchBar(it, model) }
-        LoadContent(model.job, placeholder = { SkeletonList(avatar = false) }) { loaded -> StepList(repo, loaded, run.valueOrNull, log, search, model, list, layout) }
+        LoadContent(model.job, placeholder = { SkeletonList(avatar = false) }) { loaded ->
+            StepList(repo, loaded, run.valueOrNull, log, search, model, list, layout)
+        }
     }
     if (asksRerun && job != null) {
         RerunDialog(
@@ -125,10 +125,10 @@ private fun jobMenu(
     val url = navigator.webUrl(Route.Job(repo, job.runId, job.id))
     return buildList {
         if (goToError != null) add(MenuItem("Go to first error", Octicons.XCircle16, onClick = goToError))
-        add(MenuItem("Wrap lines", Octicons.Wrap16, selected = layout.wrapLines) { model.wrapLines.set(!layout.wrapLines) })
+        add(MenuItem("Wrap lines", Octicons.Wrap16, selected = layout.wrapLines) { model.wrapLines.value = !layout.wrapLines })
         add(
             MenuItem("Show timestamps", Octicons.Clock16, description = "In UTC", selected = layout.showTimestamps) {
-                model.showTimestamps.set(!layout.showTimestamps)
+                model.showTimestamps.value = !layout.showTimestamps
             },
         )
         if (log.text != null) add(MenuItem("Download log", Octicons.Download16) { model.download(job) })
@@ -152,8 +152,13 @@ private fun SearchBar(state: LogSearchState, model: JobModel) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     val matches = state.matches
-    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        SearchInput(state.query, model::search, Modifier.weight(1f).focusRequester(focus), "Search logs", onSearch = { model.moveSearch(1) })
+    Row(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SearchInput(
+            state.query, model::search, Modifier.weight(1f).focusRequester(focus), "Search logs", onSearch = { model.moveSearch(1) },
+        )
         MutedCaption(
             when {
                 state.query.isEmpty() -> ""

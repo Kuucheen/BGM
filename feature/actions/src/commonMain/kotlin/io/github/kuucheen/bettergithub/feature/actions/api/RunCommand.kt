@@ -12,7 +12,9 @@ enum class RunCommand(val title: String, val question: String, val done: String,
         "Workflow approved",
     ),
     RerunAll("Re-run all jobs", "This starts a new attempt with all jobs of the workflow.", "Re-running all jobs"),
-    RerunFailed("Re-run failed jobs", "This starts a new attempt with the failed jobs and all jobs that depend on them.", "Re-running failed jobs"),
+    RerunFailed(
+        "Re-run failed jobs", "This starts a new attempt with the failed jobs and all jobs that depend on them.", "Re-running failed jobs",
+    ),
     Cancel("Cancel workflow", "Jobs that haven't finished yet will be stopped.", "Cancelling the workflow", isDestructive = true),
     ForceCancel(
         "Force cancel workflow",
@@ -22,7 +24,9 @@ enum class RunCommand(val title: String, val question: String, val done: String,
         isDestructive = true,
     ),
     DeleteLogs("Delete all logs", "The logs of all jobs will be gone forever.", "Logs deleted", isDestructive = true),
-    Delete("Delete workflow run", "The run, its logs and its artifacts will be gone forever.", "Workflow run deleted", isDestructive = true),
+    Delete(
+        "Delete workflow run", "The run, its logs and its artifacts will be gone forever.", "Workflow run deleted", isDestructive = true,
+    ),
     ;
 
     val isRerun: Boolean get() = this == RerunAll || this == RerunFailed

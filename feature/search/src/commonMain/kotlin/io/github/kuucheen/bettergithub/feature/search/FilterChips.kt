@@ -42,8 +42,10 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private const val MAX_CHIP_LENGTH = 24
 
+internal fun today(): LocalDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+
 @Composable
-fun rememberToday(): LocalDate = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
+fun rememberToday(): LocalDate = remember { today() }
 
 val SearchType.title: String
     get() = when (this) {

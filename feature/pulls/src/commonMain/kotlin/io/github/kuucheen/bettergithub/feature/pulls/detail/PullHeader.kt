@@ -97,13 +97,20 @@ fun StackSection(pull: PullDetail, modifier: Modifier = Modifier) {
             description = "This pull request is $position of ${pull.stack.size}",
             icon = Octicons.Stack16,
             onClick = { expanded = !expanded },
-            trailing = { Octicon(if (expanded) Octicons.ChevronUp16 else Octicons.ChevronDown16, null, tint = PrimerTheme.colors.foreground.muted) },
+            trailing = {
+                Octicon(if (expanded) Octicons.ChevronUp16 else Octicons.ChevronDown16, null, tint = PrimerTheme.colors.foreground.muted)
+            },
         )
         if (expanded) {
             // The lowest one is merged first and stands at the bottom, like in a pile.
             pull.stack.asReversed().forEach { entry ->
                 Divider()
-                LinkedSubjectRow(entry, pull.repo, Modifier.padding(horizontal = 12.dp), trailing = if (entry.id == pull.id) { { Label("Current") } } else null)
+                LinkedSubjectRow(
+                    entry,
+                    pull.repo,
+                    Modifier.padding(horizontal = 12.dp),
+                    trailing = if (entry.id == pull.id) { { Label("Current") } } else null,
+                )
             }
         }
     }

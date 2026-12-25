@@ -129,7 +129,10 @@ fun IssueForm.toBody(values: Map<String, FormValue>): String =
 private fun FormElement.Field.answer(value: FormValue): String {
     if (input is FormInput.Checkboxes) {
         val checked = (value as FormValue.Choice).indices
-        return input.options.withIndex().joinToString("\n") { (index, option) -> "- [${if (index in checked) "x" else " "}] ${option.label}" }
+        return input.options.withIndex().joinToString("\n") { (index, option) ->
+            val mark = if (index in checked) "x" else " "
+            "- [$mark] ${option.label}"
+        }
     }
     if (value.isEmpty()) return "_No response_"
     return when (value) {

@@ -47,7 +47,8 @@ fun MilestoneScreen(repo: RepoId, number: Int, model: MilestoneModel = koinViewM
     Column {
         TopBar("Milestone", subtitle = "$repo", onBack = navigator::back) {
             if (milestone != null) {
-                val changes = milestoneMenu(milestone, { editing = true }, model::setClosed, { askToDelete(milestone) }).takeIf { header?.canTriage == true }
+                val changes = milestoneMenu(milestone, { editing = true }, model::setClosed, { askToDelete(milestone) })
+                    .takeIf { header?.canTriage == true }
                 val links = listOf(
                     MenuItem("Share", Octicons.ShareAndroid16, startsGroup = changes != null) { navigator.share(milestone.url) },
                     MenuItem("Open in browser", Octicons.LinkExternal16) { navigator.openInBrowser(milestone.url) },
@@ -89,7 +90,7 @@ private fun MilestoneIssues(milestone: Milestone, repo: RepoId, model: Milestone
 @Composable
 private fun MilestoneHeader(milestone: Milestone, repo: RepoId) {
     Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
-        SelectionContainer { Text(milestone.title, style = PrimerTheme.typography.titleLarge) }
+        SelectionContainer { Text(milestone.title.trim(), style = PrimerTheme.typography.titleLarge) }
         MilestoneDates(milestone)
         MilestoneProgress(milestone)
         if (milestone.descriptionHtml.isNotBlank()) GitHubHtml(milestone.descriptionHtml, repo = repo, compact = true)

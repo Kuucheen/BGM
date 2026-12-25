@@ -4,7 +4,14 @@ package io.github.kuucheen.bettergithub.feature.search.explore
 data class ExploreDocument(val fields: Map<String, String>, val items: List<String>, val body: String) {
     val title: String? get() = fields["display_name"]
 
+    /** [body] without the addresses of its links. */
+    val plainText: String get() = body.replace(link, "$1").replace(Regex("""\s+"""), " ")
+
+    /** The entries of a field such as `aliases: reactjs, react-js`. */
+    fun list(name: String): List<String> = fields[name].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
+
     companion object {
+        private val link = Regex("""!?\[([^]]*)]\([^)]*\)""")
         private val field = Regex("""([a-z_]+):\s*(.*)""")
 
         /** Reads the metadata between the lines `---` and the Markdown text after them. */
@@ -23,12 +30,17 @@ data class ExploreDocument(val fields: Map<String, String>, val items: List<Stri
                         name = match.groupValues[1]
                         fields[name] = match.groupValues[2].trim()
                     }
-                    line.trimStart().startsWith("- ") -> if (name == "items") items += line.trimStart().removePrefix("- ").unquoted()
+                    line.trimStart().startsWith("- ") ->
+                        if (name == "items") items += line.trimStart().removePrefix("- ").trim().unquoted()
                     // Long values continue in the next line.
                     name != null -> fields[name] = "${fields[name]} ${line.trim()}".trim()
                 }
             }
-            return ExploreDocument(fields.mapValues { it.value.unquoted() }.filterValues { it.isNotEmpty() }, items, lines.drop(end + 1).joinToString("\n").trim())
+            return ExploreDocument(
+                fields = fields.mapValues { it.value.unquoted() }.filterValues { it.isNotEmpty() },
+                items = items,
+                body = lines.drop(end + 1).joinToString("\n").trim(),
+            )
         }
 
         private fun String.unquoted(): String {

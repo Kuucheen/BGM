@@ -43,7 +43,11 @@ internal fun IssuePicker(title: String, issue: LinkedSubject, onDismiss: () -> U
         StateIcon(found.subject.state, Modifier.padding(top = 2.dp))
         Column {
             Text(found.subject.title, style = PrimerTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("${found.subject.repo}#${found.subject.number}", style = PrimerTheme.typography.caption, color = PrimerTheme.colors.foreground.muted)
+            Text(
+                "${found.subject.repo}#${found.subject.number}",
+                style = PrimerTheme.typography.caption,
+                color = PrimerTheme.colors.foreground.muted,
+            )
         }
     }
 }

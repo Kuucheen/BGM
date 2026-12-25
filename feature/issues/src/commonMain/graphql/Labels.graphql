@@ -19,11 +19,17 @@ fragment LabelRow on Label {
   name
   color
   description
-  issues(states: OPEN) {
-    totalCount
-  }
-  pullRequests(states: OPEN) {
-    totalCount
+}
+
+# GitHub needs several seconds for this in large repositories, so the list doesn't wait for it.
+query LabelCounts($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ... on Label {
+      id
+      issues(states: OPEN) {
+        totalCount
+      }
+    }
   }
 }
 

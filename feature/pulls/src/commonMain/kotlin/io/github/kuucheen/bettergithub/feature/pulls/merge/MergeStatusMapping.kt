@@ -79,7 +79,8 @@ private fun PullMergeStatusQuery.PullRequest.toReviewStatus(): ReviewStatus {
     val reviews = latestOpinionatedReviews?.nodes.orEmpty().filterNotNull()
     val requests = reviewRequests?.nodes.orEmpty().filterNotNull().mapNotNull { request ->
         val reviewer = request.requestedReviewer
-        val name = reviewer?.onUser?.login ?: reviewer?.onBot?.login ?: reviewer?.onMannequin?.login ?: reviewer?.onTeam?.name ?: reviewer?.onEnterpriseTeam?.name
+        val name = reviewer?.onUser?.login ?: reviewer?.onBot?.login ?: reviewer?.onMannequin?.login
+            ?: reviewer?.onTeam?.name ?: reviewer?.onEnterpriseTeam?.name
         name?.let { it to request.asCodeOwner }
     }
     return ReviewStatus(

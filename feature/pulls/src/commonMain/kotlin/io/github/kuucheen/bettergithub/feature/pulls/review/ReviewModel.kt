@@ -114,7 +114,12 @@ class ReviewModel(
         _changes.emit(Unit)
     }
 
-    fun commitSuggestion(head: PullHead, thread: ReviewThread, comment: CommentUi, suggestion: String) = action("suggestion:${comment.id}") {
+    fun commitSuggestion(
+        head: PullHead,
+        thread: ReviewThread,
+        comment: CommentUi,
+        suggestion: String,
+    ) = action("suggestion:${comment.id}") {
         requests.commitSuggestion(head, thread, comment, suggestion)
         showMessage("The suggestion was committed")
         reloadThreads(published = true)

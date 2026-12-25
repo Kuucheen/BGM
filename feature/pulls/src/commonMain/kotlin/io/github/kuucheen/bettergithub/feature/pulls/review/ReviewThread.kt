@@ -39,7 +39,9 @@ data class ReviewThread(
 
     fun changeComment(id: String, change: (CommentUi) -> CommentUi?): ReviewThread? {
         if (comments.none { it.comment.id == id }) return this
-        val changed = comments.mapNotNull { entry -> if (entry.comment.id == id) change(entry.comment)?.let { entry.copy(comment = it) } else entry }
+        val changed = comments.mapNotNull { entry ->
+            if (entry.comment.id == id) change(entry.comment)?.let { entry.copy(comment = it) } else entry
+        }
         return if (changed.isEmpty()) null else copy(comments = changed)
     }
 }

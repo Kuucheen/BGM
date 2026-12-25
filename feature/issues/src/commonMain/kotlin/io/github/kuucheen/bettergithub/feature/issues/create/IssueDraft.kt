@@ -3,6 +3,7 @@ package io.github.kuucheen.bettergithub.feature.issues.create
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -46,9 +47,12 @@ class IssueDraft internal constructor(
         private set
     var extras: IssueExtras by mutableStateOf(IssueExtras())
 
-    /** True after an attempt to send the form with something missing. */
-    var showsErrors: Boolean by mutableStateOf(false)
+    /** How often the user tried to send the issue. */
+    var attempts: Int by mutableIntStateOf(0)
         private set
+
+    /** What is missing is only marked after the first attempt. */
+    val showsErrors: Boolean get() = attempts > 0
 
     private val answers = mutableStateMapOf<String, FormValue>().apply {
         form?.fields.orEmpty().forEach { field -> put(field.id, field.decode(drafts.get("$key:field:${field.id}")) ?: field.initial) }
@@ -76,7 +80,7 @@ class IssueDraft internal constructor(
 
     /** True when everything required is filled in. Otherwise the missing answers are marked. */
     fun validate(): Boolean {
-        showsErrors = true
+        attempts++
         return title.isNotBlank() && form?.fields.orEmpty().all { it.errorFor(answer(it)) == null }
     }
 

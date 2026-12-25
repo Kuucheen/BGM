@@ -21,6 +21,7 @@ import io.github.kuucheen.bettergithub.feature.profile.RepoItem
 import io.github.kuucheen.bettergithub.feature.profile.graphql.TeamDetailsQuery
 import io.github.kuucheen.bettergithub.feature.profile.graphql.TeamMembersQuery
 import io.github.kuucheen.bettergithub.feature.profile.graphql.TeamRepositoriesQuery
+import io.github.kuucheen.bettergithub.feature.profile.toItem
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
@@ -58,7 +59,7 @@ class TeamModel(private val org: String, private val slug: String, private val g
     }
 
     val members: Pager<TeamMember> = pager({ it.person.id }) { cursor ->
-        val page = github.query(TeamMembersQuery(org, slug, null, cursor)).organization?.team?.members ?: throw GitHubException.NotFound()
+        val page = github.query(TeamMembersQuery(org, slug, cursor)).organization?.team?.members ?: throw GitHubException.NotFound()
         val members = page.edges.orEmpty().mapNotNull { edge ->
             edge?.node?.personFields?.let { TeamMember(it.toItem(), edge.role == TeamMemberRole.MAINTAINER) }
         }
@@ -68,7 +69,7 @@ class TeamModel(private val org: String, private val slug: String, private val g
     val children: Pager<TeamItem> = pager(TeamItem::id) { Page(github.childTeams(org, slug), null) }
 
     val repositories: Pager<TeamRepo> = pager({ it.repo.id }) { cursor ->
-        val page = github.query(TeamRepositoriesQuery(org, slug, null, cursor)).organization?.team?.repositories ?: throw GitHubException.NotFound()
+        val page = github.query(TeamRepositoriesQuery(org, slug, cursor)).organization?.team?.repositories ?: throw GitHubException.NotFound()
         val repos = page.edges.orEmpty().mapNotNull { edge -> edge?.node?.repoFields?.let { TeamRepo(it.toItem(), edge.permission) } }
         Page(repos, page.pageInfo.endCursor.takeIf { page.pageInfo.hasNextPage }, page.totalCount)
     }
@@ -80,6 +81,7 @@ class TeamModel(private val org: String, private val slug: String, private val g
     }
 
     fun setMaintainer(member: TeamMember, isMaintainer: Boolean) {
+        if (member.person.id in running.value) return
         val show = { value: Boolean -> members.update { all -> all.map { if (it.person.id == member.person.id) it.copy(isMaintainer = value) else it } } }
         show(isMaintainer)
         action(member.person.id, onError = { show(!isMaintainer) }) {
@@ -100,6 +102,7 @@ class TeamModel(private val org: String, private val slug: String, private val g
     }
 
     fun setRole(entry: TeamRepo, role: RepoRole) {
+        if (entry.repo.id in running.value) return
         val show = { value: RepositoryPermission -> repositories.update { all -> all.map { if (it.repo.id == entry.repo.id) it.copy(permission = value) else it } } }
         show(role.permission)
         action(entry.repo.id, onError = { show(entry.permission) }) {

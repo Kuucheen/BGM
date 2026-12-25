@@ -37,7 +37,9 @@ fun IssuesScreen(repo: RepoId, search: String?) {
             MenuItem("Milestones", Octicons.Milestone16) { navigator.navigate(Route.Milestones(repo)) },
         ),
         actions = {
-            if (overview.valueOrNull?.canCreate == true) IconButton(Octicons.Plus24, "New issue", { navigator.navigate(Route.NewIssue(repo)) })
+            if (overview.valueOrNull?.canCreate == true) {
+                IconButton(Octicons.Plus24, "New issue", { navigator.navigate(Route.NewIssue(repo)) })
+            }
         },
     ) {
         IssueList(model, showRepo = false) {

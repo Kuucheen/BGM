@@ -41,7 +41,13 @@ import io.github.kuucheen.bettergithub.feature.actions.shared.rememberNow
 private const val MANY_JOBS = 12
 
 /** The jobs of a run. Long lists only show those groups open where something is going on or went wrong. */
-fun LazyListScope.jobGroups(repo: RepoId, groups: List<JobGroup>, expansion: MutableMap<String, Boolean>, mayRerun: Boolean, model: RunModel) {
+fun LazyListScope.jobGroups(
+    repo: RepoId,
+    groups: List<JobGroup>,
+    expansion: MutableMap<String, Boolean>,
+    mayRerun: Boolean,
+    model: RunModel,
+) {
     val count = groups.sumOf { it.entries.size }
     item(key = "jobs") { SectionHeader("Jobs", count = count) }
     groups.forEach { group ->
@@ -52,7 +58,9 @@ fun LazyListScope.jobGroups(repo: RepoId, groups: List<JobGroup>, expansion: Mut
         val isOpen = expansion[group.title] ?: (count <= MANY_JOBS || group.state.isFailure)
         item(key = "group:${group.title}") { GroupRow(group, isOpen) { expansion[group.title] = !isOpen } }
         if (isOpen) {
-            items(group.entries, key = { "job:${it.job.id}" }) { entry -> JobRow(repo, entry, mayRerun, model, Modifier.padding(start = 24.dp)) }
+            items(group.entries, key = { "job:${it.job.id}" }) { entry ->
+                JobRow(repo, entry, mayRerun, model, Modifier.padding(start = 24.dp))
+            }
         }
     }
 }
@@ -64,7 +72,9 @@ private fun GroupRow(group: JobGroup, isOpen: Boolean, onClick: () -> Unit) {
         leading = { RunStateIcon(group.state) },
         trailing = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                MutedCaption(if (group.finished == group.entries.size) "${group.entries.size} jobs" else "${group.finished} of ${group.entries.size}")
+                MutedCaption(
+                    if (group.finished == group.entries.size) "${group.entries.size} jobs" else "${group.finished} of ${group.entries.size}",
+                )
                 Octicon(if (isOpen) Octicons.ChevronUp16 else Octicons.ChevronDown16, null, tint = PrimerTheme.colors.foreground.muted)
             }
         },
@@ -87,7 +97,13 @@ fun JobRow(repo: RepoId, entry: JobEntry, mayRerun: Boolean, model: RunModel, mo
             leading = { RunStateIcon(job.state) },
             trailing = { MutedCaption(job.duration(now)?.formatShort() ?: job.state.title) },
         ) {
-            Text(entry.label, style = PrimerTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                entry.label,
+                style = PrimerTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             job.currentStep()?.let {
                 Text(
                     it, style = PrimerTheme.typography.caption, color = PrimerTheme.colors.foreground.muted, maxLines = 1,

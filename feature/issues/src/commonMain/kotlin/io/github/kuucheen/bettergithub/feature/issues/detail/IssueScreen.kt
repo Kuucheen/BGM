@@ -58,7 +58,9 @@ fun IssueScreen(route: Route.Issue) {
     val listState = rememberLazyListState()
     val issue = state.valueOrNull
     ShowMessages(model)
-    LaunchedEffect(isPullRequest) { if (isPullRequest) navigator.replace(Route.Pull(route.repo, route.number, commentId = route.commentId)) }
+    LaunchedEffect(isPullRequest) {
+        if (isPullRequest) navigator.replace(Route.Pull(route.repo, route.number, commentId = route.commentId))
+    }
     Column {
         // The title moves into the bar as soon as it has been scrolled away.
         val showTitle by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
@@ -134,7 +136,8 @@ private fun IssueHeader(issue: IssueDetails) {
                 if (issue.metadata.isLocked) IconText("Locked", Octicons.Lock16)
             },
         )
-        val origin = issue.relations.parent?.subject?.let { "Parent issue" to it } ?: issue.relations.duplicateOf?.let { "Duplicate of" to it }
+        val origin = issue.relations.parent?.let { "Parent issue" to it.subject }
+            ?: issue.relations.duplicateOf?.let { "Duplicate of" to it }
         if (origin != null) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
                 Text(origin.first, style = PrimerTheme.typography.caption, color = PrimerTheme.colors.foreground.muted)
@@ -149,7 +152,11 @@ private fun IssueHeader(issue: IssueDetails) {
 private fun GapRow(gap: TimelineLine.Gap, loading: Boolean, onLoad: () -> Unit) {
     val colors = PrimerTheme.colors
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp).background(colors.background.muted).border(1.dp, colors.border.muted).padding(12.dp),
+        Modifier.fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .background(colors.background.muted)
+            .border(1.dp, colors.border.muted)
+            .padding(12.dp),
         Arrangement.spacedBy(8.dp),
         Alignment.CenterHorizontally,
     ) {

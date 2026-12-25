@@ -45,11 +45,10 @@ class ActionsApi(private val github: GitHubClient, private val repo: RepoId) {
     // region Workflows
 
     fun workflows(): Flow<Cached<List<Workflow>>> =
-        github.cachedGet<WorkflowPage>("$actions/workflows", "per_page" to PAGE_SIZE).completed({ it.workflows }, { it.totalCount }) { page ->
-            github.get<WorkflowPage>("$actions/workflows", "per_page" to PAGE_SIZE, "page" to page)
-        }
-
-    suspend fun workflow(id: Long): Workflow = github.get("$actions/workflows/$id")
+        github.cachedGet<WorkflowPage>("$actions/workflows", "per_page" to PAGE_SIZE)
+            .completed({ it.workflows }, { it.totalCount }) { page ->
+                github.get<WorkflowPage>("$actions/workflows", "per_page" to PAGE_SIZE, "page" to page)
+            }
 
     suspend fun workflowFile(path: String, ref: String?): WorkflowFile =
         parseWorkflowFile(github.getText("$root/contents/${path.encodePath()}", "ref" to ref))
@@ -188,7 +187,11 @@ class ActionsApi(private val github: GitHubClient, private val repo: RepoId) {
     suspend fun runners(cursor: String?): Page<Runner> = github.getPage("$actions/runners", cursor, itemsKey = "runners")
 
     suspend fun runnerGroups(): List<RunnerGroup> = github.getPage<RunnerGroup>(
-        "/orgs/${repo.owner}/actions/runner-groups", null, "visible_to_repository" to repo.name, itemsKey = "runner_groups", perPage = PAGE_SIZE,
+        "/orgs/${repo.owner}/actions/runner-groups",
+        null,
+        "visible_to_repository" to repo.name,
+        itemsKey = "runner_groups",
+        perPage = PAGE_SIZE,
     ).items
 
     suspend fun removeRunner(id: Long) = github.delete("$actions/runners/$id")
@@ -198,7 +201,11 @@ class ActionsApi(private val github: GitHubClient, private val repo: RepoId) {
     private fun attemptPath(attempt: Int?) = if (attempt == null) "" else "/attempts/$attempt"
 
     /** Adds the entries of all further pages. A stored first page is shown as it is until the current one arrives. */
-    private fun <P, T> Flow<Cached<P>>.completed(items: (P) -> List<T>, total: (P) -> Int, load: suspend (page: Int) -> P): Flow<Cached<List<T>>> =
+    private fun <P, T> Flow<Cached<P>>.completed(
+        items: (P) -> List<T>,
+        total: (P) -> Int,
+        load: suspend (page: Int) -> P,
+    ): Flow<Cached<List<T>>> =
         map { cached ->
             val all = items(cached.value).toMutableList()
             var page = 2

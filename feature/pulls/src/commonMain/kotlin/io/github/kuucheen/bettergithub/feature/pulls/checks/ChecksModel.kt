@@ -30,7 +30,8 @@ class ChecksModel(private val repo: RepoId, private val number: Int, private val
         val checks = mutableListOf<Check>()
         var cursor: String? = null
         do {
-            val pull = github.query(PullChecksQuery(repo.owner, repo.name, number, cursor)).repository?.pullRequest ?: throw GitHubException.NotFound()
+            val pull = github.query(PullChecksQuery(repo.owner, repo.name, number, cursor)).repository?.pullRequest
+                ?: throw GitHubException.NotFound()
             val page = pull.statusCheckRollup?.contexts ?: break
             page.nodes.orEmpty().mapNotNullTo(checks) { it?.checkRunItem?.toCheck() ?: it?.statusItem?.toCheck() }
             cursor = page.pageInfo.endCursor.takeIf { page.pageInfo.hasNextPage }
@@ -63,7 +64,8 @@ class ChecksModel(private val repo: RepoId, private val number: Int, private val
 
     /** GitHub needs a few seconds until it reports the new attempt. */
     private fun showQueued(affected: (Check) -> Boolean) {
-        checks.update { all -> all.map { if (affected(it) && it.state in RERUNNABLE) it.copy(state = CheckState.Queued, startedAt = null, completedAt = null) else it } }
+        val queued = { check: Check -> check.copy(state = CheckState.Queued, startedAt = null, completedAt = null) }
+        checks.update { all -> all.map { if (affected(it) && it.state in RERUNNABLE) queued(it) else it } }
         showMessage("Checks were started again")
     }
 

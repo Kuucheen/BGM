@@ -15,7 +15,6 @@ import io.github.kuucheen.bettergithub.feature.issues.milestones.MilestoneModel
 import io.github.kuucheen.bettergithub.feature.issues.milestones.MilestoneScreen
 import io.github.kuucheen.bettergithub.feature.issues.milestones.MilestonesModel
 import io.github.kuucheen.bettergithub.feature.issues.milestones.MilestonesScreen
-import io.ktor.http.parameters
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 

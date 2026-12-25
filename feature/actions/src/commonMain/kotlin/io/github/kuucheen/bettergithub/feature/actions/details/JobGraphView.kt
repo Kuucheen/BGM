@@ -46,7 +46,9 @@ private val STAGE_GAP = 40.dp
 @Composable
 fun JobGraphView(nodes: List<GraphNode>, onOpen: (GraphNode) -> Unit, modifier: Modifier = Modifier) {
     val stages = remember(nodes) { nodes.groupBy { it.stage }.toList().sortedBy { it.first }.map { it.second } }
-    val places = remember(stages) { stages.flatMapIndexed { column, stage -> stage.mapIndexed { row, node -> node.key to (column to row) } }.toMap() }
+    val places = remember(stages) {
+        stages.flatMapIndexed { column, stage -> stage.mapIndexed { row, node -> node.key to (column to row) } }.toMap()
+    }
     val line = PrimerTheme.colors.border.default
     val width = (NODE_WIDTH + STAGE_GAP) * stages.size - STAGE_GAP
     val height = (NODE_HEIGHT + NODE_GAP) * stages.maxOf { it.size } - NODE_GAP

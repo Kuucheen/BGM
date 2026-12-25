@@ -10,11 +10,21 @@ import io.github.kuucheen.bettergithub.core.conversation.rememberComposerState
 import io.github.kuucheen.bettergithub.core.designsystem.Banner
 import io.github.kuucheen.bettergithub.core.designsystem.BannerVariant
 import io.github.kuucheen.bettergithub.core.designsystem.BottomSheet
+import io.github.kuucheen.bettergithub.core.designsystem.LinkText
 import io.github.kuucheen.bettergithub.core.markup.MarkdownEditor
 
-/** Writes a comment on lines or on a whole file. [suggestedLines] is the code a suggested change starts with. */
+/**
+ * Writes a comment on lines or on a whole file. [suggestedLines] is the code a suggested change starts with.
+ * [onCommentOnFile] switches from the lines to the whole file.
+ */
 @Composable
-fun CommentSheet(target: CommentTarget, suggestedLines: String?, context: ThreadContext, onDismiss: () -> Unit) {
+fun CommentSheet(
+    target: CommentTarget,
+    suggestedLines: String?,
+    context: ThreadContext,
+    onDismiss: () -> Unit,
+    onCommentOnFile: () -> Unit,
+) {
     val state = rememberComposerState("comment:${context.repo}#${target.path}:${target.range?.describe()}")
     val name = target.path.substringAfterLast('/')
     val send = { action: String, startReview: Boolean ->
@@ -25,6 +35,7 @@ fun CommentSheet(target: CommentTarget, suggestedLines: String?, context: Thread
     }
     BottomSheet(onDismiss, title = if (target.range == null) "Comment on $name" else "Comment on ${target.range.describe()}") {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
+            if (target.range != null) LinkText("Comment on the whole file instead", onCommentOnFile)
             MarkdownEditor(
                 text = state.text,
                 onTextChange = state::changeText,

@@ -24,7 +24,6 @@ fragment PersonProfile on User {
   company
   location
   websiteUrl
-  createdAt
   isViewer
   isHireable
   isEmployee
@@ -95,7 +94,6 @@ fragment OrganizationProfile on Organization {
   websiteUrl
   email
   twitterUsername
-  createdAt
   archivedAt
   isVerified
   isSponsoringViewer
@@ -163,7 +161,6 @@ fragment PinnedItems on ProfileOwner {
 }
 
 fragment StatusFields on UserStatus {
-  id
   emoji
   emojiHTML
   message

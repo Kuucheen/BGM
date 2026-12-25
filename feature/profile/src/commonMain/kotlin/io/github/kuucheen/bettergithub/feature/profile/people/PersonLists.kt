@@ -49,6 +49,7 @@ class PersonListModel(private val login: String, private val kind: PersonListKin
     }
 
     fun toggleFollow(person: PersonItem) {
+        if (person.id in running.value) return
         people.showFollowing(person, !person.isFollowing)
         action(person.id, onError = { people.showFollowing(person, person.isFollowing) }) { github.setFollowing(person, !person.isFollowing) }
     }

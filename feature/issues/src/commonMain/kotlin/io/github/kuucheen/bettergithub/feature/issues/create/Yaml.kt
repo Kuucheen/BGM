@@ -107,7 +107,8 @@ private class YamlParser(text: String) {
     private fun parsePlainText(first: String, parentIndent: Int): String? {
         val parts = mutableListOf(first.withoutComment())
         // Text can go on in the next line, unless a comment ended it.
-        while (index < lines.size && !lines[index].isBlankOrComment() && indentOf(lines[index]) > parentIndent && first.withoutComment() == first.trimEnd()) {
+        val canContinue = first.withoutComment() == first.trimEnd()
+        while (canContinue && index < lines.size && !lines[index].isBlankOrComment() && indentOf(lines[index]) > parentIndent) {
             if (keyOf(lines[index].trim()) != null) fail("Unexpected key")
             parts += lines[index++].trim().withoutComment()
         }
@@ -314,7 +315,11 @@ private class FlowReader(private val text: String) {
     }
 
     private fun Int.toText(): String =
-        if (this < 0x10000) toChar().toString() else charArrayOf((0xD7C0 + (this shr 10)).toChar(), (0xDC00 + (this and 0x3FF)).toChar()).concatToString()
+        if (this < 0x10000) {
+            toChar().toString()
+        } else {
+            charArrayOf((0xD7C0 + (this shr 10)).toChar(), (0xDC00 + (this and 0x3FF)).toChar()).concatToString()
+        }
 
     /** Line breaks within quotes count as spaces, and empty lines as line breaks. */
     private fun String.foldLines(): String = replace(LINE_BREAKS) { if (it.value.length == 1) " " else it.value.drop(1) }

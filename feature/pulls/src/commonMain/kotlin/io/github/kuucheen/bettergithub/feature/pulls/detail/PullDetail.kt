@@ -72,11 +72,13 @@ fun PullDetailQuery.Data.toDetail(repo: RepoId, number: Int): PullDetail {
         deletions = pull.deletions,
         mergedBy = pull.mergedBy?.actorFields?.toUi(),
         mergedAt = pull.mergedAt,
-        stack = pull.stack?.entries?.nodes.orEmpty().filterNotNull().sortedBy { it.position }.mapNotNull { it.pullRequest?.pullReference?.toUi() },
+        stack = pull.stack?.entries?.nodes.orEmpty().filterNotNull().sortedBy { it.position }
+            .mapNotNull { it.pullRequest?.pullReference?.toUi() },
         isAuthor = pull.viewerDidAuthor,
         canUpdate = pull.viewerCanUpdate,
         canCommitSuggestions = pull.viewerCanApplySuggestion,
         maintainersCanPush = pull.maintainerCanModify.takeIf { pull.isCrossRepository },
-        lastReviewedSha = pull.viewerLatestReview?.takeIf { it.state != PullRequestReviewState.PENDING }?.commit?.oid?.takeIf { it != head.sha },
+        lastReviewedSha = pull.viewerLatestReview?.takeIf { it.state != PullRequestReviewState.PENDING }?.commit?.oid
+            ?.takeIf { it != head.sha },
     )
 }

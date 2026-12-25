@@ -51,7 +51,9 @@ fun WorkflowHeader(repo: RepoId, workflow: Workflow?, totalRuns: Int?, mayChange
     Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(
-                Modifier.weight(1f).clip(PrimerShape).clickable(onClickLabel = "Choose a workflow") { choosing = true }.padding(vertical = 4.dp),
+                Modifier.weight(1f).clip(PrimerShape).clickable(
+                    onClickLabel = "Choose a workflow",
+                ) { choosing = true }.padding(vertical = 4.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -89,7 +91,9 @@ private fun WorkflowMenu(repo: RepoId, workflow: Workflow, mayChange: Boolean, m
             add(MenuItem("View workflow file", Octicons.FileCode16) { navigator.navigate(Route.File(repo, path = workflow.path)) })
         }
         if (address != null) {
-            add(MenuItem("Copy status badge", Octicons.Copy16, description = "As Markdown") { copy("[![${workflow.title}]($address/badge.svg)]($address)") })
+            add(
+                MenuItem("Copy status badge", Octicons.Copy16, description = "As Markdown") { copy("[![${workflow.title}]($address/badge.svg)]($address)") },
+            )
             add(MenuItem("Copy link", Octicons.Link16) { copy(address) })
         }
         if (mayChange && workflow.isActive) {
@@ -105,7 +109,8 @@ private fun WorkflowMenu(repo: RepoId, workflow: Workflow, mayChange: Boolean, m
 private fun WorkflowNotice(workflow: Workflow, mayChange: Boolean, model: ActionsModel) {
     val text = when (workflow.state) {
         "disabled_manually" -> "This workflow was disabled manually."
-        "disabled_inactivity" -> "This scheduled workflow is disabled because there hasn't been activity in this repository for at least 60 days."
+        "disabled_inactivity" ->
+            "This scheduled workflow is disabled because there hasn't been activity in this repository for at least 60 days."
         "disabled_fork" -> "This workflow is disabled because this repository is a fork and it runs on a schedule."
         "deleted" -> "The file of this workflow was deleted."
         else -> return
