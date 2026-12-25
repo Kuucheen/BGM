@@ -28,8 +28,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.ByteArrayInputStream
 import kotlin.math.roundToInt
 
@@ -41,16 +39,6 @@ internal actual fun rememberPageView(isDark: Boolean, events: PageEvents): PageV
     DisposableEffect(view) { onDispose { view?.close() } }
     return view?.takeIf { it.isWorking }
 }
-
-@Serializable
-private class PageMessage(
-    val type: String,
-    val height: Float = 0f,
-    val top: Float = 0f,
-    val url: String = "",
-    val alt: String = "",
-    val text: String = "",
-)
 
 /** Lives as long as the screen, so that scrolling the page out of sight doesn't load it again. */
 private class AndroidPageView(context: Context, isDark: Boolean, private val events: PageEvents) : PageView {
@@ -137,24 +125,13 @@ private class AndroidPageView(context: Context, isDark: Boolean, private val eve
         val (here, there) = view.createWebMessageChannel()
         here.setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
             override fun onMessage(port: WebMessagePort, message: WebMessage) {
-                if (port === page) message.data?.let(::receive)
+                if (port === page) message.data?.let { PageMessage.parse(it).sendTo(events) }
             }
         })
         page = here
         view.postWebMessage(WebMessage("connect", arrayOf(there)), Uri.parse(address))
         unansweredSearches.forEach { here.postMessage(WebMessage(it)) }
         unansweredSearches.clear()
-    }
-
-    private fun receive(json: String) {
-        val message = Json.decodeFromString<PageMessage>(json)
-        when (message.type) {
-            "height" -> events.onHeight(message.height)
-            "place" -> events.onPlace(message.top)
-            "open" -> events.onOpen(message.url)
-            "image" -> events.onImage(message.url, message.alt)
-            "copy" -> events.onCopy(message.text)
-        }
     }
 
     private inner class PageClient : WebViewClient() {
@@ -185,6 +162,4 @@ private class AndroidPageView(context: Context, isDark: Boolean, private val eve
 
 private fun notFound() = WebResourceResponse("text/plain", null, 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
 
-/** Browsers find out about the other kinds of images on their own. */
-private fun mimeType(address: String): String =
-    if (address.substringBefore('?').substringBefore('#').endsWith(".svg", ignoreCase = true)) "image/svg+xml" else "image/*"
+private fun mimeType(address: String): String = if (isSvg(address)) "image/svg+xml" else "image/*"

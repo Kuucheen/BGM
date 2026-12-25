@@ -1,0 +1,145 @@
+# Builds the .apk and the .ipa. Every published release gets both, named after its tag. Pull requests that touch the iOS
+# app, and runs started by hand, only keep them as artifacts of the run.
+name: Build
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/build.yml
+      - iosApp/**
+      - "**/src/iosMain/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Runners have less memory than the machines gradle.properties is made for.
+  GRADLE_OPTS: -Dorg.gradle.workers.max=3
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=${TAG#v}
+          version=${version:-$(sed -n 's/^bgm.version=//p' gradle.properties)}
+          [[ $version =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || { echo "::error::Tags have to look like v1.2.3, not $TAG"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Prepare signing
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          [[ -n $KEYSTORE && -n $PASSWORD ]] || { echo "::error::The secrets with the signing key are missing, see README.md"; exit 1; }
+          base64 -d <<< "$KEYSTORE" > release.jks
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=release\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > keystore.properties
+      - run: ./gradlew --console=plain :androidApp:assembleRelease "-Pbgm.version=$VERSION" "-Pbgm.build=$GITHUB_RUN_NUMBER"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+      - run: mv androidApp/build/outputs/apk/release/androidApp-release.apk "BetterGitHubMobile-$VERSION.apk"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: "*.apk"
+          if-no-files-found: error
+
+  ios:
+    needs: version
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      # Linking all shared code at once takes more than anything else.
+      GRADLE_OPTS: -Dorg.gradle.workers.max=3 -Dorg.gradle.jvmargs=-Xmx5g
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ hashFiles('gradle/libs.versions.toml') }}
+      - run: iosApp/build-ipa.sh "BetterGitHubMobile-$VERSION.ipa" "$VERSION" "$GITHUB_RUN_NUMBER"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ipa
+          path: "*.ipa"
+          if-no-files-found: error
+
+  # Nobody can try out an .ipa on a runner, but a simulator shows whether the app starts and what it looks like.
+  ios-screens:
+    if: github.event_name != 'release'
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      GRADLE_OPTS: -Dorg.gradle.workers.max=3 -Dorg.gradle.jvmargs=-Xmx5g
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ hashFiles('gradle/libs.versions.toml') }}
+      - run: |
+          node tools/api-proxy.mjs &
+          iosApp/screenshots.sh screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROXY_USER: ${{ github.repository_owner }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-screenshots
+          path: screenshots
+
+  release:
+    if: github.event_name == 'release'
+    needs: [version, android, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: gh release upload "$TAG" ./*.apk ./*.ipa --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}

@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.kuucheen.bettergithub"
         minSdk = libs.versions.androidMinSdk.get().toInt()
         targetSdk = libs.versions.androidTargetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.gradleProperty("bgm.build").getOrElse("1").toInt()
+        versionName = providers.gradleProperty("bgm.version").get()
         buildConfigField("String", "OAUTH_CLIENT_ID", "\"${providers.gradleProperty("bgm.oauthClientId").getOrElse("")}\"")
     }
 

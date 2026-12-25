@@ -1,8 +1,18 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+
 plugins {
     id("bgm.kmp.compose")
 }
 
 kotlin {
+    // What the Xcode project in iosApp links. There are only such targets when iOS is turned on.
+    targets.withType<KotlinNativeTarget>().configureEach {
+        binaries.framework {
+            baseName = "Shared"
+            isStatic = true
+            binaryOption("bundleId", "io.github.kuucheen.bettergithub.shared")
+        }
+    }
     sourceSets {
         commonMain.dependencies {
             api(projects.core.common)
