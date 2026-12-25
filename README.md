@@ -178,7 +178,9 @@ To verify that all shared modules compile for iOS without opening Xcode, run:
 ./gradlew compileIos -Pbgm.enableIos=true
 ```
 
-## Licenses
+## License
+
+Better GitHub Mobile is available under the [MIT License](LICENSE). It includes third-party work under these licenses:
 
 - [Mona Sans](licenses/MonaSans-OFL.txt): SIL Open Font License
 - [Octicons](licenses/Octicons-MIT.txt), Primer design tokens, and [github-markdown-css](licenses/github-markdown-css-MIT.txt): MIT
