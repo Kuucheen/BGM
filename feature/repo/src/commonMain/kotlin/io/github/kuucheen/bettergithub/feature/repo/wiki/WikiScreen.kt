@@ -96,7 +96,7 @@ fun WikiScreen(repo: RepoId, page: String?) {
     RepoScaffold(
         repo = repo,
         tab = RepoTab.Wiki,
-        menu = if (canWrite) wikiMenu(repo, web) else emptyList(),
+        menu = if (canWrite) wikiMenu(repo, page) else emptyList(),
         actions = { if (pages.isNotEmpty()) IconButton(Octicons.ListUnordered16, "Pages", { choosing = true }) },
     ) {
         when (val current = state) {
@@ -116,13 +116,15 @@ fun WikiScreen(repo: RepoId, page: String?) {
 }
 
 @Composable
-private fun wikiMenu(repo: RepoId, web: String): List<MenuItem> {
+private fun wikiMenu(repo: RepoId, page: String?): List<MenuItem> {
     val navigator = LocalNavigator.current
     val home = navigator.webUrl(Route.Wiki(repo)).orEmpty()
+    // The address of the wiki itself can't be edited, only that of its first page.
+    val current = navigator.webUrl(Route.Wiki(repo, page ?: "Home")).orEmpty()
     return listOf(
-        MenuItem("Edit page", Octicons.Pencil16, description = "Opens in the browser") { navigator.openInBrowser("$web/_edit") },
+        MenuItem("Edit page", Octicons.Pencil16, description = "Opens in the browser") { navigator.openInBrowser("$current/_edit") },
         MenuItem("New page", Octicons.Plus16, description = "Opens in the browser") { navigator.openInBrowser("$home/_new") },
-        MenuItem("Page history", Octicons.History16, description = "Opens in the browser") { navigator.openInBrowser("$web/_history") },
+        MenuItem("Page history", Octicons.History16, description = "Opens in the browser") { navigator.openInBrowser("$current/_history") },
     )
 }
 

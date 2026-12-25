@@ -20,7 +20,7 @@ enum class OrgSettingsGroup(val title: String?) {
  */
 enum class OrgSettingsSection(val path: String, val title: String, val icon: ImageVector, val group: OrgSettingsGroup) {
     General("profile", "General", Octicons.Gear16, OrgSettingsGroup.General),
-    Billing("billing", "Billing and usage", Octicons.CreditCard16, OrgSettingsGroup.Access),
+    Billing("billing/summary", "Billing and usage", Octicons.CreditCard16, OrgSettingsGroup.Access),
     MemberPrivileges("member_privileges", "Member privileges", Octicons.People16, OrgSettingsGroup.Access),
     BlockedUsers("blocked_users", "Blocked users", Octicons.Blocked16, OrgSettingsGroup.Access),
     Repositories("repository-defaults", "Repository defaults", Octicons.Repo16, OrgSettingsGroup.Automation),
