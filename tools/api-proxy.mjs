@@ -5,6 +5,7 @@
 // to be kind to the rate limit.
 //
 // Usage: node tools/api-proxy.mjs [port]
+// The tokens of GitHub Actions belong to nobody. PROXY_USER names whose public profile to show as the own one there.
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
@@ -80,10 +81,11 @@ createServer((request, response) => {
     // gh swallows binary files that are announced as JSON.
     const accept = (request.headers.accept ?? 'application/vnd.github+json').replace('.raw+json', '.raw')
     const key = createHash('sha256').update([request.method, request.url, accept, body].join('\n')).digest('hex')
+    const address = path === '/user' && process.env.PROXY_USER ? `/users/${process.env.PROXY_USER}` : request.url
     let answer = answers.get(key)
     if (!answer || answer.until < Date.now()) {
       try {
-        const loaded = parse(await gh(request.method, request.url, accept, body))
+        const loaded = parse(await gh(request.method, address, accept, body))
         answer = { ...loaded, until: Date.now() + (loaded.body.includes(signed) ? keepSignedFor : keepFor) }
         if (answer.status < 500 && answer.status !== 403 && answer.status !== 202) answers.set(key, answer)
       } catch (error) {

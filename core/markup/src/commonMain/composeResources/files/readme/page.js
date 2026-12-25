@@ -2,7 +2,9 @@
 (() => {
   const dark = document.documentElement.dataset.colorMode === 'dark'
   const waiting = []
-  let app
+  // iOS has no message ports for apps. There messages go to a handler, and the app calls the functions of window.app.
+  const handler = window.webkit?.messageHandlers?.app
+  let app = handler
   let article
 
   const tell = (type, data = {}) => {
@@ -199,10 +201,16 @@
     if (!(image instanceof HTMLImageElement) || image.dataset.appFile !== undefined) return
     const address = image.currentSrc || image.src
     if (!address.startsWith('https://raw.githubusercontent.com/')) return
-    image.dataset.appFile = ''
+    image.dataset.appFile = address
     image.closest('picture')?.querySelectorAll('source').forEach((source) => source.remove())
-    image.src = `https://repo-file.invalid/?${encodeURIComponent(address)}`
+    if (handler) tell('file', { url: address })
+    else image.src = `https://repo-file.invalid/?${encodeURIComponent(address)}`
   }
+
+  const showFile = (address, data) => {
+    for (const image of article.querySelectorAll('img[data-app-file]')) if (image.dataset.appFile === address) image.src = data
+  }
+  if (handler) window.app = { goTo, showFile }
 
   addEventListener('error', onError, true)
   addEventListener('click', onClick)

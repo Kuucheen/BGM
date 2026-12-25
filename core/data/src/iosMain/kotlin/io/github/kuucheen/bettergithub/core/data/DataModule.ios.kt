@@ -6,15 +6,18 @@ import okio.Path.Companion.toPath
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import platform.Foundation.NSCachesDirectory
+import platform.Foundation.NSDocumentDirectory
+import platform.Foundation.NSSearchPathDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.NSUserDomainMask
 
-/** The iOS app has to provide [SecureStore] (Keychain) and [FileActions] when it is built. */
 actual val platformModule: Module = module {
     single<Settings> { NSUserDefaultsSettings(NSUserDefaults.standardUserDefaults) }
-    single {
-        val caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String
-        CacheDirectory(caches.toPath())
-    }
+    single<SecureStore> { KeychainSecureStore() }
+    single { CacheDirectory(folder(NSCachesDirectory)) }
+    single<FileActions> { IosFileActions(folder(NSDocumentDirectory), get()) }
 }
+
+private fun folder(directory: NSSearchPathDirectory) =
+    (NSSearchPathForDirectoriesInDomains(directory, NSUserDomainMask, true).first() as String).toPath()
