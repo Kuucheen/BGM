@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kuucheen.bettergithub.core.designsystem.generated.PrimerColors
@@ -81,7 +82,11 @@ internal abstract class PageView {
 
 /** What a page tells the app. Everything arrives on the main thread, and lengths are in dp. */
 internal interface PageEvents {
-    fun onHeight(height: Float)
+    /** What the reader is looking at moved down by [shift], because something above it changed its size. */
+    fun onHeight(height: Float, shift: Float)
+
+    /** An image or video turned out to have this size. */
+    fun onImageSize(url: String, size: Size)
 
     /** Something the reader wants to get to is [top] below the start of the page. */
     fun onPlace(top: Float)

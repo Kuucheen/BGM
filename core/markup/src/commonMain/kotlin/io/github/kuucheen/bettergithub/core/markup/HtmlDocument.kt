@@ -7,23 +7,29 @@ import androidx.compose.ui.unit.Density
 import io.github.kuucheen.bettergithub.core.markup.html.Block
 import io.github.kuucheen.bettergithub.core.markup.html.HtmlParser
 import io.github.kuucheen.bettergithub.core.markup.html.HtmlTable
+import io.github.kuucheen.bettergithub.core.markup.html.InlineImage
 import io.github.kuucheen.bettergithub.core.markup.html.LinkResolver
 import io.github.kuucheen.bettergithub.core.markup.html.Section
 import io.github.kuucheen.bettergithub.core.markup.html.TextPart
 import io.github.kuucheen.bettergithub.core.markup.html.toSections
 import io.github.kuucheen.bettergithub.core.markup.render.TableState
+import io.github.kuucheen.bettergithub.core.markup.render.urlFor
+import io.github.kuucheen.bettergithub.core.ui.ImageSizes
 
 /** HTML from GitHub that was prepared for drawing. Get one with [rememberHtmlDocument]. */
 @Immutable
-class HtmlDocument internal constructor(internal val sections: List<Section>, internal val links: LinkResolver) {
-    /** Size of every image that was loaded, by address, so that text doesn't jump when it is shown again. */
+class HtmlDocument internal constructor(
+    internal val sections: List<Section>,
+    internal val links: LinkResolver,
+    private val images: List<InlineImage> = emptyList(),
+) {
+    /** Size of every image that is known already, by address, so that text doesn't jump when it is loaded. */
     internal val imageSizes = mutableStateMapOf<String, Size>()
 
     private val tables = mutableMapOf<Pair<HtmlTable, Density>, TableState>()
 
     /** The page on github.com that shows this document or its repository. */
     internal val pageUrl: String? get() = links.folderUrl()
-
 
     /** The headings in order, for a table of contents. */
     val headings: List<HtmlHeading> = sections.mapIndexedNotNull { position, section ->
@@ -41,11 +47,23 @@ class HtmlDocument internal constructor(internal val sections: List<Section>, in
         return sections.indexOfFirst { name in it.anchors }.takeIf { it >= 0 }
     }
 
+    /** The images whose place can only be kept free if their size is known. */
+    internal fun imagesWithoutSize(isDark: Boolean): List<String> =
+        images.filterNot { it.isEmoji || (it.width != null && it.height != null) }.mapNotNull { it.urlFor(isDark) }.distinct()
+
+    /** Takes over what is known about the images by now. */
+    internal fun updateImageSizes(known: ImageSizes) = images.flatMap { listOfNotNull(it.lightUrl, it.darkUrl) }.distinct().forEach { url ->
+        if (url !in imageSizes) known.known(url)?.let { imageSizes[url] = it }
+    }
+
     internal fun tableState(table: HtmlTable, density: Density): TableState =
         tables.getOrPut(table to density) { TableState(table.columnCount) }
 
     internal companion object {
-        fun parse(html: String, links: LinkResolver) = HtmlDocument(HtmlParser(links).parse(html).toSections(), links)
+        fun parse(html: String, links: LinkResolver): HtmlDocument {
+            val parser = HtmlParser(links)
+            return HtmlDocument(parser.parse(html).toSections(), links, parser.images)
+        }
     }
 }
 

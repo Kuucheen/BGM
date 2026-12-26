@@ -1,5 +1,6 @@
 package io.github.kuucheen.bettergithub.core.markup.web
 
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import io.github.kuucheen.bettergithub.core.designsystem.generated.PrimerThemes
 import io.github.kuucheen.bettergithub.core.markup.html.LinkResolver
@@ -31,6 +32,17 @@ class PageTest {
     fun onlyLinksToTheImageItselfOpenIt() {
         assertContains(prepare("""<a href="a.png"><img src="a.png"></a>"""), "data-opens-image")
         assertFalse("data-opens-image" in prepare("""<a href="https://example.com/"><img src="a.png"></a>"""))
+    }
+
+    @Test
+    fun knownSizesAreNoted() {
+        val sizes = mapOf("https://example.com/light.png" to Size(800f, 600f), "https://example.com/dark.png" to Size(90.5f, 20f))
+        val picture = """<picture><source srcset="https://example.com/dark.png"><img src="https://example.com/light.png"></picture>"""
+        val html = """$picture<img src="https://example.com/a.png">"""
+        val content = prepareContent(html, LinkResolver(), sizes::get)
+        assertContains(content, """<source srcset="https://example.com/dark.png" data-size="90.5x20.0">""")
+        assertContains(content, """<img src="https://example.com/light.png" data-size="800.0x600.0">""")
+        assertContains(content, """<img src="https://example.com/a.png">""")
     }
 
     @Test

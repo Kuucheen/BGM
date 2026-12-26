@@ -1,5 +1,6 @@
 package io.github.kuucheen.bettergithub.core.markup.web
 
+import androidx.compose.ui.geometry.Size
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -7,7 +8,9 @@ import kotlinx.serialization.json.Json
 @Serializable
 internal class PageMessage(
     val type: String,
+    val width: Float = 0f,
     val height: Float = 0f,
+    val shift: Float = 0f,
     val top: Float = 0f,
     val url: String = "",
     val alt: String = "",
@@ -15,7 +18,8 @@ internal class PageMessage(
 ) {
     fun sendTo(events: PageEvents) {
         when (type) {
-            "height" -> events.onHeight(height)
+            "height" -> events.onHeight(height, shift)
+            "size" -> events.onImageSize(url, Size(width, height))
             "place" -> events.onPlace(top)
             "open" -> events.onOpen(url)
             "image" -> events.onImage(url, alt)

@@ -15,7 +15,7 @@ Kotlin Multiplatform and Compose Multiplatform for Android and iOS: everything e
 | `core/data` | Accounts, tokens, settings, drafts, recent items, file downloads |
 | `core/navigation` | `Route` (every screen of the app), `Navigator`, translation of github.com links |
 | `core/designsystem` | Primer: colors, type, Octicons, components |
-| `core/ui` | `ScreenModel`, `Loader`, `Pager`, `PagedList`, `RepoScaffold`, `FormPage`, `titleText`, `rememberCopy`, `CalendarMonth`, rows for repositories, people and issues |
+| `core/ui` | `ScreenModel`, `Loader`, `Pager`, `PagedList`, `RepoScaffold`, `FormPage`, `titleText`, `rememberCopy`, `CalendarMonth`, `ImageSizes` (keeps places free for images), rows for repositories, people and issues |
 | `core/markup` | GitHub flavored Markdown: READMEs, comments and editing |
 | `core/code` | Source code and diffs with syntax highlighting |
 | `core/conversation` | What issues, pull requests and discussions share: comments, timeline, pickers, forms from `.github/ISSUE_TEMPLATE` |

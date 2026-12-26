@@ -10,6 +10,8 @@ html {
   /* The app scrolls the page. Only tables and code scroll on their own. */
   touch-action: pan-x;
   overscroll-behavior: none;
+  /* The app does this, see chooseAnchor() in page.js. */
+  overflow-anchor: none;
 }
 
 body {

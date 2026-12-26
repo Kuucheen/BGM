@@ -1,12 +1,15 @@
 package io.github.kuucheen.bettergithub.core.markup
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.markup.html.LinkResolver
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
+import io.github.kuucheen.bettergithub.core.ui.ImageSizes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
@@ -19,14 +22,27 @@ import org.koin.compose.koinInject
 fun rememberHtmlDocument(html: String, repo: RepoId? = null, ref: String? = null, path: String = ""): HtmlDocument? {
     val web = koinInject<GitHubClient>().host.webUrl
     val key = remember(html, repo, ref, path, web) { DocumentKey(html, repo, ref, path, web) }
-    val available = remember(key) { HtmlDocuments[key] ?: if (html.length <= SHORT_LENGTH) HtmlDocuments.add(key, key.parse()) else null }
-    if (available != null) return available
-    val parsed by produceState<HtmlDocument?>(null, key) {
-        // Only what belongs to the current key may be shown.
-        value = null
-        value = HtmlDocuments.add(key, withContext(Dispatchers.Default) { key.parse() })
+    val imageSizes = koinInject<ImageSizes>()
+    val available = remember(key) {
+        val document = HtmlDocuments[key] ?: if (html.length <= SHORT_LENGTH) HtmlDocuments.add(key, key.parse()) else null
+        document?.apply { updateImageSizes(imageSizes) }
     }
-    return parsed
+    val parsed by produceState(available, key) {
+        // Only what belongs to the current key may be shown.
+        value = available
+        if (available == null) {
+            val document = withContext(Dispatchers.Default) { key.parse() }
+            value = HtmlDocuments.add(key, document).apply { updateImageSizes(imageSizes) }
+        }
+    }
+    val document = available ?: parsed
+    val isDark = PrimerTheme.colors.isDark
+    LaunchedEffect(document, isDark) {
+        if (document == null) return@LaunchedEffect
+        imageSizes.measure(document.imagesWithoutSize(isDark))
+        document.updateImageSizes(imageSizes)
+    }
+    return document
 }
 
 private data class DocumentKey(val html: String, val repo: RepoId?, val ref: String?, val path: String, val web: String) {
