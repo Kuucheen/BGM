@@ -2,6 +2,7 @@ package io.github.kuucheen.bettergithub.core.markup.web
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Rect
 import android.net.Uri
 import android.view.ContextThemeWrapper
 import android.view.ViewGroup
@@ -99,7 +100,7 @@ private class AndroidPageView(context: Context, isDark: Boolean, private val eve
     private fun createWebView(context: Context, isDark: Boolean): WebView {
         // The theme decides what "prefers-color-scheme" is, which many images ask for.
         val theme = if (isDark) android.R.style.Theme_DeviceDefault_NoActionBar else android.R.style.Theme_DeviceDefault_Light_NoActionBar
-        return WebView(ContextThemeWrapper(context, theme)).apply {
+        return StillWebView(ContextThemeWrapper(context, theme)).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             // Until the page is there, the app shows through.
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
@@ -158,6 +159,16 @@ private class AndroidPageView(context: Context, isDark: Boolean, private val eve
             return true
         }
     }
+}
+
+/**
+ * Since Android 16 QPR2 browsers ask to be scrolled to every link that is tapped, images included. Compose doesn't take into account
+ * how far the page is scrolled already, so the list would run away to a place far below. What is tapped is on the screen anyway.
+ */
+private class StillWebView(context: Context) : WebView(context) {
+    override fun requestRectangleOnScreen(rectangle: Rect?, immediate: Boolean): Boolean = false
+
+    override fun requestRectangleOnScreen(rectangle: Rect, immediate: Boolean, source: Int): Boolean = false
 }
 
 private fun notFound() = WebResourceResponse("text/plain", null, 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
