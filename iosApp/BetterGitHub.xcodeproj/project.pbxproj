@@ -152,8 +152,8 @@
 				B6000000000000000000000A /* Sources */,
 				B60000000000000000000004 /* Frameworks */,
 				B6000000000000000000000B /* Resources */,
-				B6000000000000000000000C /* Complete Info.plist */,
 				B60000000000000000000043 /* Embed Foundation Extensions */,
+				B6000000000000000000000C /* Complete Info.plist */,
 			);
 			buildRules = (
 			);
