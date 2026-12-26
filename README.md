@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="#installing"><img src="https://img.shields.io/badge/Android_8.0%2B-151b23?style=for-the-badge&logo=android&logoColor=3DDC84" alt="Android 8.0 or later"></a>
-  <a href="#installing"><img src="https://img.shields.io/badge/iOS_16%2B-151b23?style=for-the-badge&logo=apple&logoColor=white" alt="iOS 16 or later"></a>
-  <a href="#development"><img src="https://img.shields.io/badge/Kotlin_Multiplatform-151b23?style=for-the-badge&logo=kotlin&logoColor=A97BFF" alt="Built with Kotlin Multiplatform"></a>
+  <img src="https://img.shields.io/badge/Android_8.0%2B-151b23?style=for-the-badge&logo=android&logoColor=3DDC84" alt="Android 8.0 or later">
+  <img src="https://img.shields.io/badge/iOS_16%2B-151b23?style=for-the-badge&logo=apple&logoColor=white" alt="iOS 16 or later">
+  <img src="https://img.shields.io/badge/Kotlin_Multiplatform-151b23?style=for-the-badge&logo=kotlin&logoColor=A97BFF" alt="Built with Kotlin Multiplatform">
   <a href="LICENSE"><img src="https://img.shields.io/badge/MIT_license-151b23?style=for-the-badge" alt="MIT license"></a>
 </p>
 
