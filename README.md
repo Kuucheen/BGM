@@ -32,29 +32,29 @@
   <tr>
     <td align="center" width="33%">
       <img src="docs/screenshots/repository.webp" alt="A repository with its description, topics, stars, branches, and files"><br>
-      <b>Repositories</b>
+      <sub><b>Repos</b></sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/review.webp" alt="A pull request diff with an inline review comment"><br>
-      <b>Code review</b>
+      <sub><b>Reviews</b></sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/actions.webp" alt="A workflow run with its job graph and list of jobs"><br>
-      <b>Actions</b>
+      <sub><b>Actions</b></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
       <img src="docs/screenshots/issues.webp" alt="A list of issues with labels, filters, and pinned issues"><br>
-      <b>Issues</b>
+      <sub><b>Issues</b></sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/code.webp" alt="A source file with syntax highlighting and a switch to blame"><br>
-      <b>Code</b>
+      <sub><b>Code</b></sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/widgets.webp" alt="A home screen with widgets for contributions, favorites, and your work"><br>
-      <b>Widgets</b>
+      <sub><b>Widgets</b></sub>
     </td>
   </tr>
 </table>
