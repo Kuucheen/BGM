@@ -26,6 +26,39 @@
   <sub>An independent project, not affiliated with, endorsed by, or supported by GitHub.</sub>
 </p>
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/repository.webp" alt="A repository with its description, topics, stars, branches, and files"><br>
+      <b>Repositories</b>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/review.webp" alt="A pull request diff with an inline review comment"><br>
+      <b>Code review</b>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/actions.webp" alt="A workflow run with its job graph and list of jobs"><br>
+      <b>Actions</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/issues.webp" alt="A list of issues with labels, filters, and pinned issues"><br>
+      <b>Issues</b>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/code.webp" alt="A source file with syntax highlighting and a switch to blame"><br>
+      <b>Code</b>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/widgets.webp" alt="A home screen with widgets for contributions, favorites, and your work"><br>
+      <b>Widgets</b>
+    </td>
+  </tr>
+</table>
+
 ## Features
 
 - **Home, inbox, and search:** Personalized dashboard, activity feed, notifications with swipe actions and system alerts, search across
