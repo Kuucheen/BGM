@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -71,8 +72,9 @@ fun Spinner(modifier: Modifier = Modifier, size: Dp = 32.dp, color: Color = Prim
 fun SkeletonBox(modifier: Modifier = Modifier, shape: RoundedCornerShape = RoundedCornerShape(4.dp)) {
     val alpha by rememberInfiniteTransition().animateFloat(1f, 0.45f, infiniteRepeatable(tween(900), RepeatMode.Reverse))
     val color = PrimerTheme.colors.component.skeleton
+    val visibility = rememberPlaceholderAlpha()
     // Read in the draw phase, so the animation doesn't recompose anything.
-    Box(modifier.semantics { contentDescription = "Loading" }.clip(shape).drawBehind { drawRect(color, alpha = alpha) })
+    Box(modifier.semantics { contentDescription = "Loading" }.clip(shape).drawBehind { drawRect(color, alpha = alpha * visibility()) })
 }
 
 @Composable
@@ -81,6 +83,7 @@ fun SkeletonText(modifier: Modifier = Modifier, width: Dp = 160.dp) = SkeletonBo
 /** Placeholder rows for a list. */
 @Composable
 fun SkeletonList(modifier: Modifier = Modifier, rows: Int = 8, avatar: Boolean = true) {
+    val visibility = rememberPlaceholderAlpha()
     // One announcement is enough for all of them.
     Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "Loading" }) {
         repeat(rows) { row ->
@@ -91,7 +94,7 @@ fun SkeletonList(modifier: Modifier = Modifier, rows: Int = 8, avatar: Boolean =
                     SkeletonBox(Modifier.fillMaxWidth(if (row % 2 == 0) 0.9f else 0.7f).height(14.dp))
                 }
             }
-            Divider()
+            Divider(Modifier.graphicsLayer { alpha = visibility() })
         }
     }
 }

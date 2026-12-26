@@ -1,6 +1,8 @@
 package io.github.kuucheen.bettergithub.core.network
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import okio.ByteString.Companion.encodeUtf8
 import okio.FileSystem
@@ -21,6 +23,22 @@ class ResponseCache(
 ) {
     class Entry(val etag: String?, val body: String)
 
+    /** Answers used lately in their parsed form, by cache id and request. [type] tells apart what was read from the same answer. */
+    private class Recent(val type: Any, val value: Any)
+
+    private val recent = MutableStateFlow<Map<Pair<String, String>, Recent>>(emptyMap())
+
+    /**
+     * What [remember] was given for the same request. Unlike [read] this doesn't take any time, so a screen that is opened again
+     * has its content from the first frame on.
+     */
+    fun recall(cacheId: String, key: String, type: Any): Any? = recent.value[cacheId to key]?.takeIf { it.type == type }?.value
+
+    fun remember(cacheId: String, key: String, type: Any, value: Any) = recent.update { old ->
+        val id = cacheId to key
+        (old - id + (id to Recent(type, value))).entries.toList().takeLast(MAX_RECENT).associate { it.toPair() }
+    }
+
     suspend fun read(cacheId: String, key: String): Entry? = withContext(dispatcher) {
         try {
             val path = path(cacheId, key)
@@ -35,6 +53,7 @@ class ResponseCache(
     }
 
     suspend fun write(cacheId: String, key: String, entry: Entry): Unit = withContext(dispatcher) {
+        recent.update { it - (cacheId to key) }
         try {
             val path = path(cacheId, key)
             fileSystem.createDirectories(path.parent!!)
@@ -52,10 +71,12 @@ class ResponseCache(
 
     /** Removes everything cached for one account, for example on sign-out. */
     suspend fun clear(cacheId: String): Unit = withContext(dispatcher) {
+        recent.update { old -> old.filterKeys { it.first != cacheId } }
         runCatching { fileSystem.deleteRecursively(directory / folder(cacheId)) }
     }
 
     suspend fun clearAll(): Unit = withContext(dispatcher) {
+        recent.value = emptyMap()
         runCatching { fileSystem.deleteRecursively(directory) }
     }
 
@@ -84,4 +105,8 @@ class ResponseCache(
         directory / folder(cacheId) / key.encodeUtf8().sha256().hex()
 
     private fun folder(cacheId: String): String = cacheId.encodeUtf8().sha256().hex().take(16)
+
+    private companion object {
+        const val MAX_RECENT = 60
+    }
 }

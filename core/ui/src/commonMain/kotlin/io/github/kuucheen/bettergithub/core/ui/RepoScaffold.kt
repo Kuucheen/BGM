@@ -127,17 +127,19 @@ fun RepoScaffold(
 ) {
     val navigator = LocalNavigator.current
     val header = rememberRepoHeader(repo)
+    // Renamed and transferred repositories continue under their new name, as on github.com.
+    val current = header?.repo ?: repo
     val tabs = header?.tabs ?: (listOf(RepoTab.Code, RepoTab.Issues, RepoTab.Pulls, RepoTab.Actions) + tab).distinct().sorted()
     Column(modifier.fillMaxSize()) {
         TopBar(
-            title = repo.name,
-            subtitle = repo.owner,
+            title = current.name,
+            subtitle = current.owner,
             onBack = navigator::back,
-            onTitleClick = { navigator.navigate(Route.User(repo.owner)) },
+            onTitleClick = { navigator.navigate(Route.User(current.owner)) },
             divider = false,
             actions = {
                 actions()
-                val webUrl = navigator.webUrl(tab.route(repo))
+                val webUrl = navigator.webUrl(tab.route(current))
                 val common = listOfNotNull(
                     webUrl?.let { MenuItem("Share", Octicons.ShareAndroid16, startsGroup = menu.isNotEmpty()) { navigator.share(it) } },
                     webUrl?.let { MenuItem("Open in browser", Octicons.LinkExternal16) { navigator.openInBrowser(it) } },
@@ -148,7 +150,7 @@ fun RepoScaffold(
         UnderlineNav(
             tabs = tabs.map { NavTab(it.title, it.icon, header?.count(it)) },
             selectedIndex = tabs.indexOf(tab),
-            onSelect = { if (tabs[it] != tab) navigator.replace(tabs[it].route(repo)) },
+            onSelect = { if (tabs[it] != tab) navigator.replace(tabs[it].route(current)) },
         )
         Box(Modifier.fillMaxWidth().weight(1f)) {
             content()

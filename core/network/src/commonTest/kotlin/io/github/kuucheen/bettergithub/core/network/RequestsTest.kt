@@ -83,6 +83,23 @@ class RequestsTest {
     }
 
     @Test
+    fun theSameAnswerCanBeReadInDifferentWays() = runTest {
+        val server = FakeServer { reply(repo) }
+        assertEquals(Repo("octo-org/octo-repo", 3), server.client.cachedGet<Repo>("/repo").toList().last().value)
+        val stored = server.client.cachedGet<JsonObject>("/repo").toList().first()
+        assertEquals(false to 3, stored.isFresh to stored.value.size)
+        assertEquals(Cached(Repo("octo-org/octo-repo", 3), false), server.client.cachedGet<Repo>("/repo").toList().first())
+    }
+
+    @Test
+    fun recentAnswersOfAnotherAccountStayHidden() = runTest {
+        val server = FakeServer { reply(repo) }
+        server.client.cachedGet<Repo>("/repo").toList()
+        server.session = server.session.copy(cacheId = "second")
+        assertEquals(listOf(true), server.client.cachedGet<Repo>("/repo").toList().map { it.isFresh })
+    }
+
+    @Test
     fun theStoredAnswerIsThereWithoutAConnection() = runTest {
         val server = FakeServer { request -> if (request.method == HttpMethod.Get) reply(repo) else reply("""{"data":{"greeting":"hello"}}""") }
         server.client.get<Repo>("/repo")

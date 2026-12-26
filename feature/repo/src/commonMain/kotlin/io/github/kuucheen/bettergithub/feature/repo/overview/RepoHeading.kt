@@ -2,6 +2,7 @@ package io.github.kuucheen.bettergithub.feature.repo.overview
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -48,6 +49,7 @@ import io.github.kuucheen.bettergithub.core.markup.GitHubHtml
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
+import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.network.graphql.type.RepositoryLockReason
 import io.github.kuucheen.bettergithub.core.network.graphql.type.RepositoryVisibility
 import io.github.kuucheen.bettergithub.feature.repo.graphql.RepoDetailsQuery
@@ -90,7 +92,7 @@ private fun RepositoryLockReason.explanation(): String = when (this) {
 
 /** Name, origin, description, website, topics and numbers. [details] arrive a little later than the rest. */
 @Composable
-internal fun RepoHeading(repository: RepoOverviewQuery.Repository, details: RepoDetailsQuery.Repository?) {
+internal fun RepoHeading(repository: RepoOverviewQuery.Repository, details: LoadState<RepoDetailsQuery.Repository>) {
     val navigator = LocalNavigator.current
     Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -190,14 +192,16 @@ private fun Topics(topics: List<String>) {
 }
 
 @Composable
-private fun RepoNumbers(repository: RepoOverviewQuery.Repository, details: RepoDetailsQuery.Repository?) {
+private fun RepoNumbers(repository: RepoOverviewQuery.Repository, state: LoadState<RepoDetailsQuery.Repository>) {
     val navigator = LocalNavigator.current
     val repo = repository.id()
     FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Number(repository.stargazerCount, "star", Octicons.Star16) { navigator.navigate(Route.Stargazers(repo)) }
         Number(repository.forkCount, "fork", Octicons.RepoForked16) { navigator.navigate(Route.Forks(repo)) }
         Number(repository.watchers.totalCount, "watching", Octicons.Eye16, plural = "watching") { navigator.navigate(Route.Watchers(repo)) }
-        if (details != null) {
+        // Keeps the room, so that nothing below moves when the numbers arrive.
+        if (state is LoadState.Loading) repeat(2) { NumberPlaceholder() }
+        state.valueOrNull?.let { details ->
             Number(
                 details.branches?.totalCount ?: 0, "branch", Octicons.GitBranch16, plural = "branches",
             ) { navigator.navigate(Route.Branches(repo)) }
@@ -222,6 +226,9 @@ private fun Number(count: Int, singular: String, icon: ImageVector, plural: Stri
         Text(text, color = colors.muted)
     }
 }
+
+@Composable
+private fun NumberPlaceholder() = Box(Modifier.height(36.dp), Alignment.Center) { SkeletonText(width = 80.dp) }
 
 /** Stands in for the screen while the repository loads for the first time. */
 @Composable

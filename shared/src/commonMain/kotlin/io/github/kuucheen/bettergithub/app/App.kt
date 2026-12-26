@@ -1,5 +1,7 @@
 package io.github.kuucheen.bettergithub.app
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -52,6 +54,7 @@ import io.github.kuucheen.bettergithub.core.data.AppSettings
 import io.github.kuucheen.bettergithub.core.data.ColorMode
 import io.github.kuucheen.bettergithub.core.designsystem.Blankslate
 import io.github.kuucheen.bettergithub.core.designsystem.Button
+import io.github.kuucheen.bettergithub.core.designsystem.CalmPlaceholders
 import io.github.kuucheen.bettergithub.core.designsystem.Divider
 import io.github.kuucheen.bettergithub.core.designsystem.LocalToaster
 import io.github.kuucheen.bettergithub.core.designsystem.Octicon
@@ -162,7 +165,10 @@ private fun Screens(navigator: AppNavigator, modifier: Modifier = Modifier) {
                 backStack = stack,
                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                 // The same page may be open in several tabs. Each needs a state of its own.
-                entryProvider = { route -> provider(route).let { NavEntry(route, "$tab ${it.contentKey}", it.metadata) { _ -> it.Content() } } },
+                entryProvider = { route ->
+                    val entry = provider(route)
+                    NavEntry(route, "$tab ${entry.contentKey}", entry.metadata) { Screen { entry.Content() } }
+                },
             )
         }
     }
@@ -172,14 +178,26 @@ private fun Screens(navigator: AppNavigator, modifier: Modifier = Modifier) {
         entries = if (navigator.tab == AppTab.Home) home else home.take(1) + current,
         modifier = modifier,
         transitionSpec = {
-            if (navigator.switchedTab) fadeIn() togetherWith fadeOut() else slideInHorizontally { it / 6 } + fadeIn() togetherWith fadeOut()
+            when (navigator.lastChange) {
+                ScreenChange.Page -> slideInHorizontally { it / 6 } + fadeIn() togetherWith fadeOut()
+                ScreenChange.Tab -> fadeIn() togetherWith fadeOut()
+                // Most of the screen stays the same, which any animation would make flicker.
+                ScreenChange.Swap -> EnterTransition.None togetherWith ExitTransition.None
+            }
         },
         popTransitionSpec = {
-            if (navigator.switchedTab) fadeIn() togetherWith fadeOut() else fadeIn() togetherWith slideOutHorizontally { it / 6 } + fadeOut()
+            val leave = if (navigator.lastChange == ScreenChange.Tab) fadeOut() else slideOutHorizontally { it / 6 } + fadeOut()
+            fadeIn() togetherWith leave
         },
         predictivePopTransitionSpec = { fadeIn() togetherWith slideOutHorizontally { it / 6 } + fadeOut() },
         onBack = navigator::back,
     )
+}
+
+/** The background hides the screen before this one, which is still there for a moment even without an animation. */
+@Composable
+private fun Screen(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().background(PrimerTheme.colors.background.default)) { CalmPlaceholders(content) }
 }
 
 private fun missingScreen(key: NavKey): NavEntry<NavKey> = NavEntry(key) { MissingScreen(key as Route) }

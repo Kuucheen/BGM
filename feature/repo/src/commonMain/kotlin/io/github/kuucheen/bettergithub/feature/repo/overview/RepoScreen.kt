@@ -38,17 +38,11 @@ import org.koin.core.parameter.parametersOf
 /** The start page of a repository: what it is, its files and its README. */
 @Composable
 fun RepoScreen(repo: RepoId, model: RepoModel = koinViewModel { parametersOf(repo) }) {
-    val navigator = LocalNavigator.current
     val overview by model.overview.state.collectAsStateWithLifecycle()
     val favorites by model.favorites.collectAsStateWithLifecycle()
     val loaded = overview.valueOrNull
     ShowMessages(model)
     LaunchedEffect(model) { model.checkForCommits() }
-    LaunchedEffect(loaded?.id()) {
-        // Renamed and transferred repositories continue under their new name, as github.com redirects to it.
-        val current = loaded?.id()
-        if (current != null && !"$current".equals("$repo", ignoreCase = true)) navigator.replace(Route.Repo(current))
-    }
     val isFavorite = "${loaded?.id()}" in favorites
     RepoScaffold(
         repo = repo,
@@ -97,7 +91,7 @@ private fun RepoContent(repository: RepoOverviewQuery.Repository, model: RepoMod
     val upstream = upstreamOf(repository, ref)
     if (repository.isEmpty) {
         LazyColumn(Modifier.fillMaxSize(), listState) {
-            top(repository, details.valueOrNull, model)
+            top(repository, details, model)
             item(key = "setup") { SetupGuide(repository, canWrite) }
             item(key = "about") { AboutSection(repository, details.valueOrNull, model) }
         }
@@ -105,7 +99,7 @@ private fun RepoContent(repository: RepoOverviewQuery.Repository, model: RepoMod
     }
     val document = rememberShownDocument(selected, ref, model, ReadmePlace(listState, entriesAfter = 1))
     LazyColumn(Modifier.fillMaxSize(), listState) {
-        top(repository, details.valueOrNull, model)
+        top(repository, details, model)
         if (upstream != null) item(key = "fork") { ForkStatusBar(repository, upstream, model) }
         item(key = "code") { CodeSection(repository, ref, model, canWrite) }
         item(key = "about") { AboutSection(repository, details.valueOrNull, model) }
@@ -118,7 +112,7 @@ private fun RepoContent(repository: RepoOverviewQuery.Repository, model: RepoMod
     }
 }
 
-private fun LazyListScope.top(repository: RepoOverviewQuery.Repository, details: RepoDetailsQuery.Repository?, model: RepoModel) {
+private fun LazyListScope.top(repository: RepoOverviewQuery.Repository, details: LoadState<RepoDetailsQuery.Repository>, model: RepoModel) {
     item(key = "notices") { RepoNotices(repository) }
     item(key = "header") { RepoHeading(repository, details) }
     item(key = "actions") { RepoActions(repository, model) }

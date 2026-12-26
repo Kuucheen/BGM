@@ -15,11 +15,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInWindow
@@ -28,23 +24,25 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
 import kotlin.math.roundToInt
 
 @Composable
-internal actual fun rememberPageView(isDark: Boolean, events: PageEvents): PageView? {
+internal actual fun rememberPageFactory(): PageFactory? {
     val context = LocalContext.current
     // Devices without a browser are rare, but creating one fails there.
-    val view = remember(context, isDark, events) { runCatching { AndroidPageView(context, isDark, events) }.getOrNull() }
-    DisposableEffect(view) { onDispose { view?.close() } }
-    return view?.takeIf { it.isWorking }
+    return remember(context) { PageFactory { isDark -> runCatching { AndroidPageView(context, isDark) }.getOrNull() } }
 }
 
-/** Lives as long as the screen, so that scrolling the page out of sight doesn't load it again. */
-private class AndroidPageView(context: Context, isDark: Boolean, private val events: PageEvents) : PageView {
-    override var isWorking by mutableStateOf(true)
-        private set
+private class AndroidPageView(context: Context, isDark: Boolean) : PageView() {
+    private val activity = (context.findActivity() as? LifecycleOwner)?.lifecycle
+
+    /** Pages outlive the screen they are on, but never the activity. */
+    private val activityObserver = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_DESTROY) close() }
 
     private val web = createWebView(context, isDark)
     private var page: WebMessagePort? = null
@@ -54,7 +52,11 @@ private class AndroidPageView(context: Context, isDark: Boolean, private val eve
     private var position = 0
     private val unansweredSearches = mutableListOf<String>()
 
-    override fun show(page: String, address: String) {
+    init {
+        activity?.addObserver(activityObserver)
+    }
+
+    override fun load(page: String, address: String) {
         this.page = null
         this.address = address
         // GitHub's frames for diagrams only work on its own pages.
@@ -91,9 +93,14 @@ private class AndroidPageView(context: Context, isDark: Boolean, private val eve
         )
     }
 
-    fun close() {
-        if (isWorking) web.destroy()
-        isWorking = false
+    override fun pause() = web.onPause()
+
+    override fun resume() = web.onResume()
+
+    override fun onClose() {
+        activity?.removeObserver(activityObserver)
+        (web.parent as? ViewGroup)?.removeView(web)
+        web.destroy()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -126,7 +133,7 @@ private class AndroidPageView(context: Context, isDark: Boolean, private val eve
         val (here, there) = view.createWebMessageChannel()
         here.setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
             override fun onMessage(port: WebMessagePort, message: WebMessage) {
-                if (port === page) message.data?.let { PageMessage.parse(it).sendTo(events) }
+                if (port === page) message.data?.let { receive(PageMessage.parse(it)) }
             }
         })
         page = here
@@ -140,22 +147,20 @@ private class AndroidPageView(context: Context, isDark: Boolean, private val eve
 
         /** The page itself never leads anywhere else. Frames inside it, such as maps, may do so when somebody taps a link. */
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-            if (request.isForMainFrame && request.hasGesture()) events.onOpen(request.url.toString())
+            if (request.isForMainFrame && request.hasGesture()) events?.onOpen(request.url.toString())
             return request.isForMainFrame
         }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             if (request.url.host != REPO_FILE_HOST) return null
             val address = Uri.decode(request.url.encodedQuery.orEmpty())
-            val bytes = runBlocking { events.loadFile(address) } ?: return notFound()
+            val bytes = runBlocking { events?.loadFile(address) } ?: return notFound()
             return WebResourceResponse(mimeType(address), null, ByteArrayInputStream(bytes))
         }
 
         /** Without this the whole app would close together with the browser. */
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-            (view.parent as? ViewGroup)?.removeView(view)
-            view.destroy()
-            isWorking = false
+            close()
             return true
         }
     }

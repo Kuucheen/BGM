@@ -53,7 +53,7 @@ data class RateLimit(val limit: Int, val remaining: Int, val resetAt: Instant)
  * The one way the app talks to GitHub, for GraphQL operations and REST endpoints alike.
  *
  * All functions throw [GitHubException] on failure. The `cached…` variants return a flow that first emits the
- * response stored on disk (if there is one) and then the fresh one.
+ * response stored on the device (if there is one) and then the fresh one.
  */
 class GitHubClient(
     private val http: HttpClient,
@@ -78,23 +78,31 @@ class GitHubClient(
         val session = sessions.current()
         val body = query.requestBody()
         val text = postGraphQl(session, body)
-        return query.parse(text).also { cache.write(session.cacheId, body, ResponseCache.Entry(null, text)) }
+        return query.parse(text).also {
+            cache.write(session.cacheId, body, ResponseCache.Entry(null, text))
+            cache.remember(session.cacheId, body, query::class, it)
+        }
     }
 
-    /** Emits the last known result from disk, then the current one. */
+    /** Emits the last known result, then the current one. */
     fun <D : Query.Data> cachedQuery(query: Query<D>): Flow<Cached<D>> = flow {
-        val session = sessions.current()
-        val stored = cache.read(session.cacheId, query.requestBody())
-        if (stored != null) {
-            // An app update can change what a query selects, in which case the old response no longer parses.
-            val data = try {
-                query.parse(stored.body)
-            } catch (_: GitHubException) {
-                null
-            }
-            if (data != null) emit(Cached(data, isFresh = false))
-        }
+        val cacheId = sessions.current().cacheId
+        val body = query.requestBody()
+        stored(cacheId, body, query::class) { query.parse(it) }?.let { emit(Cached(it, isFresh = false)) }
         emit(Cached(query(query), isFresh = true))
+    }
+
+    /** The last answer to a request from memory or else from disk, where it still has to be read with [parse]. */
+    private suspend fun <T> stored(cacheId: String, key: String, type: Any, parse: (String) -> T): T? {
+        @Suppress("UNCHECKED_CAST")
+        cache.recall(cacheId, key, type)?.let { return it as T }
+        val entry = cache.read(cacheId, key) ?: return null
+        // An app update can change what is read from an answer, in which case the old one no longer parses.
+        return try {
+            parse(entry.body)
+        } catch (_: GitHubException) {
+            null
+        }
     }
 
     suspend fun <D : Mutation.Data> mutate(mutation: Mutation<D>): D =
@@ -156,22 +164,20 @@ class GitHubClient(
     suspend fun <T> get(serializer: KSerializer<T>, path: String, parameters: List<Pair<String, Any?>>): T =
         decode(serializer, getWithEtag(path, parameters).body)
 
-    /** Emits the last known result from disk, then the current one. */
+    /** Emits the last known result, then the current one. */
     inline fun <reified T> cachedGet(path: String, vararg parameters: Pair<String, Any?>): Flow<Cached<T>> =
         cachedGet(serializer<T>(), path, parameters.toList())
 
     fun <T> cachedGet(serializer: KSerializer<T>, path: String, parameters: List<Pair<String, Any?>>): Flow<Cached<T>> =
         flow {
-            val session = sessions.current()
-            cache.read(session.cacheId, cacheKey(path, parameters))?.let { entry ->
-                val value = try {
-                    decode(serializer, entry.body)
-                } catch (_: GitHubException) {
-                    null
-                }
-                if (value != null) emit(Cached(value, isFresh = false))
-            }
-            emit(Cached(get(serializer, path, parameters), isFresh = true))
+            val key = cacheKey(path, parameters)
+            val old = stored(sessions.current().cacheId, key, serializer.descriptor) { decode(serializer, it) }
+            if (old != null) emit(Cached(old, isFresh = false))
+            // Somebody may have switched accounts since, and the answer belongs to the one it is requested with.
+            val cacheId = sessions.current().cacheId
+            val fresh = get(serializer, path, parameters)
+            if (fresh != null) cache.remember(cacheId, key, serializer.descriptor, fresh)
+            emit(Cached(fresh, isFresh = true))
         }
 
     /**
