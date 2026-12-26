@@ -13,8 +13,12 @@ private val invisibleTags = setOf(
 internal fun Element.isInvisible(): Boolean =
     normalName() in invisibleTags || hasAttr("hidden") || hasClass("sr-only") || hasClass("anchor") || hasClass("email-hidden-toggle")
 
-/** Reads text, styles, links and images. Reports the names other links can point to with [onAnchor]. */
-internal class InlineParser(private val links: LinkResolver, private val onAnchor: (String) -> Unit) {
+/** Reads text, styles, links and images. Reports the names other links can point to with [onAnchor], and all images with [onImage]. */
+internal class InlineParser(
+    private val links: LinkResolver,
+    private val onAnchor: (String) -> Unit,
+    private val onImage: (InlineImage) -> Unit,
+) {
     /**
      * [styles] and [link] come from elements around the paragraph. With [preserveSpace], line breaks and spaces are kept,
      * as in code.
@@ -51,8 +55,8 @@ internal class InlineParser(private val links: LinkResolver, private val onAncho
         when (element.normalName()) {
             "br" -> lineBreak()
             "wbr" -> append("\u200B", preserveSpace = true)
-            "img" -> imageOf(element, link)?.let { append(it) }
-            "picture" -> pictureOf(element, link)?.let { append(it) }
+            "img" -> imageOf(element, link)?.let { addImage(it) }
+            "picture" -> pictureOf(element, link)?.let { addImage(it) }
             "a" -> addLink(element, link)
             "code" -> styled(InlineStyle.Code) { element.childNodes().forEach { addCode(it, emptySet()) } }
             "math-renderer" -> styled(InlineStyle.Math) { append(formula(element)) }
@@ -108,13 +112,18 @@ internal class InlineParser(private val links: LinkResolver, private val onAncho
                 when {
                     swatch != null -> append(swatch)
                     node.normalName() == "br" -> lineBreak()
-                    node.normalName() == "img" -> imageOf(node, null)?.let { append(it) }
+                    node.normalName() == "img" -> imageOf(node, null)?.let { addImage(it) }
                     !node.isInvisible() -> styled(listOfNotNull(syntax, style)) {
                         node.childNodes().forEach { addCode(it, enclosing + classes) }
                     }
                 }
             }
         }
+    }
+
+    private fun RichTextBuilder.addImage(image: InlineImage) {
+        onImage(image)
+        append(image)
     }
 
     private fun swatchOf(element: Element): ColorSwatch? {

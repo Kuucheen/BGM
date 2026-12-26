@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -45,6 +46,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.PrimerShape
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.markup.GitHubHtml
+import io.github.kuucheen.bettergithub.core.ui.imageSizeOf
 import io.github.kuucheen.bettergithub.feature.code.shared.Location
 import io.github.kuucheen.bettergithub.feature.code.shared.parentPath
 
@@ -173,6 +175,10 @@ fun NotebookView(notebook: Notebook, location: Location, modifier: Modifier = Mo
     }
 }
 
+/** Keeps the place of the image free until it is drawn. */
+private fun NotebookOutput.Image.proportions(): Modifier =
+    imageSizeOf(bytes)?.let { Modifier.aspectRatio(it.width / it.height) } ?: Modifier
+
 @Composable
 private fun CodeCell(cell: NotebookCell.Code, language: String) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -184,7 +190,7 @@ private fun CodeCell(cell: NotebookCell.Code, language: String) {
                 is NotebookOutput.Image -> AsyncImage(
                     output.bytes,
                     "Output",
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().then(remember(output) { output.proportions() }),
                     contentScale = ContentScale.FillWidth,
                 )
             }

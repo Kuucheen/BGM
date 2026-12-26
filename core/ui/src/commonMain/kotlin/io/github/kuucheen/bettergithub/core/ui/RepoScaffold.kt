@@ -29,6 +29,9 @@ import io.github.kuucheen.bettergithub.core.network.graphql.type.RepositoryVisib
 import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.network.Cached
 import io.github.kuucheen.bettergithub.core.ui.graphql.RepoHeaderQuery
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.map
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.dsl.viewModel
@@ -195,5 +198,6 @@ fun RepoTab.route(repo: RepoId): Route = when (this) {
 }
 
 val uiModule = module {
+    single { ImageSizes(get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
     viewModel { parameters -> RepoHeaderModel(parameters.get(), get()) }
 }

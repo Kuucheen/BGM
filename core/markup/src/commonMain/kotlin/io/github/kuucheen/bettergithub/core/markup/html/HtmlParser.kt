@@ -26,7 +26,11 @@ internal class HtmlParser(private val links: LinkResolver) {
 
     /** Names seen since the last block, which will point to the next one. */
     private val pendingAnchors = mutableListOf<String>()
-    private val inline = InlineParser(links) { pendingAnchors += it }
+    private val inline = InlineParser(links, onAnchor = { pendingAnchors += it }, onImage = { _images += it })
+    private val _images = mutableListOf<InlineImage>()
+
+    /** Every image that [parse] came across. */
+    val images: List<InlineImage> get() = _images
 
     fun parse(html: String): List<Block> = 
         blocks(Ksoup.parseBodyFragment(html).body().apply { flattenDeepParts() }.childNodes(), Context())

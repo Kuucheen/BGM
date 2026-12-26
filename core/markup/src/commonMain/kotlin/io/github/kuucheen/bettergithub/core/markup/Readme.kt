@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
@@ -40,7 +41,10 @@ import io.github.kuucheen.bettergithub.core.navigation.Navigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
 import io.github.kuucheen.bettergithub.core.ui.Copy
+import io.github.kuucheen.bettergithub.core.ui.ImageSizes
 import io.github.kuucheen.bettergithub.core.ui.rememberCopy
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -110,6 +114,20 @@ class ReadmePlace(private val list: LazyListState, private val entriesBefore: In
         if (list.layoutInfo.visibleItemsInfo.none { it.index in start..<start + size }) list.scrollToItem(start)
     }
 
+    /**
+     * Follows something that moved by [distance] inside the document. The next frame shows this together with the new height of the
+     * document, unless the list is moving, which must not stop.
+     */
+    internal fun follow(distance: Float) {
+        if (list.firstVisibleItemIndex != start(size = 1)) return
+        if (list.isScrollInProgress) {
+            list.dispatchRawDelta(distance)
+        } else {
+            val offset = list.firstVisibleItemScrollOffset + distance.roundToInt()
+            list.requestScrollToItem(list.firstVisibleItemIndex, offset.coerceAtLeast(0))
+        }
+    }
+
     private fun start(size: Int) = entriesBefore ?: (list.layoutInfo.totalItemsCount - entriesAfter - size)
 }
 
@@ -135,6 +153,7 @@ fun rememberReadme(
     val github = koinInject<GitHubClient>()
     val navigator = LocalNavigator.current
     val copy = rememberCopy()
+    val imageSizes = koinInject<ImageSizes>()
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val currentPlace by rememberUpdatedState(place)
@@ -143,11 +162,14 @@ fun rememberReadme(
     val currentHeight by rememberUpdatedState(height)
     val currentDocument by rememberUpdatedState(document)
     var shownImage by remember { mutableStateOf<InlineImage?>(null) }
-    val events = remember(navigator, github, copy, density) {
+    val events = remember(navigator, github, copy, imageSizes, density) {
         ReadmeEvents(
-            navigator, github, copy,
+            navigator, github, copy, imageSizes,
             document = { currentDocument },
-            onHeight = { currentHeight.floatValue = it },
+            onHeight = { new, shift ->
+                currentHeight.floatValue = new
+                if (shift != 0f) currentPlace.follow(with(density) { shift.dp.toPx() })
+            },
             onPlace = { top -> scope.launch { currentPlace.scrollTo(0, with(density) { top.dp.roundToPx() }, size = 1) } },
             showImage = { shownImage = it },
         )
@@ -158,8 +180,9 @@ fun rememberReadme(
         LaunchedEffect(page, content) {
             // A page that was kept while another screen was open is still complete.
             if (page.requested == content) return@LaunchedEffect
+            imageSizes.measure(document.imagesWithoutSize(colors.isDark), MEASURING_TIME)
             val built = withContext(Dispatchers.Default) {
-                buildPage(html, document.links, colors, PageParts.load(), isSmall = onProfile)
+                buildPage(html, document.links, colors, PageParts.load(), isSmall = onProfile, sizeOf = imageSizes::known)
             }
             page.show(content, built, github.host.webUrl)
         }
@@ -181,12 +204,15 @@ private class ReadmeEvents(
     private val navigator: Navigator,
     private val github: GitHubClient,
     private val copy: Copy,
+    private val imageSizes: ImageSizes,
     private val document: () -> HtmlDocument?,
-    private val onHeight: (Float) -> Unit,
+    private val onHeight: (height: Float, shift: Float) -> Unit,
     private val onPlace: (Float) -> Unit,
     private val showImage: (InlineImage) -> Unit,
 ) : PageEvents {
-    override fun onHeight(height: Float) = onHeight.invoke(height)
+    override fun onHeight(height: Float, shift: Float) = onHeight.invoke(height, shift)
+
+    override fun onImageSize(url: String, size: Size) = imageSizes.remember(url, size)
 
     override fun onPlace(top: Float) = onPlace.invoke(top)
 
@@ -202,3 +228,6 @@ private class ReadmeEvents(
 
 /** Enough for whatever comes after the document to stay out of sight until its height is known. */
 private const val UNKNOWN_HEIGHT = 1_000f
+
+/** Text that is there a little later is better than text that jumps away while somebody reads it. Usually this takes far less. */
+private val MEASURING_TIME = 800.milliseconds

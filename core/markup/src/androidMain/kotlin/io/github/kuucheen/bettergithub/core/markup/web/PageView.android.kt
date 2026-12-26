@@ -52,6 +52,11 @@ private class AndroidPageView(context: Context, isDark: Boolean) : PageView() {
     /** How far the page is scrolled, which only the list around it decides. */
     private var position = 0
     private val unansweredSearches = mutableListOf<String>()
+    private val shifts = PageShifts(
+        deliver = ::receive,
+        goBack = { web.scrollTo(0, position) },
+        wait = { action -> web.postDelayed(action, SCROLL_AHEAD_TIME) },
+    )
 
     init {
         activity?.addObserver(activityObserver)
@@ -87,7 +92,7 @@ private class AndroidPageView(context: Context, isDark: Boolean) : PageView() {
                 layout(constraints.maxWidth, pageHeight) {
                     val top = coordinates?.positionInWindow()?.y?.roundToInt() ?: 0
                     position = (-top).coerceIn(0, pageHeight - placeable.height)
-                    web.scrollTo(0, position)
+                    web.scrollTo(0, position + shifts.ahead)
                     placeable.place(0, position)
                 }
                 // Before its first picture has the right size, the browser would cover everything else in the list.
@@ -125,17 +130,22 @@ private class AndroidPageView(context: Context, isDark: Boolean) : PageView() {
                 setSupportZoom(false)
             }
             CookieManager.getInstance().setAcceptCookie(false)
-            setOnScrollChangeListener { _, _, y, _, _ -> if (y != position) scrollTo(0, position) }
+            setOnScrollChangeListener { _, _, y, _, _ -> if (y != position + shifts.ahead) shifts.onScroll(y - position) }
             webViewClient = PageClient()
             webChromeClient = FullscreenClient(context)
         }
+    }
+
+    private fun onMessage(message: PageMessage) {
+        if (message.type != "height") return receive(message)
+        shifts.add(message, distance = message.shift * web.resources.displayMetrics.density, scrolled = web.scrollY - position)
     }
 
     private fun connect(view: WebView) {
         val (here, there) = view.createWebMessageChannel()
         here.setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
             override fun onMessage(port: WebMessagePort, message: WebMessage) {
-                if (port === page) message.data?.let { receive(PageMessage.parse(it)) }
+                if (port === page) message.data?.let { onMessage(PageMessage.parse(it)) }
             }
         })
         page = here
@@ -177,6 +187,9 @@ private class StillWebView(context: Context) : WebView(context) {
 
     override fun requestRectangleOnScreen(rectangle: Rect, immediate: Boolean, source: Int): Boolean = false
 }
+
+/** Far longer than the page needs to scroll, but short enough to go unnoticed. */
+private const val SCROLL_AHEAD_TIME = 150L
 
 private fun notFound() = WebResourceResponse("text/plain", null, 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
 

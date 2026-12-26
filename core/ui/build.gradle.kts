@@ -20,4 +20,7 @@ kotlin {
         implementation(libs.koin.compose)
         implementation(libs.koin.compose.viewmodel)
     }
+    sourceSets.commonTest.dependencies {
+        implementation(libs.ktor.mock)
+    }
 }

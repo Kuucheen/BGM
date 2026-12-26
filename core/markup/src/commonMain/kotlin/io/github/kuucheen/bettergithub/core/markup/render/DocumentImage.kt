@@ -38,6 +38,7 @@ import io.github.kuucheen.bettergithub.core.markup.html.Align
 import io.github.kuucheen.bettergithub.core.markup.html.InlineImage
 import io.github.kuucheen.bettergithub.core.markup.html.TextPart
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
+import io.github.kuucheen.bettergithub.core.ui.ImageSizes
 import org.koin.compose.koinInject
 
 /** Images next to each other, such as the badges at the top of a README. */
@@ -80,6 +81,7 @@ private fun Modifier.imageSize(image: InlineImage, natural: Size?) = layout { me
 internal fun DocumentImage(image: InlineImage, modifier: Modifier = Modifier, inText: Boolean = false) {
     val markup = LocalMarkup.current
     val url = image.urlFor(PrimerTheme.colors.isDark) ?: return
+    val imageSizes = koinInject<ImageSizes>()
     val source = rememberImageSource(url, markup.document)
     val link = image.link
     val natural = markup.document.imageSizes[url]
@@ -98,7 +100,12 @@ internal fun DocumentImage(image: InlineImage, modifier: Modifier = Modifier, in
             contentScale = ContentScale.FillBounds,
             onSuccess = { state ->
                 val loaded = state.result.image
-                markup.document.imageSizes[url] = Size(loaded.width.toFloat(), loaded.height.toFloat())
+                val size = Size(loaded.width.toFloat(), loaded.height.toFloat())
+                // Large images are made smaller while they are read, so what is known already is more exact.
+                if (!state.result.isSampled || natural == null) {
+                    markup.document.imageSizes[url] = size
+                    imageSizes.remember(url, size)
+                }
             },
             onError = { source.onError() },
         )

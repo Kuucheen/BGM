@@ -39,4 +39,17 @@ class HtmlDocumentTest {
         val parts = document("<table><tbody>$rows</tbody></table>").sections.map { (it.block as Block.Table).rows }
         assertEquals(listOf(0..21, 22..41, 42..49), parts)
     }
+
+    @Test
+    fun onlyImagesThatNeedItAreMeasured() {
+        val html = """
+            <p>Text <img src="https://a.com/1.png"> <img src="https://a.com/2.png" width="10" height="10"></p>
+            <p>Text <img class="emoji" src="https://a.com/3.png"></p>
+            <table><tr><td><picture>
+            <source media="(prefers-color-scheme: dark)" srcset="https://a.com/4.png"><img src="https://a.com/5.png" width="10">
+            </picture></td></tr></table>
+        """.trimIndent()
+        assertEquals(listOf("https://a.com/1.png", "https://a.com/4.png"), document(html).imagesWithoutSize(isDark = true))
+        assertEquals(listOf("https://a.com/1.png", "https://a.com/5.png"), document(html).imagesWithoutSize(isDark = false))
+    }
 }
