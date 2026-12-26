@@ -1,11 +1,8 @@
 package io.github.kuucheen.bettergithub.feature.repo.overview
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
@@ -29,12 +26,12 @@ import io.github.kuucheen.bettergithub.core.designsystem.Divider
 import io.github.kuucheen.bettergithub.core.designsystem.IconButton
 import io.github.kuucheen.bettergithub.core.designsystem.NavTab
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
-import io.github.kuucheen.bettergithub.core.designsystem.SkeletonBox
 import io.github.kuucheen.bettergithub.core.designsystem.UnderlineNav
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.markup.HtmlHeading
 import io.github.kuucheen.bettergithub.core.markup.Readme
 import io.github.kuucheen.bettergithub.core.markup.ReadmePlace
+import io.github.kuucheen.bettergithub.core.markup.ReadmePlaceholder
 import io.github.kuucheen.bettergithub.core.markup.readme
 import io.github.kuucheen.bettergithub.core.markup.rememberReadme
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
@@ -119,7 +116,7 @@ internal fun LazyListScope.document(
     when {
         state is LoadState.Failed -> item { ErrorState(state.error, document.loader::refresh) }
         state is LoadState.Loaded && state.value == null -> item { MissingReadme(repository, ref, canWrite) }
-        document.readme == null -> item { DocumentPlaceholder() }
+        document.readme == null -> item { ReadmePlaceholder() }
         else -> readme(document.readme)
     }
 }
@@ -137,13 +134,5 @@ private fun MissingReadme(repository: RepoOverviewQuery.Repository, ref: RepoRef
             { navigator.navigate(Route.EditFile(repository.id(), ref?.name, path = "README.md", isNew = true)) },
             variant = ButtonVariant.Primary,
         )
-    }
-}
-
-@Composable
-private fun DocumentPlaceholder() {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp)) {
-        SkeletonBox(Modifier.fillMaxWidth(0.5f).height(24.dp))
-        listOf(1f, 0.95f, 0.8f, 1f, 0.9f, 0.4f).forEach { SkeletonBox(Modifier.fillMaxWidth(it).height(14.dp)) }
     }
 }

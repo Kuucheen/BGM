@@ -39,6 +39,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.SkeletonList
 import io.github.kuucheen.bettergithub.core.designsystem.TopBar
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.markup.ReadmePlace
+import io.github.kuucheen.bettergithub.core.markup.ReadmePlaceholder
 import io.github.kuucheen.bettergithub.core.markup.readme
 import io.github.kuucheen.bettergithub.core.markup.rememberReadme
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
@@ -132,6 +133,8 @@ private fun ReleaseContent(repo: RepoId, release: ReleaseInfo, model: ReleaseMod
             ) { Text("No release notes", Modifier.padding(horizontal = 16.dp), color = PrimerTheme.colors.foreground.muted) }
         } else if (notes != null) {
             readme(notes)
+        } else {
+            item(key = "notes") { ReadmePlaceholder() }
         }
         if (release.contributors.isNotEmpty()) {
             item(key = "contributors") { Contributors(release, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }

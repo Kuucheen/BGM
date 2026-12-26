@@ -1,6 +1,12 @@
 package io.github.kuucheen.bettergithub.core.markup
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -19,9 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerTheme
+import io.github.kuucheen.bettergithub.core.designsystem.SkeletonBox
 import io.github.kuucheen.bettergithub.core.markup.html.InlineImage
 import io.github.kuucheen.bettergithub.core.markup.render.ImageViewer
 import io.github.kuucheen.bettergithub.core.markup.render.loadRepoFile
+import io.github.kuucheen.bettergithub.core.markup.web.PageContent
 import io.github.kuucheen.bettergithub.core.markup.web.PageEvents
 import io.github.kuucheen.bettergithub.core.markup.web.PageParts
 import io.github.kuucheen.bettergithub.core.markup.web.PageView
@@ -48,6 +56,7 @@ import org.koin.compose.koinInject
 class Readme internal constructor(
     private val document: HtmlDocument,
     internal val page: PageView?,
+    private val content: PageContent,
     internal val height: MutableFloatState,
     private val scrollTo: (position: Int) -> Unit,
     private val showStart: suspend () -> Unit,
@@ -72,7 +81,22 @@ class Readme internal constructor(
 
     internal fun addTo(list: LazyListScope) {
         if (page == null) return list.gitHubHtml(document, onAnchorClick = scrollTo)
-        list.item(key = "readme page") { page.Content(height.floatValue.dp, Modifier.fillMaxWidth()) }
+        list.item(key = "readme page") {
+            Box {
+                page.Content(height.floatValue.dp, Modifier.fillMaxWidth())
+                // Until then the browser shows nothing, or the document before this one.
+                if (page.visible != content) ReadmePlaceholder(Modifier.matchParentSize().background(PrimerTheme.colors.background.default))
+            }
+        }
+    }
+}
+
+/** Stands in for a README while it is loading. */
+@Composable
+fun ReadmePlaceholder(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.spacedBy(12.dp)) {
+        SkeletonBox(Modifier.fillMaxWidth(0.5f).height(24.dp))
+        listOf(1f, 0.95f, 0.8f, 1f, 0.9f, 0.4f).forEach { SkeletonBox(Modifier.fillMaxWidth(it).height(14.dp)) }
     }
 }
 
@@ -129,19 +153,22 @@ fun rememberReadme(
         )
     }
     val page = rememberPageView(colors.isDark, events)
+    val content = remember(html, repo, ref, path, colors, onProfile) { PageContent(html, repo, ref, path, colors, onProfile) }
     if (page != null && document != null) {
-        LaunchedEffect(page, document, colors) {
-            val content = withContext(Dispatchers.Default) {
+        LaunchedEffect(page, content) {
+            // A page that was kept while another screen was open is still complete.
+            if (page.requested == content) return@LaunchedEffect
+            val built = withContext(Dispatchers.Default) {
                 buildPage(html, document.links, colors, PageParts.load(), isSmall = onProfile)
             }
-            page.show(content, github.host.webUrl)
+            page.show(content, built, github.host.webUrl)
         }
         shownImage?.let { ImageViewer(it, document, onDismiss = { shownImage = null }) }
     }
-    return remember(document, page, height) {
+    return remember(document, page, content, height) {
         document?.let {
             Readme(
-                it, page, height,
+                it, page, content, height,
                 scrollTo = { position -> scope.launch { currentPlace.scrollTo(position, 0, it.size) } },
                 showStart = { currentPlace.show(size = 1) },
                 scope,

@@ -1,11 +1,7 @@
 package io.github.kuucheen.bettergithub.core.markup.web
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInWindow
@@ -45,18 +41,10 @@ import platform.WebKit.WKWebsiteDataStore
 import platform.darwin.NSObject
 
 @Composable
-internal actual fun rememberPageView(isDark: Boolean, events: PageEvents): PageView? {
-    val view = remember(isDark, events) { IosPageView(isDark, events) }
-    DisposableEffect(view) { onDispose { view.close() } }
-    return view.takeIf { it.isWorking }
-}
+internal actual fun rememberPageFactory(): PageFactory? = remember { PageFactory { isDark -> IosPageView(isDark) } }
 
-/** Lives as long as the screen, so that scrolling the page out of sight doesn't load it again. */
 @OptIn(ExperimentalForeignApi::class)
-private class IosPageView(isDark: Boolean, private val events: PageEvents) : PageView {
-    override var isWorking by mutableStateOf(true)
-        private set
-
+private class IosPageView(isDark: Boolean) : PageView() {
     private val scope = MainScope()
     private val client = PageClient(this)
     private val web = createWebView(isDark)
@@ -68,7 +56,7 @@ private class IosPageView(isDark: Boolean, private val events: PageEvents) : Pag
     private var isReady = false
     private val unansweredSearches = mutableListOf<String>()
 
-    override fun show(page: String, address: String) {
+    override fun load(page: String, address: String) {
         this.page = page
         this.address = address
         isReady = false
@@ -103,8 +91,11 @@ private class IosPageView(isDark: Boolean, private val events: PageEvents) : Pag
         )
     }
 
-    fun close() {
-        isWorking = false
+    override fun pause() = web.setAllMediaPlaybackSuspended(true, completionHandler = null)
+
+    override fun resume() = web.setAllMediaPlaybackSuspended(false, completionHandler = null)
+
+    override fun onClose() {
         scope.cancel()
         web.stopLoading()
         // It would keep this object in memory otherwise.
@@ -116,27 +107,29 @@ private class IosPageView(isDark: Boolean, private val events: PageEvents) : Pag
         when (message.type) {
             "file" -> scope.launch { showFile(message.url) }
             "height" -> {
-                message.sendTo(events)
+                receive(message)
                 isReady = true
                 unansweredSearches.forEach { call("goTo", it) }
                 unansweredSearches.clear()
             }
-            else -> message.sendTo(events)
+            else -> receive(message)
         }
     }
 
-    fun open(url: String) = events.onOpen(url)
+    fun open(url: String) {
+        events?.onOpen(url)
+    }
 
     /** iOS ends browsers in the background to get their memory, so this is no reason to give up on the first time. */
     fun onCrash() {
-        if (++crashes <= MAX_CRASHES) show(page, address) else isWorking = false
+        if (++crashes <= MAX_CRASHES) load(page, address) else close()
     }
 
     /** Browsers block addresses only this app knows on pages with https, so the content itself becomes the address. */
     private suspend fun showFile(url: String) {
         val data = withContext(Dispatchers.Default) {
             val type = if (isSvg(url)) "image/svg+xml" else "image/png"
-            events.loadFile(url)?.let { "data:$type;base64,${Base64.encode(it)}" }
+            events?.loadFile(url)?.let { "data:$type;base64,${Base64.encode(it)}" }
         }
         if (data != null) call("showFile", url, data)
     }

@@ -55,6 +55,19 @@ class AppNavigatorTest {
     }
 
     @Test
+    fun onlyReplacedPagesAreSwapped() {
+        navigator.navigate(repo)
+        assertEquals(ScreenChange.Page, navigator.lastChange)
+        navigator.replace(issue)
+        assertEquals(ScreenChange.Swap, navigator.lastChange)
+        assertEquals(listOf(Route.Home, issue), stack())
+        navigator.back()
+        assertEquals(ScreenChange.Page, navigator.lastChange)
+        navigator.selectTab(AppTab.Inbox)
+        assertEquals(ScreenChange.Tab, navigator.lastChange)
+    }
+
+    @Test
     fun pagesThatAreTabsOpenTheTab() {
         navigator.navigate(repo)
         navigator.navigate(Route.Inbox)

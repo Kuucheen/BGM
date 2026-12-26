@@ -73,6 +73,15 @@ class RepoModel(
     private val documents = mutableMapOf<Pair<RepoDocument, RepoRef?>, Loader<RenderedDocument?>>()
     private val forks = mutableMapOf<String, Loader<ForkStatus?>>()
 
+    /** Differs from [repo] after the repository was renamed or transferred. */
+    private val currentRepo: RepoId get() = overview.state.value.valueOrNull?.id() ?: repo
+
+    init {
+        // Parts of the page that come one after another would make it jump.
+        details.prepare()
+        folder(null).prepare()
+    }
+
     /**
      * Files may have been changed on another screen, so this is called whenever the start page is shown again.
      * The documents follow when there is a new commit.
@@ -122,7 +131,7 @@ class RepoModel(
     }
 
     private suspend fun compare(branch: String, upstream: RepoId, upstreamBranch: String): ForkStatus? {
-        val head = "${repo.owner}:$branch"
+        val head = "${currentRepo.owner}:$branch"
         val query = ForkStatusQuery(upstream.owner, upstream.name, RepoRef(upstreamBranch).qualifiedName, head)
         val target = github.query(query).repository?.ref ?: return null
         val comparison = target.compare ?: return null
@@ -204,7 +213,7 @@ class RepoModel(
     }
 
     fun downloadZip(branch: String) {
-        val name = "${repo.name}-${branch.replace('/', '-')}.zip"
+        val name = "${currentRepo.name}-${branch.replace('/', '-')}.zip"
         files.download("${github.host.apiUrl}/repos/$repo/zipball/${branch.encodePath()}", name)
         showMessage("Downloading $name")
     }

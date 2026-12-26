@@ -35,6 +35,18 @@ enum class AppTab(val title: String, val icon: ImageVector, val selectedIcon: Im
 @Serializable
 private data class SavedNavigation(val tab: AppTab, val stacks: Map<AppTab, List<Route>>)
 
+/** How the current screen came up, which decides how it is animated. */
+enum class ScreenChange {
+    /** Another page opened on top, or the one on top closed. */
+    Page,
+
+    /** Another tab of the app. */
+    Tab,
+
+    /** A page that takes the place of a similar one, such as the next tab of a repository. */
+    Swap,
+}
+
 /** Keeps one stack of screens per tab. */
 class AppNavigator(
     initialTab: AppTab,
@@ -46,8 +58,7 @@ class AppNavigator(
     var tab by mutableStateOf(initialTab)
         private set
 
-    /** Whether the last change was to another tab. Pages slide in only within a tab. */
-    var switchedTab = false
+    var lastChange = ScreenChange.Page
         private set
 
     private val stack get() = stacks.getValue(tab)
@@ -56,33 +67,37 @@ class AppNavigator(
 
     /** Switches tabs. Selecting the current tab again leads back to its first screen. */
     fun selectTab(target: AppTab) {
-        switchedTab = target != tab
-        if (switchedTab) tab = target else stack.removeRange(1, stack.size)
+        val isOther = target != tab
+        lastChange = if (isOther) ScreenChange.Tab else ScreenChange.Page
+        if (isOther) tab = target else stack.removeRange(1, stack.size)
     }
 
     override fun navigate(route: Route) {
         val target = AppTab.entries.firstOrNull { it.root == route }
         when {
             target != null -> {
-                switchedTab = target != tab
+                lastChange = if (target != tab) ScreenChange.Tab else ScreenChange.Page
                 tab = target
                 stack.removeRange(1, stack.size)
             }
             // Tapping twice must not open a screen twice.
             stack.last() != route -> {
-                switchedTab = false
+                lastChange = ScreenChange.Page
                 stack.add(route)
             }
         }
     }
 
     override fun replace(route: Route) {
-        if (stack.size > 1) stack[stack.lastIndex] = route else navigate(route)
+        if (stack.size == 1) return navigate(route)
+        lastChange = ScreenChange.Swap
+        stack[stack.lastIndex] = route
     }
 
     override fun back() {
-        switchedTab = stack.size == 1
-        if (switchedTab) tab = AppTab.Home else stack.removeAt(stack.lastIndex)
+        val isFirst = stack.size == 1
+        lastChange = if (isFirst) ScreenChange.Tab else ScreenChange.Page
+        if (isFirst) tab = AppTab.Home else stack.removeAt(stack.lastIndex)
     }
 
     override fun openUrl(url: String) = if (settings.openLinksInApp.value) openInApp(url) else openInBrowser(url)

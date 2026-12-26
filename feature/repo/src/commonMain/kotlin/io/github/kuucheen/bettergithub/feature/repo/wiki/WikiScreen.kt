@@ -30,6 +30,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.SkeletonBox
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.markup.GitHubHtml
 import io.github.kuucheen.bettergithub.core.markup.ReadmePlace
+import io.github.kuucheen.bettergithub.core.markup.ReadmePlaceholder
 import io.github.kuucheen.bettergithub.core.markup.readme
 import io.github.kuucheen.bettergithub.core.markup.rememberReadme
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
@@ -141,7 +142,7 @@ private fun WikiContent(repo: RepoId, name: String, page: WikiPage) {
             )
             Divider(Modifier.padding(bottom = 16.dp))
         }
-        if (document != null) readme(document)
+        if (document != null) readme(document) else item { ReadmePlaceholder() }
         item {
             page.sidebar?.let { sidebar ->
                 BorderBox(

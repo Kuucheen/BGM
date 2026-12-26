@@ -144,9 +144,14 @@ class Loader<T> internal constructor(
 
     val state: StateFlow<LoadState<T>>
         get() {
-            if (job == null) refresh()
+            prepare()
             return _state.asStateFlow()
         }
+
+    /** Starts loading what the screen needs soon, unless that has happened already. */
+    fun prepare() {
+        if (job == null) refresh()
+    }
 
     fun refresh() = start(isInAction = false)
 

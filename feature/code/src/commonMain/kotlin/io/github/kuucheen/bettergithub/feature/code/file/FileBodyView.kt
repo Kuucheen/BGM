@@ -26,6 +26,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.ButtonVariant
 import io.github.kuucheen.bettergithub.core.designsystem.Spinner
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.markup.ReadmePlace
+import io.github.kuucheen.bettergithub.core.markup.ReadmePlaceholder
 import io.github.kuucheen.bettergithub.core.markup.readme
 import io.github.kuucheen.bettergithub.core.markup.rememberReadme
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
@@ -113,11 +114,11 @@ private fun Preview(model: FileModel, file: FileContent, text: String) {
         FileKind.Svg -> ZoomableImage(remember(text) { text.encodeToByteArray() }, file.name)
         FileKind.Table -> TableView(remember(text) { parseCsv(text, if (fileExtension(file.name) == "tsv") '\t' else ',') })
         FileKind.Notebook -> PreviewContent(model.notebook) { NotebookView(it, location) }
-        else -> PreviewContent(model.html) { html ->
+        else -> PreviewContent(model.html, placeholder = { ReadmePlaceholder(Modifier.padding(top = 16.dp)) }) { html ->
             val listState = rememberLazyListState()
             val document = rememberReadme(html, ReadmePlace(listState), location.repo, file.ref, location.path.parentPath())
             LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(vertical = 16.dp)) {
-                if (document != null) readme(document)
+                if (document != null) readme(document) else item { ReadmePlaceholder() }
             }
         }
     }
@@ -125,10 +126,14 @@ private fun Preview(model: FileModel, file: FileContent, text: String) {
 
 /** Without pull to refresh of its own, because pulling refreshes the file and with it the preview. */
 @Composable
-private fun <T> PreviewContent(loader: Loader<T>, content: @Composable (T) -> Unit) {
+private fun <T> PreviewContent(
+    loader: Loader<T>,
+    placeholder: @Composable () -> Unit = { Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { Spinner() } },
+    content: @Composable (T) -> Unit,
+) {
     val state by loader.state.collectAsStateWithLifecycle()
     when (val current = state) {
-        LoadState.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { Spinner() }
+        LoadState.Loading -> placeholder()
         is LoadState.Failed -> ErrorState(current.error, loader::refresh)
         is LoadState.Loaded -> content(current.value)
     }
