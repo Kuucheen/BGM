@@ -59,6 +59,8 @@ object GitHubLinks {
             first == "settings" -> parseSettings(path.getOrNull(1))
             first == "copilot" -> parseCopilot(path)
             first == "search" -> Route.Search(query["q"].orEmpty(), searchType(query["type"]))
+            path.size == 2 && first == "issues" -> workFilter(path[1])?.let { Route.MyIssues(it) }
+            path.size == 2 && first == "pulls" -> workFilter(path[1])?.let { Route.MyPulls(it) }
             path.size == 1 && first in reserved -> when (first) {
                 "notifications" -> Route.Inbox
                 "explore" -> Route.Explore
@@ -74,6 +76,14 @@ object GitHubLinks {
             path.size == 1 -> parseUser(first, query["tab"])
             else -> parseRepo(RepoId(first, path[1].removeSuffix(".git")), path.drop(2), query, fragment)
         }
+    }
+
+    private fun workFilter(name: String): WorkFilter? = when (name) {
+        "created" -> WorkFilter.Created
+        "assigned" -> WorkFilter.Assigned
+        "mentioned" -> WorkFilter.Mentioned
+        "review-requested" -> WorkFilter.ReviewRequested
+        else -> null
     }
 
     private fun parseUser(login: String, tab: String?): Route = when (tab) {

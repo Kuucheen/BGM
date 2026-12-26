@@ -8,7 +8,7 @@ Kotlin Multiplatform and Compose Multiplatform for Android and iOS: everything e
 | Module | What is in it |
 |---|---|
 | `androidApp` | The Android app: activity, manifest, icon, background work |
-| `iosApp` | The iOS app: Xcode project, icon, scripts. Its Kotlin part is in `shared/src/iosMain` |
+| `iosApp` | The iOS app: Xcode project, icon, scripts, widgets. Its Kotlin part is in `shared/src/iosMain` |
 | `shared` | The app itself: navigation, tabs, theme, list of features (`Features.kt`) |
 | `core/common` | Formatting of numbers, dates and sizes |
 | `core/network` | `GitHubClient` for GraphQL and REST, errors, response cache, GitHub's GraphQL schema |
@@ -63,6 +63,24 @@ node tools/readme/compare.mjs dark                                          # or
 ```
 
 Uploaded images have addresses that expire after five minutes, so compare right after writing the pages.
+
+## Widgets
+
+Both apps have the same widgets. `feature/widgets` lists them (`WidgetKind`) and decides what they say: `WidgetLoader` turns
+answers of GitHub into a `WidgetContent`, and `WidgetStore` keeps that as files. The platforms only draw those files, Android with
+Glance (`androidApp/…/widgets`) and iOS with SwiftUI (`iosApp/Widgets`, an app extension). `shared/…/app/widgets` loads new
+content and hands over the colors of the theme. On iOS that always happens in the app, so the extension never sees a token. They
+share a folder through the App Group in `AppGroup.entitlements`.
+
+A new widget needs an entry in `WidgetKind.kt` and `WidgetKind.swift`, a case in `WidgetLoader`, a receiver with
+`xml/widget_*.xml` in the Android app, a `Widget` in `BgmWidgets.swift` and an example in `SampleContent.kt`. `SwiftWidgetsTest`
+tells when the two apps differ. The names of kinds and receivers are stored by the system for widgets people already have, so
+never rename them.
+
+- Icons come from `WidgetIcon`: `cd tools/primer && npm install && npm run generate` writes them for both apps.
+- `tools/build.sh :androidApp:testDebugUnitTest --tests '*WidgetPreviewsTest*'` draws all widgets of Android into
+  `androidApp/build/widgets`. Launchers show the pictures `widget_preview_*.png` before a widget is added, so copy them to
+  `androidApp/src/main/res/drawable-nodpi`.
 
 ## App icon
 

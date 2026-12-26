@@ -40,6 +40,9 @@
 - **Repositories:** Overview, releases, packages, wikis, deployments, insights, security alerts and advisories, and full repository
   settings.
 - **People and organizations:** Profiles, contributions, stars and lists, organizations, teams, sponsors, and organization settings.
+- **Widgets:** 15 for the home screen, the same on Android and iOS: notifications, pull requests, review requests, assigned issues, an
+  overview of your work, contributions, streak, favorites, new releases, trending, and shortcuts, plus the state, workflow runs, issues,
+  and pull requests of any repository. iPhones also show some of them on the lock screen.
 - **More:** Gists, Copilot agent tasks and spaces, Codespaces, multiple accounts, GitHub Enterprise, all 14 Primer themes, and tablet
   layouts.
 
@@ -51,8 +54,8 @@ discussions), the app clearly labels them and opens them in your browser.
 Every [GitHub Release](https://github.com/Kuucheen/BGM/releases) includes installers for both platforms:
 
 - **Android (8.0+):** Download the `.apk`, open it, and allow installing apps from your browser or file manager if prompted.
-- **iOS (16+):** The `.ipa` is unsigned, so you'll need a sideloading tool that signs it with your Apple Account, such as
-  [SideStore](https://sidestore.io), [AltStore](https://altstore.io), or [Sideloadly](https://sideloadly.io). With a free Apple
+- **iOS (16+, widgets need 17+):** The `.ipa` is unsigned, so you'll need a sideloading tool that signs it with your Apple Account,
+  such as [SideStore](https://sidestore.io), [AltStore](https://altstore.io), or [Sideloadly](https://sideloadly.io). With a free Apple
   Account, sideloaded apps expire after 7 days unless refreshed by the sideloading tool.
 
 > **iOS platform limitations:**
@@ -60,6 +63,8 @@ Every [GitHub Release](https://github.com/Kuucheen/BGM/releases) includes instal
 >   won't open directly in the app. You can still deep-link into the app (for instance, with an Apple Shortcut) by replacing `https` with
 >   `bettergithub` (e.g. `bettergithub://github.com/owner/repo`).
 > - **Notifications:** iOS schedules background refresh on its own cadence, so new notification alerts may arrive with a delay.
+> - **Widgets:** They show what the app loaded last, which it does when you open or leave it and whenever iOS refreshes it in the
+>   background. When sideloading, keep the app extension if the tool asks whether to remove it.
 
 ## Building
 

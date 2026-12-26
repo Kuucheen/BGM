@@ -142,6 +142,182 @@
         <receiver
             android:name=".notifications.AlertActionReceiver"
             android:exported="false" />
+
+        <!-- One receiver for each WidgetKind, named after it. -->
+        <receiver
+            android:name=".widgets.InboxWidget"
+            android:exported="false"
+            android:label="@string/widget_inbox">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_inbox" />
+        </receiver>
+        <receiver
+            android:name=".widgets.PullsWidget"
+            android:exported="false"
+            android:label="@string/widget_pulls">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pulls" />
+        </receiver>
+        <receiver
+            android:name=".widgets.ReviewsWidget"
+            android:exported="false"
+            android:label="@string/widget_reviews">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_reviews" />
+        </receiver>
+        <receiver
+            android:name=".widgets.IssuesWidget"
+            android:exported="false"
+            android:label="@string/widget_issues">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_issues" />
+        </receiver>
+        <receiver
+            android:name=".widgets.WorkWidget"
+            android:exported="false"
+            android:label="@string/widget_work">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_work" />
+        </receiver>
+        <receiver
+            android:name=".widgets.ContributionsWidget"
+            android:exported="false"
+            android:label="@string/widget_contributions">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_contributions" />
+        </receiver>
+        <receiver
+            android:name=".widgets.StreakWidget"
+            android:exported="false"
+            android:label="@string/widget_streak">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_streak" />
+        </receiver>
+        <receiver
+            android:name=".widgets.FavoritesWidget"
+            android:exported="false"
+            android:label="@string/widget_favorites">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_favorites" />
+        </receiver>
+        <receiver
+            android:name=".widgets.ReleasesWidget"
+            android:exported="false"
+            android:label="@string/widget_releases">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_releases" />
+        </receiver>
+        <receiver
+            android:name=".widgets.TrendingWidget"
+            android:exported="false"
+            android:label="@string/widget_trending">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_trending" />
+        </receiver>
+        <receiver
+            android:name=".widgets.ShortcutsWidget"
+            android:exported="false"
+            android:label="@string/widget_shortcuts">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_shortcuts" />
+        </receiver>
+        <receiver
+            android:name=".widgets.RepositoryWidget"
+            android:exported="false"
+            android:label="@string/widget_repository">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_repository" />
+        </receiver>
+        <receiver
+            android:name=".widgets.RunsWidget"
+            android:exported="false"
+            android:label="@string/widget_runs">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_runs" />
+        </receiver>
+        <receiver
+            android:name=".widgets.OpenIssuesWidget"
+            android:exported="false"
+            android:label="@string/widget_open_issues">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_open_issues" />
+        </receiver>
+        <receiver
+            android:name=".widgets.OpenPullsWidget"
+            android:exported="false"
+            android:label="@string/widget_open_pulls">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_open_pulls" />
+        </receiver>
+
+        <!-- Opened by launchers when a widget needs to know its repository. -->
+        <activity
+            android:name=".widgets.ChooseRepositoryActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.BetterGitHub"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
     <queries>

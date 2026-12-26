@@ -7,16 +7,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kuucheen.bettergithub.app.notifications.IosNotificationPlatform
+import io.github.kuucheen.bettergithub.app.widgets.IosWidgetHost
+import io.github.kuucheen.bettergithub.app.widgets.SystemWidgets
+import io.github.kuucheen.bettergithub.app.widgets.WidgetHost
+import io.github.kuucheen.bettergithub.app.widgets.WidgetRefresh
 import io.github.kuucheen.bettergithub.core.data.AccountManager
 import io.github.kuucheen.bettergithub.core.data.AppSettings
+import io.github.kuucheen.bettergithub.core.data.CacheDirectory
 import io.github.kuucheen.bettergithub.core.data.ColorMode
 import io.github.kuucheen.bettergithub.core.network.GitHubHost
 import io.github.kuucheen.bettergithub.core.network.ResponseCache
 import io.github.kuucheen.bettergithub.feature.auth.OAuthConfig
 import io.github.kuucheen.bettergithub.feature.notifications.background.NotificationPlatform
 import io.github.kuucheen.bettergithub.feature.settings.AppInfo
+import io.github.kuucheen.bettergithub.feature.widgets.WidgetStore
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import okio.SYSTEM
 import org.koin.core.context.startKoin
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -27,7 +36,7 @@ import platform.UIKit.UIViewController
 internal const val APP_SCHEME = "bettergithub"
 
 /** What the Xcode project in `iosApp` shows. It has to be created before the app has finished launching. */
-class IosApp(version: String, oauthClientId: String) {
+class IosApp(version: String, oauthClientId: String, systemWidgets: SystemWidgets) {
     private val scope = MainScope()
     private var incomingUrl by mutableStateOf<String?>(null)
     private val koin = startKoin {
@@ -36,13 +45,17 @@ class IosApp(version: String, oauthClientId: String) {
                 single<PlatformActions> { IosPlatformActions() }
                 single { OAuthConfig(oauthClientId) }
                 single { AppInfo(version) }
-                single { IosNotificationPlatform(get(), get(), get(), get(), scope, ::open) } bind NotificationPlatform::class
+                single { IosNotificationPlatform(get(), get(), get(), get(), get(), get(), scope, ::open) } bind NotificationPlatform::class
+                single { WidgetStore(FileSystem.SYSTEM, systemWidgets.folder?.toPath() ?: (get<CacheDirectory>().path / "widgets")) }
+                single { IosWidgetHost(systemWidgets) } bind WidgetHost::class
+                single { WidgetRefresh(get(), get(), scope) }
             },
         )
     }.koin
 
     init {
         koin.get<IosNotificationPlatform>().start()
+        koin.get<WidgetRefresh>().start()
         scope.launch { koin.get<ResponseCache>().trim() }
     }
 

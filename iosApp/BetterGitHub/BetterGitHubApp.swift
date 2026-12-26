@@ -15,7 +15,11 @@ struct BetterGitHubApp: App {
 }
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    let app = IosApp(version: AppDelegate.info("CFBundleShortVersionString"), oauthClientId: AppDelegate.info("OAuthClientId"))
+    let app = IosApp(
+        version: AppDelegate.info("CFBundleShortVersionString"),
+        oauthClientId: AppDelegate.info("OAuthClientId"),
+        systemWidgets: WidgetKitWidgets()
+    )
 
     func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         #if DEBUG

@@ -1,0 +1,5 @@
+<!-- For systems before Android 12, which don't round the corners of widgets. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFFFFF" />
+    <corners android:radius="16dp" />
+</shape>
