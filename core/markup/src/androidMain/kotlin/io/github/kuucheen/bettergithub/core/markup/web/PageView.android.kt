@@ -17,6 +17,7 @@ import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
@@ -89,7 +90,8 @@ private class AndroidPageView(context: Context, isDark: Boolean) : PageView() {
                     web.scrollTo(0, position)
                     placeable.place(0, position)
                 }
-            },
+                // Before its first picture has the right size, the browser would cover everything else in the list.
+            }.clipToBounds(),
         )
     }
 
