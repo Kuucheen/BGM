@@ -192,7 +192,7 @@
     if (href.startsWith('#')) goTo(href)
     else if (!image) tell('open', { url: link.href })
     // Tapping a badge that leads nowhere shouldn't cover the screen with it.
-    else if (image.clientHeight > 48) tell('image', { url: image.currentSrc || image.src, alt: image.alt })
+    else if (image.clientHeight > 48) tell('image', { url: image.dataset.appFile ?? (image.currentSrc || image.src), alt: image.alt })
   }
 
   // Images of private repositories need the account, which only the app has.
