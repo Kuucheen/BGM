@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Generates the design system's colors and icons from GitHub's official Primer packages.",
-  "scripts": { "generate": "node generate.mjs" },
+  "scripts": { "generate": "node generate.mjs && node widget-icons.mjs" },
   "devDependencies": {
     "@primer/octicons": "19.44.0",
     "@primer/primitives": "11.10.1"

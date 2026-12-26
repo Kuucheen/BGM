@@ -1,5 +1,7 @@
 package io.github.kuucheen.bettergithub.app.notifications
 
+import io.github.kuucheen.bettergithub.app.widgets.WidgetRefresh
+import io.github.kuucheen.bettergithub.app.widgets.WidgetSync
 import io.github.kuucheen.bettergithub.core.data.AccountManager
 import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.feature.notifications.background.AlertActions
@@ -19,6 +21,7 @@ import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationDidBecomeActiveNotification
+import platform.UIKit.UIApplicationDidEnterBackgroundNotification
 import platform.UIKit.UIApplicationOpenNotificationSettingsURLString
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionSound
@@ -41,6 +44,8 @@ internal class IosNotificationPlatform(
     private val actions: AlertActions,
     private val preferences: NotificationPreferences,
     private val accounts: AccountManager,
+    private val widgets: WidgetRefresh,
+    private val widgetSync: WidgetSync,
     private val scope: CoroutineScope,
     private val open: (url: String) -> Unit,
 ) : NotificationPlatform {
@@ -64,6 +69,10 @@ internal class IosNotificationPlatform(
         NSNotificationCenter.defaultCenter.addObserverForName(UIApplicationDidBecomeActiveNotification, null, NSOperationQueue.mainQueue) {
             refreshPermission()
         }
+        // Widgets can be added at any time, and nobody tells the app.
+        NSNotificationCenter.defaultCenter.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue) {
+            updateSchedule()
+        }
         scope.launch {
             accounts.state.map { state -> state.accounts.mapTo(HashSet()) { it.id } }.distinctUntilChanged().collect {
                 alerts.keepOnly(it)
@@ -85,10 +94,13 @@ internal class IosNotificationPlatform(
     }
 
     override fun updateSchedule() {
-        if (preferences.enabled.value && accounts.state.value.accounts.isNotEmpty()) {
-            background.schedule(preferences.intervalMinutes.value)
-        } else {
-            background.cancel()
+        scope.launch {
+            // iOS only keeps one request for an app, so notifications and widgets have to share it.
+            val intervals = listOfNotNull(
+                preferences.intervalMinutes.value.takeIf { preferences.enabled.value },
+                WIDGET_MINUTES.takeIf { widgets.hasWidgets() },
+            )
+            if (intervals.isEmpty() || accounts.state.value.accounts.isEmpty()) background.cancel() else background.schedule(intervals.min())
         }
     }
 
@@ -109,6 +121,7 @@ internal class IosNotificationPlatform(
         alerts.dismiss(result.outdated)
         // The latest comes last, because iOS puts that on top.
         result.alerts.sortedBy { it.updatedAt }.forEach(alerts::show)
+        if (widgets.hasWidgets()) widgetSync.refresh()
     }
 
     private fun respond(response: UNNotificationResponse, onDone: () -> Unit) {
@@ -142,6 +155,10 @@ internal class IosNotificationPlatform(
             return alerts.showNotSent(thread, text)
         }
         actions.markRead(thread.accountId, thread.id)
+    }
+
+    private companion object {
+        const val WIDGET_MINUTES = 30
     }
 }
 

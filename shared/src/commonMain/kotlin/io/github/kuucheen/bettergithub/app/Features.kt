@@ -1,5 +1,7 @@
 package io.github.kuucheen.bettergithub.app
 
+import io.github.kuucheen.bettergithub.app.widgets.WidgetHost
+import io.github.kuucheen.bettergithub.app.widgets.WidgetSync
 import io.github.kuucheen.bettergithub.core.data.dataModule
 import io.github.kuucheen.bettergithub.core.data.platformModule
 import io.github.kuucheen.bettergithub.core.ui.Feature
@@ -23,7 +25,10 @@ import io.github.kuucheen.bettergithub.feature.reposettings.reposettingsFeature
 import io.github.kuucheen.bettergithub.feature.search.searchFeature
 import io.github.kuucheen.bettergithub.feature.settings.settingsFeature
 import io.github.kuucheen.bettergithub.feature.social.socialFeature
+import io.github.kuucheen.bettergithub.feature.widgets.WidgetStore
+import io.github.kuucheen.bettergithub.feature.widgets.WidgetUpdater
 import org.koin.core.module.Module
+import org.koin.dsl.module
 
 /** Every feature of the app. A new feature module only has to be added here. */
 val features: List<Feature> = listOf(
@@ -48,5 +53,11 @@ val features: List<Feature> = listOf(
     socialFeature,
 )
 
-/** Everything a platform has to pass to Koin, next to its own implementation of [PlatformActions]. */
-val appModules: List<Module> = listOf(platformModule, dataModule, uiModule) + features.map { it.module }
+/** Widgets are no [Feature], because the systems draw them outside of the app. */
+private val widgetsModule = module {
+    single { WidgetUpdater(get(), get(), get()) }
+    single { WidgetSync(get(), get(), get(), get(), get()) }
+}
+
+/** Everything a platform has to pass to Koin, next to its own [PlatformActions], [WidgetStore] and [WidgetHost]. */
+val appModules: List<Module> = listOf(platformModule, dataModule, uiModule, widgetsModule) + features.map { it.module }

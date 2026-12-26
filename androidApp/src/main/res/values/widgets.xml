@@ -1,0 +1,33 @@
+<!-- The titles are those of WidgetKind. -->
+<resources>
+    <string name="widget_inbox">Notifications</string>
+    <string name="widget_inbox_description">Your unread notifications.</string>
+    <string name="widget_pulls">Pull requests</string>
+    <string name="widget_pulls_description">Your open pull requests, and what keeps them from being merged.</string>
+    <string name="widget_reviews">Review requests</string>
+    <string name="widget_reviews_description">Pull requests that wait for your review.</string>
+    <string name="widget_issues">Assigned issues</string>
+    <string name="widget_issues_description">Open issues that are assigned to you.</string>
+    <string name="widget_work">My work</string>
+    <string name="widget_work_description">How much is waiting for you, all in one place.</string>
+    <string name="widget_contributions">Contributions</string>
+    <string name="widget_contributions_description">Your contribution graph of the last year.</string>
+    <string name="widget_streak">Streak</string>
+    <string name="widget_streak_description">How many days in a row you have contributed.</string>
+    <string name="widget_favorites">Favorites</string>
+    <string name="widget_favorites_description">The repositories you chose as favorites.</string>
+    <string name="widget_releases">New releases</string>
+    <string name="widget_releases_description">The latest releases of the repositories you starred.</string>
+    <string name="widget_trending">Trending</string>
+    <string name="widget_trending_description">New repositories with the most stars this week.</string>
+    <string name="widget_shortcuts">Shortcuts</string>
+    <string name="widget_shortcuts_description">Opens the pages you use most.</string>
+    <string name="widget_repository">Repository</string>
+    <string name="widget_repository_description">Stars, issues, checks and the latest release of one repository.</string>
+    <string name="widget_runs">Workflow runs</string>
+    <string name="widget_runs_description">The latest workflow runs of one repository.</string>
+    <string name="widget_open_issues">Repository issues</string>
+    <string name="widget_open_issues_description">The open issues of one repository.</string>
+    <string name="widget_open_pulls">Repository pull requests</string>
+    <string name="widget_open_pulls_description">The open pull requests of one repository.</string>
+</resources>

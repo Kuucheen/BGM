@@ -18,6 +18,8 @@ import io.github.kuucheen.bettergithub.app.appColors
 import io.github.kuucheen.bettergithub.core.data.AccountManager
 import io.github.kuucheen.bettergithub.core.data.AppSettings
 import io.github.kuucheen.bettergithub.core.designsystem.generated.AppIcon
+import io.github.kuucheen.bettergithub.widgets.AndroidWidgetHost
+import io.github.kuucheen.bettergithub.widgets.WidgetWorker
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -26,6 +28,7 @@ import org.koin.android.ext.android.inject
 class MainActivity : ComponentActivity() {
     private val settings: AppSettings by inject()
     private val accounts: AccountManager by inject()
+    private val widgets: AndroidWidgetHost by inject()
     private var incomingUrl by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,6 +55,8 @@ class MainActivity : ComponentActivity() {
     /** Some devices close an app whose launcher icon changes, so this waits until nobody is looking at it. */
     override fun onStop() {
         super.onStop()
+        // People often change what the widgets show, for example by reading notifications.
+        if (!isChangingConfigurations && !widgets.isEmpty) WidgetWorker.refreshNow(this)
         val icon = AppIcon.named(settings.appIcon.value)
         if (isChangingConfigurations || icon == LauncherIcon.current(this)) return
         LauncherIcon.change(this, icon)

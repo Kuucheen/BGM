@@ -1,0 +1,146 @@
+query WidgetPulls($query: String!) {
+  search(query: $query, type: ISSUE_ADVANCED, first: 15) {
+    issueCount
+    nodes {
+      ... on PullRequest {
+        number
+        title
+        url
+        isDraft
+        isInMergeQueue
+        updatedAt
+        reviewDecision
+        mergeable
+        mergeStateStatus
+        repository {
+          nameWithOwner
+        }
+        statusCheckRollup {
+          state
+        }
+      }
+    }
+  }
+}
+
+query WidgetIssues($query: String!) {
+  search(query: $query, type: ISSUE_ADVANCED, first: 15) {
+    issueCount
+    nodes {
+      ... on Issue {
+        number
+        title
+        url
+        updatedAt
+        repository {
+          nameWithOwner
+        }
+      }
+    }
+  }
+}
+
+query WidgetWork {
+  viewer {
+    login
+    repositories(ownerAffiliations: OWNER) {
+      totalCount
+    }
+    starredRepositories {
+      totalCount
+    }
+    repositoryDiscussions {
+      totalCount
+    }
+  }
+  issues: search(query: "is:open is:issue assignee:@me archived:false", type: ISSUE_ADVANCED, first: 0) {
+    issueCount
+  }
+  pulls: search(query: "is:open is:pr author:@me archived:false", type: ISSUE_ADVANCED, first: 0) {
+    issueCount
+  }
+  reviewRequests: search(query: "is:open is:pr review-requested:@me archived:false", type: ISSUE_ADVANCED, first: 0) {
+    issueCount
+  }
+}
+
+query WidgetContributions {
+  viewer {
+    contributionsCollection {
+      contributionCalendar {
+        totalContributions
+        weeks {
+          contributionDays {
+            weekday
+            contributionCount
+            contributionLevel
+          }
+        }
+      }
+    }
+  }
+}
+
+query WidgetRepository($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    nameWithOwner
+    url
+    description
+    stargazerCount
+    forkCount
+    issues(states: OPEN) {
+      totalCount
+    }
+    pullRequests(states: OPEN) {
+      totalCount
+    }
+    latestRelease {
+      name
+      tagName
+      url
+      publishedAt
+    }
+    defaultBranchRef {
+      target {
+        ... on Commit {
+          messageHeadline
+          url
+          committedDate
+          statusCheckRollup {
+            state
+          }
+        }
+      }
+    }
+  }
+}
+
+query WidgetRepositories($query: String!) {
+  search(query: $query, type: REPOSITORY, first: 15) {
+    nodes {
+      ... on Repository {
+        nameWithOwner
+        url
+        description
+        stargazerCount
+        pushedAt
+      }
+    }
+  }
+}
+
+query WidgetReleases {
+  viewer {
+    starredRepositories(first: 50, orderBy: { field: STARRED_AT, direction: DESC }) {
+      nodes {
+        nameWithOwner
+        latestRelease {
+          name
+          tagName
+          url
+          publishedAt
+        }
+      }
+    }
+  }
+}

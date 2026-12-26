@@ -24,6 +24,8 @@ kotlin {
             // The platform apps provide OAuthConfig and AppInfo.
             api(projects.feature.auth)
             api(projects.feature.settings)
+            // The platform apps draw the widgets.
+            api(projects.feature.widgets)
             implementation(projects.feature.actions)
             implementation(projects.feature.code)
             implementation(projects.feature.copilot)

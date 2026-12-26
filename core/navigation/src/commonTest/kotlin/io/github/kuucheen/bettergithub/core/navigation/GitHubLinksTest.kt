@@ -20,6 +20,14 @@ class GitHubLinksTest {
     }
 
     @Test
+    fun ownWork() {
+        assertRoute(Route.MyPulls(WorkFilter.Created), "https://github.com/pulls")
+        assertRoute(Route.MyPulls(WorkFilter.ReviewRequested), "https://github.com/pulls/review-requested")
+        assertRoute(Route.MyIssues(WorkFilter.Assigned), "https://github.com/issues/assigned")
+        assertRoute(null, "https://github.com/issues/something-else")
+    }
+
+    @Test
     fun code() {
         assertRoute(Route.Repo(repo), "https://github.com/cli/cli")
         assertRoute(Route.Repo(repo), "https://www.github.com/cli/cli.git")
