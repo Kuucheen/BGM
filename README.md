@@ -21,6 +21,10 @@
   <a href="#building"><b>Build</b></a>
 </p>
 
+> [!NOTE]
+> BGM is in early development, so expect bugs and rough edges. If you run into one, please open an
+> [issue](https://github.com/Kuucheen/BGM/issues).
+
 ## Screenshots
 
 <table>
