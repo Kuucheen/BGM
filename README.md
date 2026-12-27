@@ -89,6 +89,11 @@ discussions), the app clearly labels them and opens them in your browser.
 Every [GitHub Release](https://github.com/Kuucheen/BGM/releases) includes installers for both platforms:
 
 - **Android (8.0+):** Download the `.apk`, open it, and allow installing apps from your browser or file manager if prompted.
+  To get updates automatically, add BGM to [Obtainium](https://github.com/ImranR98/Obtainium), which installs apps straight from their
+  GitHub releases:
+
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Kuucheen/BGM"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54"></a>
+
 - **iOS (16+, widgets need 17+):** The `.ipa` is unsigned, so you'll need a sideloading tool that signs it with your Apple Account,
   such as [SideStore](https://sidestore.io), [AltStore](https://altstore.io), or [Sideloadly](https://sideloadly.io). With a free Apple
   Account, sideloaded apps expire after 7 days unless refreshed by the sideloading tool.
