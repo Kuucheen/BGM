@@ -13,13 +13,15 @@
   <a href="#installing"><img src="https://img.shields.io/badge/iOS_16%2B-151b23?style=for-the-badge&logo=apple&logoColor=white" alt="iOS 16 or later"></a>
   <a href="#development"><img src="https://img.shields.io/badge/Kotlin_Multiplatform-151b23?style=for-the-badge&logo=kotlin&logoColor=A97BFF" alt="Built with Kotlin Multiplatform"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/MIT_license-151b23?style=for-the-badge" alt="MIT license"></a>
+  <a href="https://discord.gg/7FWAGXzhkC"><img src="https://img.shields.io/badge/Discord-151b23?style=for-the-badge&logo=discord&logoColor=5865F2" alt="Join the Discord server"></a>
 </p>
 
 <p align="center">
   <a href="#installing"><b>Install</b></a> &nbsp;·&nbsp;
   <a href="#signing-in"><b>Sign in</b></a> &nbsp;·&nbsp;
   <a href="#building"><b>Build</b></a> &nbsp;·&nbsp;
-  <a href="#development"><b>Develop</b></a>
+  <a href="#development"><b>Develop</b></a> &nbsp;·&nbsp;
+  <a href="https://discord.gg/7FWAGXzhkC"><b>Discord</b></a>
 </p>
 
 <p align="center">
