@@ -20,6 +20,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.TopBar
 import io.github.kuucheen.bettergithub.core.designsystem.UnderlineNav
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
+import io.github.kuucheen.bettergithub.core.navigation.Navigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.RepoTab
 import io.github.kuucheen.bettergithub.core.navigation.Route
@@ -153,13 +154,18 @@ fun RepoScaffold(
         UnderlineNav(
             tabs = tabs.map { NavTab(it.title, it.icon, header?.count(it)) },
             selectedIndex = tabs.indexOf(tab),
-            onSelect = { if (tabs[it] != tab) navigator.replace(tabs[it].route(current)) },
+            onSelect = { if (tabs[it] != tab) navigator.openTab(tabs[it], current) },
         )
         Box(Modifier.fillMaxWidth().weight(1f)) {
             content()
             if (floatingAction != null) Box(Modifier.align(Alignment.BottomEnd).padding(16.dp)) { floatingAction() }
         }
     }
+}
+
+/** Settings don't show the tabs, so going back is the only way from there to the rest of the repository. */
+private fun Navigator.openTab(tab: RepoTab, repo: RepoId) {
+    if (tab == RepoTab.Settings) navigate(tab.route(repo)) else replace(tab.route(repo))
 }
 
 private fun RepoHeader.count(tab: RepoTab): Int? = when (tab) {

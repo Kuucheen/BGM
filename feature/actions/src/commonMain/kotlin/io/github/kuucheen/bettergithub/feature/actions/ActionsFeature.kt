@@ -13,16 +13,18 @@ import io.github.kuucheen.bettergithub.feature.actions.runners.RunnersModel
 import io.github.kuucheen.bettergithub.feature.actions.runners.RunnersScreen
 import io.github.kuucheen.bettergithub.feature.actions.runs.ActionsModel
 import io.github.kuucheen.bettergithub.feature.actions.runs.ActionsScreen
+import io.github.kuucheen.bettergithub.feature.actions.shared.RunRestarts
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 /** Workflows, runs, jobs and logs. */
 val actionsFeature = Feature(
     module = module {
+        single { RunRestarts() }
         viewModel { parameters -> ActionsModel(parameters[0], parameters.getOrNull(), get()) }
         viewModel { parameters -> DispatchModel(parameters[0], parameters[1], parameters[2], get()) }
-        viewModel { parameters -> RunModel(parameters[0], parameters[1], parameters.getOrNull(), get(), get()) }
-        viewModel { parameters -> JobModel(parameters[0], parameters[1], parameters[2], get(), get(), get()) }
+        viewModel { parameters -> RunModel(parameters[0], parameters[1], parameters.getOrNull(), get(), get(), get()) }
+        viewModel { parameters -> JobModel(parameters[0], parameters[1], parameters[2], get(), get(), get(), get()) }
         viewModel { parameters -> CachesModel(parameters[0], get()) }
         viewModel { parameters -> RunnersModel(parameters[0], get()) }
     },

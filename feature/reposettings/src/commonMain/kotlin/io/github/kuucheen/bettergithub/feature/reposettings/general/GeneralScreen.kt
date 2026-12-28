@@ -61,7 +61,10 @@ fun GeneralScreen(repo: RepoId, model: GeneralModel = koinViewModel { parameters
     LaunchedEffect(gone) {
         when (val reason = gone) {
             is RepoGone.Renamed -> navigator.replace(SettingsSection.General.route(reason.repo))
-            RepoGone.Deleted -> navigator.replace(Route.User(repo.owner))
+            RepoGone.Deleted -> {
+                navigator.closeRepo(repo)
+                navigator.navigate(Route.User(repo.owner))
+            }
             null -> Unit
         }
     }

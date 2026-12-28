@@ -170,8 +170,16 @@ private fun Choice(selected: Boolean, enabled: Boolean, onSelect: () -> Unit, co
     }
 }
 
-/** Goes on to the form for a pull request after a commit to a new branch, and calls [onDirect] otherwise. */
-fun Navigator.afterPush(repo: RepoId, result: PushResult, onDirect: (branch: String?) -> Unit) = when (result) {
-    is PushResult.Direct -> onDirect(result.branch)
-    is PushResult.NewBranch -> replace(Route.NewPull(repo, result.base, result.head))
+/**
+ * Goes on to the form for a pull request after a commit to a new branch, and calls [onDirect] otherwise.
+ * Going back from the form leads to the current screen, unless that [isFinished] because it was only there to make the commit.
+ */
+fun Navigator.afterPush(repo: RepoId, result: PushResult, isFinished: Boolean = false, onDirect: (branch: String?) -> Unit) {
+    when (result) {
+        is PushResult.Direct -> onDirect(result.branch)
+        is PushResult.NewBranch -> {
+            val form = Route.NewPull(repo, result.base, result.head)
+            if (isFinished) replace(form) else navigate(form)
+        }
+    }
 }

@@ -113,7 +113,7 @@ fun EditFileScreen(route: Route.EditFile, model: EditFileModel = koinViewModel {
             onDismiss = { committing = false },
             onPushed = { result ->
                 model.forgetDraft()
-                navigator.afterPush(route.repo, result) { branch ->
+                navigator.afterPush(route.repo, result, isFinished = true) { branch ->
                     // The file is usually open one screen further back, and loads its new version on its own.
                     if (edit.path == edit.previousPath) navigator.back() else navigator.replace(Route.File(route.repo, branch, edit.path))
                 }

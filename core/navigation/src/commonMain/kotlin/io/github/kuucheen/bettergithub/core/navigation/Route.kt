@@ -44,6 +44,9 @@ sealed interface Route : NavKey {
         val repo: RepoId
     }
 
+    /** Whether this is a page of [repo]. GitHub doesn't care about upper and lower case, and links can have either. */
+    fun belongsTo(repo: RepoId): Boolean = this is InRepo && "${this.repo}".equals("$repo", ignoreCase = true)
+
     // region Tabs and app
 
     @Serializable data object Home : Route { override val webPath get() = "" }

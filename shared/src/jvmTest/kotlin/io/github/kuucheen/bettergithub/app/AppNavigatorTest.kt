@@ -68,6 +68,30 @@ class AppNavigatorTest {
     }
 
     @Test
+    fun replacingWithThePageBelowLeadsBackToIt() {
+        navigator.navigate(repo)
+        navigator.navigate(issue)
+        navigator.replace(repo)
+        assertEquals(listOf(Route.Home, repo), stack())
+        assertEquals(ScreenChange.Page, navigator.lastChange)
+    }
+
+    @Test
+    fun deletedRepositoriesLeaveTheHistoryOfAllTabs() {
+        val owner = Route.User("cli")
+        val other = Route.Repo(RepoId("cli", "browser"))
+        navigator.selectTab(AppTab.Explore)
+        listOf(other, issue).forEach(navigator::navigate)
+        navigator.selectTab(AppTab.Home)
+        listOf(owner, repo, owner, Route.Repo(RepoId("CLI", "cli")), Route.RepoSettings(repo.repo)).forEach(navigator::navigate)
+        navigator.closeRepo(repo.repo)
+        navigator.navigate(owner)
+        assertEquals(listOf(Route.Home, owner), stack())
+        assertEquals(ScreenChange.Page, navigator.lastChange)
+        assertEquals(listOf(Route.Explore, other), navigator.stacks.getValue(AppTab.Explore).toList())
+    }
+
+    @Test
     fun pagesThatAreTabsOpenTheTab() {
         navigator.navigate(repo)
         navigator.navigate(Route.Inbox)

@@ -120,7 +120,10 @@ fun FileDialogs(model: FileModel, file: FileContent, view: FileViewState) {
             base = file.commit,
             edits = remember(file) { listOf(FileEdit(location.path, content = null, basedOn = file.blob)) },
             onDismiss = close,
-            onPushed = { result -> navigator.afterPush(location.repo, result) { navigator.back() } },
+            onPushed = { result ->
+                close()
+                navigator.afterPush(location.repo, result) { navigator.back() }
+            },
         )
         null -> Unit
     }
