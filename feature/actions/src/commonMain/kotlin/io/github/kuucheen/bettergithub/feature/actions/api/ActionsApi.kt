@@ -15,6 +15,7 @@ import io.github.kuucheen.bettergithub.feature.actions.workflow.parseWorkflowFil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -90,6 +91,9 @@ class ActionsApi(private val github: GitHubClient, private val repo: RepoId) {
     )
 
     fun run(id: Long, attempt: Int?): Flow<Cached<WorkflowRun>> = github.cachedGet("$actions/runs/$id${attemptPath(attempt)}")
+
+    /** The number of the attempt that starting a run again leads to. */
+    suspend fun nextAttempt(runId: Long): Int = run(runId, attempt = null).last().value.runAttempt + 1
 
     fun jobs(runId: Long, attempt: Int?): Flow<Cached<List<Job>>> {
         val path = "$actions/runs/$runId${attemptPath(attempt)}/jobs"

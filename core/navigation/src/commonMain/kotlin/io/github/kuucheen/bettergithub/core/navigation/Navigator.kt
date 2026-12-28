@@ -13,6 +13,9 @@ interface Navigator {
 
     fun back()
 
+    /** Takes all pages of [repo] out of the history, the current one included, because the repository was deleted. */
+    fun closeRepo(repo: RepoId)
+
     /** Opens links to GitHub inside the app when there is a screen for them, everything else in the browser. */
     fun openUrl(url: String)
 

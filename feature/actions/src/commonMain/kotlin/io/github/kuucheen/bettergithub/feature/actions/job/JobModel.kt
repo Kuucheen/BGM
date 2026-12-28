@@ -21,6 +21,7 @@ import io.github.kuucheen.bettergithub.feature.actions.log.LogSection
 import io.github.kuucheen.bettergithub.feature.actions.log.LogText
 import io.github.kuucheen.bettergithub.feature.actions.log.findInLogs
 import io.github.kuucheen.bettergithub.feature.actions.log.splitIntoSteps
+import io.github.kuucheen.bettergithub.feature.actions.shared.RunRestarts
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -61,6 +62,7 @@ class JobModel(
     github: GitHubClient,
     settings: AppSettings,
     private val files: FileActions,
+    private val restarts: RunRestarts,
 ) : ScreenModel() {
     private val api = ActionsApi(github, repo)
 
@@ -179,7 +181,9 @@ class JobModel(
     }
 
     fun rerun(debug: Boolean, onDone: () -> Unit) = action("rerun") {
+        val attempt = api.nextAttempt(runId)
         api.rerunJob(jobId, debug)
+        restarts.notify(runId, attempt)
         showMessage("Re-running the job")
         onDone()
     }

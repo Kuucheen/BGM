@@ -14,6 +14,7 @@ import io.github.kuucheen.bettergithub.core.data.AppSettings
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.GitHubLinks
 import io.github.kuucheen.bettergithub.core.navigation.Navigator
+import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.SessionProvider
 import kotlinx.serialization.Serializable
@@ -90,6 +91,8 @@ class AppNavigator(
 
     override fun replace(route: Route) {
         if (stack.size == 1) return navigate(route)
+        // With the same page twice in a row, going back would seem to do nothing.
+        if (stack[stack.lastIndex - 1] == route) return back()
         lastChange = ScreenChange.Swap
         stack[stack.lastIndex] = route
     }
@@ -98,6 +101,15 @@ class AppNavigator(
         val isFirst = stack.size == 1
         lastChange = if (isFirst) ScreenChange.Tab else ScreenChange.Page
         if (isFirst) tab = AppTab.Home else stack.removeAt(stack.lastIndex)
+    }
+
+    override fun closeRepo(repo: RepoId) {
+        lastChange = ScreenChange.Page
+        stacks.values.forEach { stack ->
+            stack.removeAll { it.belongsTo(repo) }
+            // The pages around those of the repository can be the same.
+            for (index in stack.lastIndex downTo 1) if (stack[index] == stack[index - 1]) stack.removeAt(index)
+        }
     }
 
     override fun openUrl(url: String) = if (settings.openLinksInApp.value) openInApp(url) else openInBrowser(url)

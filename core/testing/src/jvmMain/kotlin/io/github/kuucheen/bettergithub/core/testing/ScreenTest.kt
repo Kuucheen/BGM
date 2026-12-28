@@ -36,6 +36,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.Toaster
 import io.github.kuucheen.bettergithub.core.navigation.GitHubLinks
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Navigator
+import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.GitHubHost
 import io.github.kuucheen.bettergithub.core.network.Session
@@ -63,6 +64,7 @@ class TestNavigator(start: Route) : Navigator {
 
     override fun navigate(route: Route) { stack.add(route) }
     override fun replace(route: Route) { stack[stack.lastIndex] = route }
+    override fun closeRepo(repo: RepoId) { stack.removeAll { (it as Route).belongsTo(repo) } }
     override fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     override fun openUrl(url: String) { GitHubLinks.parse(url)?.let(::navigate) ?: openInBrowser(url) }
     override fun openInBrowser(url: String) { openedUrls += url }
