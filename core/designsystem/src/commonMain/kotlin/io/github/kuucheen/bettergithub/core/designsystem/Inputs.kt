@@ -34,6 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -205,8 +207,9 @@ private fun InputDecoration(
             .clip(PrimerShape)
             .background(if (enabled) colors.background.default else colors.control.bgDisabled)
             .border(if (focused) 2.dp else 1.dp, border, PrimerShape)
-            .heightIn(min = 42.dp)
-            .padding(horizontal = 12.dp, vertical = if (multiline) 10.dp else 4.dp),
+            .heightIn(min = 44.dp)
+            .padding(start = 12.dp, end = if (trailing == null) 12.dp else 0.dp)
+            .padding(vertical = if (multiline) 10.dp else 0.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = if (multiline) Alignment.Top else Alignment.CenterVertically,
     ) {
@@ -229,16 +232,29 @@ fun SearchInput(
     onSearch: (() -> Unit)? = null,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val focus = remember { FocusRequester() }
     TextInput(
         value = query,
         onValueChange = onQueryChange,
-        modifier = modifier,
+        modifier = modifier.focusRequester(focus),
         placeholder = placeholder,
         leadingIcon = Octicons.Search16,
         trailing = if (query.isEmpty()) {
             null
         } else {
-            { IconButton(Octicons.XCircleFill16, "Clear", { onQueryChange("") }, Modifier.size(28.dp), iconSize = 16.dp) }
+            {
+                IconButton(
+                    Octicons.XCircleFill16,
+                    "Clear",
+                    onClick = {
+                        onQueryChange("")
+                        focus.requestFocus()
+                        keyboard?.show()
+                    },
+                    modifier = Modifier.size(44.dp),
+                    iconSize = 16.dp,
+                )
+            }
         },
         imeAction = ImeAction.Search,
         onSubmit = {
@@ -353,7 +369,9 @@ fun SwitchRow(
 @Composable
 fun CheckboxRow(text: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, description: String? = null, enabled: Boolean = true) {
     Row(
-        modifier = modifier.fillMaxWidth().clip(PrimerShape).toggleable(checked, enabled, Role.Checkbox, onValueChange = onCheckedChange).padding(vertical = 6.dp),
+        modifier = modifier.fillMaxWidth().clip(PrimerShape)
+            .toggleable(checked, enabled, Role.Checkbox, onValueChange = onCheckedChange)
+            .padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Checkbox(checked, null, enabled = enabled)

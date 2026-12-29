@@ -62,7 +62,7 @@ internal fun AddItemSheet(project: Project, target: String?, onAdd: (NewItem, on
             Modifier.fillMaxWidth().padding(16.dp),
             placeholder = "Title, #number or link",
             leadingIcon = Octicons.Plus16,
-            trailing = if (isAdding) ({ Spinner(size = 16.dp) }) else null,
+            trailing = if (isAdding) ({ Spinner(Modifier.padding(end = 12.dp), size = 16.dp) }) else null,
             enabled = !isAdding,
             imeAction = ImeAction.Done,
             onSubmit = { if (title.isNotEmpty() && !isGitHubLink(title)) add(NewItem.Draft(title)) },
