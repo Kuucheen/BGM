@@ -18,6 +18,9 @@ internal object LauncherIcon {
 
     fun current(context: Context): AppIcon = AppIcon.entries.firstOrNull { context.isEnabled(it) } ?: AppIcon.Default
 
+    /** Whether launchers show [icon] and nothing else. An interrupted change leaves the entry of the icon before turned on as well. */
+    fun isOnlyEntry(context: Context, icon: AppIcon) = AppIcon.entries.all { context.isEnabled(it) == (it == icon) }
+
     /** What launchers start when somebody taps on [icon]. */
     fun entry(context: Context, icon: AppIcon) = ComponentName(context.packageName, "$ENTRIES.${icon.name}")
 
@@ -28,11 +31,14 @@ internal object LauncherIcon {
      */
     fun prepareChange(activity: Activity) = activity.startActivity(Intent(activity, activity.javaClass))
 
-    fun change(activity: Activity, icon: AppIcon) {
+    fun change(context: Context, icon: AppIcon) {
         // The new one comes first, so that the app is never without an icon.
-        activity.setEnabled(icon, true)
-        (AppIcon.entries - icon).forEach { activity.setEnabled(it, false) }
-        // Before Android 12 the start screen always looks as the manifest says.
+        context.setEnabled(icon, true)
+        (AppIcon.entries - icon).forEach { context.setEnabled(it, false) }
+    }
+
+    /** Android remembers this for the next start. Before Android 12 the start screen always looks as the manifest says. */
+    fun changeStartScreen(activity: Activity, icon: AppIcon) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) activity.splashScreen.setSplashScreenTheme(icon.startingTheme)
     }
 

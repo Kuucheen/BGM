@@ -35,6 +35,8 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         incomingUrl = if (savedInstanceState == null) intent.gitHubUrl() else savedInstanceState.getString(INCOMING_URL)
+        // The icon of a restored backup is already on the home screen, but only an activity can change the start screen.
+        if (savedInstanceState == null) LauncherIcon.changeStartScreen(this, AppIcon.named(settings.appIcon.value))
         setContent {
             val isDark = appColors().isDark
             LaunchedEffect(isDark) {
@@ -58,8 +60,9 @@ class MainActivity : ComponentActivity() {
         // People often change what the widgets show, for example by reading notifications.
         if (!isChangingConfigurations && !widgets.isEmpty) WidgetWorker.refreshNow(this)
         val icon = AppIcon.named(settings.appIcon.value)
-        if (isChangingConfigurations || icon == LauncherIcon.current(this)) return
+        if (isChangingConfigurations || LauncherIcon.isOnlyEntry(this, icon)) return
         LauncherIcon.change(this, icon)
+        LauncherIcon.changeStartScreen(this, icon)
         AppShortcuts.update(this, accounts.state.value.active)
     }
 
