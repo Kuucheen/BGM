@@ -17,7 +17,7 @@ val searchFeature = Feature(
     module = module {
         viewModel { parameters ->
             val route: Route.Search = parameters.get()
-            SearchModel(route.query, route.type, get(), get())
+            SearchModel(if (route.startEditing) "" else route.query, route.type, get(), get())
         }
         viewModel { SuggestionsModel(get(), get()) }
         viewModel { ExploreModel(get()) }

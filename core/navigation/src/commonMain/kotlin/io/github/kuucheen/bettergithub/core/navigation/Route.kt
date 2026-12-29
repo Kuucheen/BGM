@@ -221,7 +221,10 @@ sealed interface Route : NavKey {
 
     // region Search and explore
 
-    @Serializable data class Search(val query: String = "", val type: SearchType? = null) : Route { override val webPath get() = "search?q=" + query.encodeQuery() }
+    /** [startEditing] pre-fills the field without submitting the query or adding it to history. */
+    @Serializable data class Search(val query: String = "", val type: SearchType? = null, val startEditing: Boolean = false) : Route {
+        override val webPath get() = "search?q=" + query.encodeQuery()
+    }
     @Serializable data object Trending : Route { override val webPath get() = "trending" }
     @Serializable data class Topic(val name: String) : Route { override val webPath get() = "topics/$name" }
 

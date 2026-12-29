@@ -17,6 +17,8 @@ import io.github.kuucheen.bettergithub.core.navigation.Navigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.SessionProvider
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -48,6 +50,12 @@ enum class ScreenChange {
     Swap,
 }
 
+/** Links and saved stacks can open repository Settings without visiting the repository first. */
+private fun MutableList<Route>.addPage(route: Route) {
+    if (route is Route.RepoSettings && lastOrNull()?.belongsTo(route.repo) != true) add(Route.Repo(route.repo))
+    add(route)
+}
+
 /** Keeps one stack of screens per tab. */
 class AppNavigator(
     initialTab: AppTab,
@@ -66,11 +74,18 @@ class AppNavigator(
 
     val canGoBack get() = stack.size > 1 || tab != AppTab.Home
 
-    /** Switches tabs. Selecting the current tab again leads back to its first screen. */
+    private val reselections = MutableSharedFlow<Route>(extraBufferCapacity = 1)
+    override val tabReselections = reselections.asSharedFlow()
+
+    /** Tapping the current tab returns to its first screen, then scrolls that screen to the top. */
     fun selectTab(target: AppTab) {
         val isOther = target != tab
         lastChange = if (isOther) ScreenChange.Tab else ScreenChange.Page
-        if (isOther) tab = target else stack.removeRange(1, stack.size)
+        when {
+            isOther -> tab = target
+            stack.size > 1 -> stack.removeRange(1, stack.size)
+            else -> reselections.tryEmit(target.root)
+        }
     }
 
     override fun navigate(route: Route) {
@@ -84,17 +99,21 @@ class AppNavigator(
             // Tapping twice must not open a screen twice.
             stack.last() != route -> {
                 lastChange = ScreenChange.Page
-                stack.add(route)
+                stack.addPage(route)
             }
         }
     }
 
     override fun replace(route: Route) {
-        if (stack.size == 1) return navigate(route)
+        if (stack.size == 1 || (route is Route.RepoSettings && stack.last() !is Route.RepoSettings)) return navigate(route)
         // With the same page twice in a row, going back would seem to do nothing.
         if (stack[stack.lastIndex - 1] == route) return back()
         lastChange = ScreenChange.Swap
         stack[stack.lastIndex] = route
+    }
+
+    override fun backFrom(route: Route) {
+        if (stack.last() == route) back()
     }
 
     override fun back() {
@@ -131,7 +150,10 @@ class AppNavigator(
 fun rememberAppNavigator(platform: PlatformActions, settings: AppSettings, sessions: SessionProvider): AppNavigator {
     fun create(tab: AppTab, stacks: Map<AppTab, List<Route>>) = AppNavigator(
         initialTab = tab,
-        stacks = AppTab.entries.associateWith { (stacks[it]?.ifEmpty { null } ?: listOf(it.root)).toMutableStateList() },
+        stacks = AppTab.entries.associateWith { tab ->
+            val saved = stacks[tab]?.ifEmpty { null } ?: listOf(tab.root)
+            buildList { saved.forEach { addPage(it) } }.toMutableStateList()
+        },
         platform = platform,
         settings = settings,
         sessions = sessions,

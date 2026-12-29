@@ -15,11 +15,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -28,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -65,6 +67,7 @@ import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.ErrorState
 import io.github.kuucheen.bettergithub.core.ui.Refreshable
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
+import io.github.kuucheen.bettergithub.core.ui.rememberTabListState
 import io.github.kuucheen.bettergithub.feature.notifications.NotificationThread
 import io.github.kuucheen.bettergithub.feature.notifications.SubjectDetails
 import kotlinx.coroutines.delay
@@ -80,15 +83,24 @@ internal fun InboxScreen(model: InboxModel = koinViewModel()) {
     val customFilters by model.customFilters.collectAsStateWithLifecycle()
     val undoable by model.undoable.collectAsStateWithLifecycle()
     var searching by rememberSaveable { mutableStateOf(false) }
+    var focusSearch by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
 
     ShowMessages(model)
     KeepUpToDate(model)
     LaunchedEffect(model, navigator) { model.destinations.collect(navigator::navigate) }
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = selection.isNotEmpty(), onBackCompleted = model::clearSelection)
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = selection.isNotEmpty() || searching,
+        onBackCompleted = { if (selection.isNotEmpty()) model.clearSelection() else searching = false },
+    )
 
     Column(Modifier.fillMaxSize()) {
         if (selection.isEmpty()) {
-            InboxTopBar(state, model, onSearch = { searching = !searching })
+            InboxTopBar(state, model, searching) {
+                searching = !searching
+                focusSearch = searching
+            }
         } else {
             TopBar("${selection.size} selected", onBack = model::clearSelection, navigationIcon = Octicons.X24) {
                 IconButton(Octicons.Tasklist24, "Select all", model::selectAll)
@@ -100,7 +112,13 @@ internal fun InboxScreen(model: InboxModel = koinViewModel()) {
             // Reasons, repositories and types stay chosen when looking at another list.
             onSelect = { model.show(InboxView.entries[it], InboxQuery(state.filter.query.terms.filterNot { term -> term.qualifier == "is" && term.value in InboxQuery.views })) },
         )
-        if (searching) QueryInput(state.filter.query, model::setQuery)
+        if (searching && selection.isEmpty()) {
+            QueryInput(state.filter.query, model::setQuery, focus)
+            if (focusSearch) LaunchedEffect(Unit) {
+                focus.requestFocus()
+                focusSearch = false
+            }
+        }
         InboxFilterBar(state, customFilters, model)
         Divider()
         Box(Modifier.weight(1f)) {
@@ -134,13 +152,18 @@ private fun KeepUpToDate(model: InboxModel) {
 }
 
 @Composable
-private fun InboxTopBar(state: InboxState, model: InboxModel, onSearch: () -> Unit) {
+private fun InboxTopBar(state: InboxState, model: InboxModel, searching: Boolean, onSearch: () -> Unit) {
     val navigator = LocalNavigator.current
     var confirmsDone by remember { mutableStateOf(false) }
     val isInbox = state.filter.view == InboxView.Inbox
     val isFiltered = !state.filter.query.isEmpty
     TopBar("Notifications", divider = false) {
-        IconButton(Octicons.Search24, "Search", onSearch)
+        if (searching) {
+            IconButton(Octicons.X24, "Close search", onSearch)
+        } else {
+            val colors = PrimerTheme.colors.foreground
+            IconButton(Octicons.Search24, "Search", onSearch, tint = if (isFiltered) colors.accent else colors.muted)
+        }
         val items = listOfNotNull(
             MenuItem(
                 if (isFiltered) "Mark these as read" else "Mark all as read",
@@ -173,8 +196,8 @@ private fun InboxTopBar(state: InboxState, model: InboxModel, onSearch: () -> Un
 }
 
 @Composable
-private fun QueryInput(query: InboxQuery, onChange: (InboxQuery) -> Unit) {
-    var text by remember { mutableStateOf(query.toString()) }
+private fun QueryInput(query: InboxQuery, onChange: (InboxQuery) -> Unit, focus: FocusRequester) {
+    var text by rememberSaveable { mutableStateOf(query.toString()) }
     // The filters below the input change the query as well.
     LaunchedEffect(query) { if (InboxQuery.parse(text) != query) text = query.toString() }
     SearchInput(
@@ -183,20 +206,21 @@ private fun QueryInput(query: InboxQuery, onChange: (InboxQuery) -> Unit) {
             text = it
             onChange(InboxQuery.parse(it))
         },
-        Modifier.background(PrimerTheme.colors.component.headerBg).padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        Modifier.background(PrimerTheme.colors.component.headerBg)
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+            .focusRequester(focus),
         placeholder = "Filter, such as repo:cli/cli reason:mention",
     )
 }
 
 @Composable
 private fun ThreadList(state: InboxState, selection: Set<String>, model: InboxModel) {
-    val listState = rememberLazyListState()
+    // Restoring the same filter after reading a thread should also restore the scroll position.
+    val listState = key(state.filter) { rememberTabListState(Route.Inbox) }
     val details by model.details.collectAsStateWithLifecycle()
     val running by model.running.collectAsStateWithLifecycle()
     val offersAlerts by model.offersAlerts.collectAsStateWithLifecycle()
     LoadVisible(listState, state, model)
-    // A different list starts at its top.
-    LaunchedEffect(state.filter) { listState.scrollToItem(0) }
     Refreshable(state.refreshing, model::refresh) {
         LazyColumn(Modifier.fillMaxSize(), listState, PaddingValues(bottom = 80.dp)) {
             if (state.filter.view == InboxView.Saved && state.threads.isNotEmpty()) item(key = "note") { SavedNote() }

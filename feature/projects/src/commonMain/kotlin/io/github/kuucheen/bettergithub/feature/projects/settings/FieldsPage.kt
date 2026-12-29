@@ -146,7 +146,7 @@ private fun FieldForm(initial: ProjectField, saving: Boolean, onClose: () -> Uni
         FormField("Field name", required = true) { TextInput(field.name, { field = field.copy(name = it) }, Modifier.fillMaxWidth()) }
         if (isNew) {
             FormField("Field type") {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ProjectField.customTypes.forEach { type ->
                         FilterChip(type.title, type == field.type, { field = field.withType(type) }, dropdown = false)
                     }

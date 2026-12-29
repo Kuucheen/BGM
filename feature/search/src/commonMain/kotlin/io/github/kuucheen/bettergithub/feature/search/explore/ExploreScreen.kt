@@ -40,6 +40,7 @@ import io.github.kuucheen.bettergithub.core.navigation.SearchType
 import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.ui.Refreshable
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
+import io.github.kuucheen.bettergithub.core.ui.rememberTabListState
 import io.github.kuucheen.bettergithub.feature.search.ConversationRow
 import io.github.kuucheen.bettergithub.feature.search.RepositoryRow
 import org.koin.compose.viewmodel.koinViewModel
@@ -56,7 +57,11 @@ fun ExploreScreen(model: ExploreModel = koinViewModel()) {
     Column(Modifier.fillMaxSize()) {
         ExploreHeader()
         Refreshable((trending as? LoadState.Loaded)?.refreshing == true, model::refresh) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = rememberTabListState(Route.Explore),
+                contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
+            ) {
                 item(key = "entrances") { Entrances(sectionPadding) }
                 item(key = "trending") {
                     ListSection("New and popular this week", model.trending, moreText = "Trending", onMore = { navigator.navigate(Route.Trending) }) {

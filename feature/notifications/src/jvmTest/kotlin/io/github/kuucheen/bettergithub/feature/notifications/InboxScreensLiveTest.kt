@@ -1,12 +1,17 @@
 package io.github.kuucheen.bettergithub.feature.notifications
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
@@ -30,6 +35,8 @@ import io.ktor.http.contentType
 import io.ktor.http.encodedPath
 import io.ktor.http.headersOf
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -147,9 +154,44 @@ class InboxScreensLiveTest {
     @Test
     fun filterByText() = inboxTest(Route.Inbox, PrimerThemeName.Light) {
         compose.onNode(hasContentDescription("Search")).performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("repo:square/okio reason:mention")
+        compose.onNode(hasSetTextAction()).assertIsFocused().performTextInput("repo:square/okio reason:mention")
         waitForContent(settleMillis = 300)
         screenshot("inbox-no-match")
+        compose.onNode(hasContentDescription("Close search")).performClick()
+        compose.onNode(hasContentDescription("Clear filters")).performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasText("Tests workflow run failed for trunk branch")).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun returningToSearchLeavesTheKeyboardClosed() = inboxTest(Route.Inbox, PrimerThemeName.Dark) {
+        compose.onNode(hasContentDescription("Search")).performClick()
+        // Open a read thread so the read-only proxy never needs to mark it as read.
+        val read = threads.first { !it.unread && "processors" in it.subject.title }
+        compose.onNode(hasSetTextAction()).assertIsFocused().performTextInput("processors")
+        waitForContent(settleMillis = 300)
+        compose.onNode(hasText(read.subject.title)).performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { navigator.stack.size > 1 }
+        compose.runOnIdle { navigator.back() }
+        compose.onNode(hasSetTextAction()).assertIsNotFocused()
+        compose.onNode(hasContentDescription("Close search")).performClick()
+        compose.onNode(hasText("processors")).assertExists()
+        screenshot("inbox-word-filter")
+    }
+
+    @Test
+    fun returningToInboxKeepsPosition() = inboxTest(Route.Inbox, PrimerThemeName.Dark) {
+        fun list() = compose.onNode(hasScrollToIndexAction())
+        fun offset() = list().fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        list().performScrollToIndex(6)
+        val before = offset()
+        assertTrue(before > 0f)
+        compose.runOnIdle { navigator.navigate(Route.NotificationSettings) }
+        compose.waitForIdle()
+        compose.runOnIdle { navigator.back() }
+        compose.waitForIdle()
+        assertEquals(before, offset())
     }
 
     @Test

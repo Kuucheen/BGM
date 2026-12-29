@@ -9,21 +9,25 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.russhwolf.settings.PropertiesSettings
 import com.russhwolf.settings.Settings
+import io.github.kuucheen.bettergithub.core.data.InMemorySecureStore
 import io.github.kuucheen.bettergithub.core.data.RecentStore
+import io.github.kuucheen.bettergithub.core.data.SecureStore
 import io.github.kuucheen.bettergithub.core.designsystem.PrimerThemeName
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.testing.liveScreenTest
 import io.ktor.client.HttpClient
 import java.util.Properties
 import kotlin.test.Test
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
 import org.koin.dsl.module
 
 @OptIn(ExperimentalTestApi::class)
 class HomeScreensLiveTest {
     /** Shows the public feed of somebody who follows many people, with some favorites. */
     private val account = module {
+        // Restoring an account requires a secure store entry, even with the read-only proxy.
+        single<SecureStore> { InMemorySecureStore().apply { put("token:887@github.com", "test") } }
         single<HttpClient> { proxyWithFixtures(fixtures) }
         single<Settings> {
             val host = """{"webUrl":"https://github.com","apiUrl":"https://api.github.com","graphqlUrl":"https://api.github.com/graphql","uploadUrl":"https://uploads.github.com"}"""

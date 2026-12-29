@@ -68,6 +68,8 @@ import io.github.kuucheen.bettergithub.core.designsystem.generated.PrimerColors
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.network.createHttpClient
+import io.github.kuucheen.bettergithub.core.ui.LocalRepoTabBarState
+import io.github.kuucheen.bettergithub.core.ui.RepoTabBarState
 import io.github.kuucheen.bettergithub.core.ui.createImageLoader
 import org.koin.compose.koinInject
 
@@ -161,19 +163,28 @@ private fun Screens(navigator: AppNavigator, modifier: Modifier = Modifier) {
     // Every tab keeps its own entries, so its screens survive while another tab is visible.
     val entries = navigator.stacks.mapValues { (tab, stack) ->
         key(tab) {
+            // Swapping repository tabs replaces the route, but the row of tabs stays in place.
+            val bars = stack.associateWith { route ->
+                val repo = (route as? Route.InRepo)?.repo
+                remember(repo) { if (repo == null) null else RepoTabBarState() }
+            }
             rememberDecoratedNavEntries(
                 backStack = stack,
                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                 // The same page may be open in several tabs. Each needs a state of its own.
                 entryProvider = { route ->
                     val entry = provider(route)
-                    NavEntry(route, "$tab ${entry.contentKey}", entry.metadata) { Screen { entry.Content() } }
+                    val bar = bars[route]
+                    NavEntry(route, "$tab ${entry.contentKey}", entry.metadata) {
+                        CompositionLocalProvider(LocalRepoTabBarState provides bar) { Screen { entry.Content() } }
+                    }
                 },
             )
         }
     }
     val home = entries.getValue(AppTab.Home)
     val current = entries.getValue(navigator.tab)
+    val visible = navigator.stacks.getValue(navigator.tab).last()
     NavDisplay(
         entries = if (navigator.tab == AppTab.Home) home else home.take(1) + current,
         modifier = modifier,
@@ -190,7 +201,7 @@ private fun Screens(navigator: AppNavigator, modifier: Modifier = Modifier) {
             fadeIn() togetherWith leave
         },
         predictivePopTransitionSpec = { fadeIn() togetherWith slideOutHorizontally { it / 6 } + fadeOut() },
-        onBack = navigator::back,
+        onBack = { navigator.backFrom(visible) },
     )
 }
 

@@ -45,7 +45,7 @@ internal fun TokenForm(submitText: String, busy: Boolean, error: String?, onSubm
                             if (visible) Octicons.EyeClosed16 else Octicons.Eye16,
                             if (visible) "Hide token" else "Show token",
                             { visible = !visible },
-                            Modifier.size(40.dp),
+                            Modifier.size(44.dp),
                             iconSize = 16.dp,
                         )
                     }
@@ -53,7 +53,7 @@ internal fun TokenForm(submitText: String, busy: Boolean, error: String?, onSubm
                         Octicons.Paste16,
                         "Paste token",
                         { clipboard.getText()?.let { token = it.text.trim() } },
-                        Modifier.size(40.dp),
+                        Modifier.size(44.dp),
                         iconSize = 16.dp,
                     )
                 }

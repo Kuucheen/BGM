@@ -2,16 +2,24 @@ package io.github.kuucheen.bettergithub.core.navigation
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** Moves between screens. Get it with [LocalNavigator]; view models don't navigate. */
 @Stable
 interface Navigator {
+    /** The root screen whose tab was tapped while it was already on screen. */
+    val tabReselections: Flow<Route> get() = emptyFlow()
+
     fun navigate(route: Route)
 
     /** Swaps the current screen, for example after creating an issue or when switching repository tabs. */
     fun replace(route: Route)
 
     fun back()
+
+    /** Ignore a repeated Back from a screen that is already leaving. */
+    fun backFrom(route: Route) = back()
 
     /** Takes all pages of [repo] out of the history, the current one included, because the repository was deleted. */
     fun closeRepo(repo: RepoId)

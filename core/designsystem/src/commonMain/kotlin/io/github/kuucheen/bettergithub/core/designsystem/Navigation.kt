@@ -1,5 +1,6 @@
 package io.github.kuucheen.bettergithub.core.designsystem
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -29,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +41,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -74,7 +78,9 @@ fun TopBar(
             Column(
                 Modifier.weight(1f)
                     .then(if (onTitleClick != null) Modifier.clip(PrimerShape).clickable(onClick = onTitleClick) else Modifier)
+                    .heightIn(min = 44.dp)
                     .padding(start = if (onBack == null) 12.dp else 4.dp, end = 4.dp),
+                verticalArrangement = Arrangement.Center,
             ) {
                 if (subtitle != null) {
                     Text(
@@ -110,16 +116,32 @@ fun UnderlineNav(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     background: Color = PrimerTheme.colors.component.headerBg,
+    scroll: ScrollState = rememberScrollState(),
+    animateScroll: Boolean = true,
 ) {
     val colors = PrimerTheme.colors
-    val scroll = rememberScrollState()
     val isRightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
-    var selectedPlace by remember { mutableStateOf<IntRange?>(null) }
-    LaunchedEffect(selectedPlace, scroll.viewportSize) {
+    var selectedPlace by remember(selectedIndex) { mutableStateOf<IntRange?>(null) }
+    var revealed by rememberSaveable { mutableStateOf<IntArray?>(null) }
+    val inset = with(LocalDensity.current) { 8.dp.roundToPx() }
+    LaunchedEffect(selectedPlace, scroll.viewportSize, inset) {
         // Not `bringIntoView`, which would also scroll the page these tabs are part of.
         val place = selectedPlace ?: return@LaunchedEffect
-        val isVisible = place.first >= scroll.value && place.last <= scroll.value + scroll.viewportSize
-        if (!isVisible) scroll.animateScrollTo((place.first + place.last - scroll.viewportSize) / 2)
+        val start = place.first + inset
+        val end = place.last + inset
+        val width = scroll.viewportSize
+        if (width <= 0) return@LaunchedEffect
+        // On Back the row may have been scrolled away from the selection deliberately.
+        val bounds = intArrayOf(selectedIndex, start, end, width)
+        if (revealed.contentEquals(bounds)) return@LaunchedEffect
+        revealed = bounds
+        if (start >= scroll.value && end <= scroll.value + width) return@LaunchedEffect
+        if (animateScroll) {
+            scroll.animateScrollTo((start + end - width) / 2)
+        } else {
+            // Keep the tab under the finger. Only expose the part clipped by the edge.
+            scroll.scrollTo(if (start < scroll.value) start else end - width)
+        }
     }
     Column(modifier.fillMaxWidth().background(background)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 8.dp)) {
@@ -133,7 +155,7 @@ fun UnderlineNav(
                         .semantics { this.selected = selected },
                 ) {
                     Row(
-                        modifier = Modifier.height(44.dp).padding(horizontal = 10.dp),
+                        modifier = Modifier.heightIn(min = 44.dp).padding(horizontal = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -191,7 +213,7 @@ fun SegmentedControl(options: List<String>, selectedIndex: Int, onSelect: (Int) 
                     )
                     .clickable(role = Role.Tab) { onSelect(index) }
                     .semantics { this.selected = selected }
-                    .heightIn(min = 36.dp)
+                    .heightIn(min = 44.dp)
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -213,10 +235,12 @@ fun FilterChip(text: String, active: Boolean, onClick: () -> Unit, modifier: Mod
     val foreground = if (active) colors.foreground.accent else colors.foreground.default
     Row(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .clip(PrimerShape)
             .background(if (active) colors.background.accentMuted else colors.button.defaultBg)
             .border(1.dp, if (active) colors.border.accentMuted else colors.button.defaultBorder, PrimerShape)
             .clickable(role = Role.Button, onClick = onClick)
+            .semantics { if (active) selected = true }
             .heightIn(min = 34.dp)
             .padding(horizontal = 10.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -234,7 +258,7 @@ fun FilterChip(text: String, active: Boolean, onClick: () -> Unit, modifier: Mod
 @Composable
 fun FilterBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
