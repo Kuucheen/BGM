@@ -17,6 +17,7 @@ import io.github.kuucheen.bettergithub.core.designsystem.TopBar
 import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 import io.github.kuucheen.bettergithub.core.navigation.LocalNavigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
+import io.github.kuucheen.bettergithub.core.navigation.Route
 import io.github.kuucheen.bettergithub.core.ui.rememberRepoHeader
 import io.github.kuucheen.bettergithub.feature.reposettings.access.AccessScreen
 import io.github.kuucheen.bettergithub.feature.reposettings.access.ModerationScreen
@@ -53,7 +54,7 @@ import io.ktor.http.decodeURLPart
 fun RepoSettingsScreen(repo: RepoId, path: String?) {
     val detail = path?.substringAfter('/', "")?.ifEmpty { null }
     when (path?.let { SettingsSection.of(it.substringBefore('/')) }) {
-        null -> SettingsMenu(repo)
+        null -> SettingsMenu(repo, path)
         SettingsSection.General -> GeneralScreen(repo)
         SettingsSection.Access -> AccessScreen(repo)
         SettingsSection.Branches ->
@@ -101,11 +102,11 @@ private fun EnvironmentPage(repo: RepoId, detail: String?) {
 }
 
 @Composable
-private fun SettingsMenu(repo: RepoId) {
+private fun SettingsMenu(repo: RepoId, path: String?) {
     val navigator = LocalNavigator.current
     val header = rememberRepoHeader(repo)
     Column {
-        TopBar("Settings", subtitle = "$repo", onBack = navigator::back)
+        TopBar("Settings", subtitle = "$repo", onBack = { navigator.backFrom(Route.RepoSettings(repo, path)) })
         when {
             header == null -> SkeletonList(avatar = false)
             !header.canAdminister -> Blankslate(

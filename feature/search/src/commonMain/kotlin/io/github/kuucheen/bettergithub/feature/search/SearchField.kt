@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
@@ -38,7 +38,13 @@ import io.github.kuucheen.bettergithub.core.designsystem.generated.Octicons
 
 /** A search field that gives control over the cursor, which has to move when a suggestion completes the text. */
 @Composable
-fun SearchField(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit, onSearch: () -> Unit, modifier: Modifier = Modifier) {
+fun SearchField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    onSearch: () -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = PrimerTheme.colors
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
@@ -66,24 +72,27 @@ fun SearchField(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit, 
                 if (value.text.isEmpty()) {
                     Box(Modifier.size(4.dp))
                 } else {
-                    IconButton(Octicons.XCircleFill16, "Clear", { onValueChange(TextFieldValue()) }, iconSize = 16.dp)
+                    IconButton(Octicons.XCircleFill16, "Clear", onClear, iconSize = 16.dp)
                 }
             }
         },
     )
 }
 
-/** Looks like [SearchField], but only leads to the search screen. */
+/** Shows the beginning of a long query instead of scrolling to an invisible cursor at its end. */
 @Composable
-fun SearchButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SearchButton(query: String, onClick: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier) {
     val colors = PrimerTheme.colors
     Row(
-        modifier.then(searchFrame(1, colors.border.default)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
+        modifier.then(searchFrame(1, colors.border.default))
+            .clickable(role = Role.Button, onClickLabel = "Edit search", onClick = onClick)
+            .padding(start = 12.dp),
         Arrangement.spacedBy(8.dp),
         Alignment.CenterVertically,
     ) {
         Octicon(Octicons.Search16, null, tint = colors.foreground.muted)
-        SearchPlaceholder()
+        Text(query, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        IconButton(Octicons.XCircleFill16, "Clear", onClear, iconSize = 16.dp)
     }
 }
 
@@ -95,7 +104,7 @@ private fun SearchPlaceholder() {
 @Composable
 private fun searchFrame(borderWidth: Int, borderColor: Color): Modifier = Modifier
     .fillMaxWidth()
-    .height(44.dp)
+    .heightIn(min = 44.dp)
     .clip(PrimerShape)
     .background(PrimerTheme.colors.background.default)
     .border(borderWidth.dp, borderColor, PrimerShape)

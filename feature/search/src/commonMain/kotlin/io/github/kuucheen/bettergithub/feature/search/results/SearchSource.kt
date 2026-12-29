@@ -113,6 +113,10 @@ class SearchSource(private val github: GitHubClient) {
         search(true)
     } catch (_: GitHubException.Validation) {
         search(false)
+    } catch (error: GitHubException.Server) {
+        // GitHub also reports failures computing text matches as internal GraphQL errors.
+        if (error.status != null) throw error
+        search(false)
     }
 
     private suspend fun people(text: String, cursor: String?): Page<SearchResult> {

@@ -79,6 +79,14 @@ class SearchQueryTest {
     }
 
     @Test
+    fun repositorySearchOnlySuggestsNumberedSubjects() {
+        assertEquals("cli/cli#123", suggestionText(parse("repo:cli/cli #123")))
+        assertEquals("", suggestionText(parse("repo:cli/cli crash")))
+        assertEquals("cli/cli#123", suggestionText(parse("cli/cli#123")))
+        assertEquals("cli", suggestionText(parse("cli language:Go")))
+    }
+
+    @Test
     fun savedSearchesKeepTheirType() {
         val search = SavedSearch("a|b is:open", SearchType.Issues)
         assertEquals(search, SavedSearch.parse(search.serialize()))

@@ -44,6 +44,7 @@ import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.ui.Refreshable
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
 import io.github.kuucheen.bettergithub.core.ui.pagedItems
+import io.github.kuucheen.bettergithub.core.ui.rememberTabListState
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -66,7 +67,9 @@ fun ProfileScreen(login: String?, model: ProfileModel = koinViewModel { paramete
         when (val current = state) {
             LoadState.Loading -> ProfilePlaceholder()
             is LoadState.Failed -> ErrorState(current.error, model.profile::refresh)
-            is LoadState.Loaded -> Refreshable(current.refreshing, model::refresh) { ProfileContent(current.value, model) }
+            is LoadState.Loaded -> Refreshable(current.refreshing, model::refresh) {
+                ProfileContent(current.value, model, isTab = login == null)
+            }
         }
     }
 }
@@ -84,9 +87,9 @@ private fun OwnTopBar(profile: Profile?) {
 }
 
 @Composable
-private fun ProfileContent(profile: Profile, model: ProfileModel) {
+private fun ProfileContent(profile: Profile, model: ProfileModel, isTab: Boolean) {
     val navigator = LocalNavigator.current
-    val listState = rememberLazyListState()
+    val listState = if (isTab) rememberTabListState(Route.Me) else rememberLazyListState()
     val readme by model.readme.state.collectAsStateWithLifecycle()
     val document = readme.valueOrNull?.let {
         rememberReadme(it.html, ReadmePlace(listState, entriesBefore = 3), it.repo, path = it.path, onProfile = true)

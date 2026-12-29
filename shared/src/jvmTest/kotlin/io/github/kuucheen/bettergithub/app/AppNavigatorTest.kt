@@ -11,6 +11,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 
 class AppNavigatorTest {
     private val repo = Route.Repo(RepoId("cli", "cli"))
@@ -42,6 +47,21 @@ class AppNavigatorTest {
     }
 
     @Test
+    fun onlyReselectingTheRootRequestsScrolling() = runBlocking {
+        val events = mutableListOf<Route>()
+        val observer = launch(start = CoroutineStart.UNDISPATCHED) { navigator.tabReselections.collect { events.add(it) } }
+        navigator.selectTab(AppTab.Inbox)
+        navigator.navigate(issue)
+        navigator.selectTab(AppTab.Inbox)
+        yield()
+        assertTrue(events.isEmpty())
+        navigator.selectTab(AppTab.Inbox)
+        yield()
+        assertEquals(listOf<Route>(Route.Inbox), events)
+        observer.cancelAndJoin()
+    }
+
+    @Test
     fun backLeadsThroughTheTabToHome() {
         navigator.selectTab(AppTab.Inbox)
         navigator.navigate(issue)
@@ -65,6 +85,34 @@ class AppNavigatorTest {
         assertEquals(ScreenChange.Page, navigator.lastChange)
         navigator.selectTab(AppTab.Inbox)
         assertEquals(ScreenChange.Tab, navigator.lastChange)
+    }
+
+    @Test
+    fun repositorySettingsKeepTheSelectedTabAboveTheProfile() {
+        navigator.selectTab(AppTab.Me)
+        navigator.navigate(repo)
+        val insights = Route.Insights(repo.repo)
+        navigator.replace(insights)
+        navigator.replace(Route.RepoSettings(repo.repo))
+        navigator.navigate(Route.RepoSettings(repo.repo, "general"))
+        navigator.back()
+        assertEquals(listOf<Route>(Route.Me, insights, Route.RepoSettings(repo.repo)), stack())
+        navigator.backFrom(Route.RepoSettings(repo.repo))
+        navigator.backFrom(Route.RepoSettings(repo.repo))
+        assertEquals(listOf<Route>(Route.Me, insights), stack())
+        navigator.back()
+        assertEquals(listOf<Route>(Route.Me), stack())
+    }
+
+    @Test
+    fun repositorySettingsLinksLeadBackThroughTheRepository() {
+        navigator.selectTab(AppTab.Me)
+        navigator.openInApp("https://github.com/cli/cli/settings")
+        navigator.back()
+        assertEquals(listOf<Route>(Route.Me, repo), stack())
+        navigator.openInApp("https://github.com/CLI/cli/settings/actions")
+        navigator.back()
+        assertEquals(listOf<Route>(Route.Me, repo), stack())
     }
 
     @Test

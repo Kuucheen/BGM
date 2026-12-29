@@ -39,6 +39,7 @@ import io.github.kuucheen.bettergithub.core.ui.ErrorState
 import io.github.kuucheen.bettergithub.core.ui.LoadState
 import io.github.kuucheen.bettergithub.core.ui.Refreshable
 import io.github.kuucheen.bettergithub.core.ui.ShowMessages
+import io.github.kuucheen.bettergithub.core.ui.rememberTabListState
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -82,7 +83,11 @@ fun HomeScreen(
                 activity.refresh()
             },
         ) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = rememberTabListState(Route.Home),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
                 shown.forEach { section ->
                     item(key = section.name) {
                         HomeSectionHeader(section, isFirst = section == shown.first(), onOpen = { sheet = it })

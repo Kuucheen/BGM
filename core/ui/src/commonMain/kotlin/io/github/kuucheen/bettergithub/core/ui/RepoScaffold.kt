@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kuucheen.bettergithub.core.designsystem.ActionMenu
+import io.github.kuucheen.bettergithub.core.designsystem.IconButton
 import io.github.kuucheen.bettergithub.core.designsystem.KebabButton
 import io.github.kuucheen.bettergithub.core.designsystem.MenuItem
 import io.github.kuucheen.bettergithub.core.designsystem.NavTab
@@ -24,11 +27,11 @@ import io.github.kuucheen.bettergithub.core.navigation.Navigator
 import io.github.kuucheen.bettergithub.core.navigation.RepoId
 import io.github.kuucheen.bettergithub.core.navigation.RepoTab
 import io.github.kuucheen.bettergithub.core.navigation.Route
+import io.github.kuucheen.bettergithub.core.network.Cached
 import io.github.kuucheen.bettergithub.core.network.GitHubClient
+import io.github.kuucheen.bettergithub.core.network.GitHubException
 import io.github.kuucheen.bettergithub.core.network.graphql.type.RepositoryPermission
 import io.github.kuucheen.bettergithub.core.network.graphql.type.RepositoryVisibility
-import io.github.kuucheen.bettergithub.core.network.GitHubException
-import io.github.kuucheen.bettergithub.core.network.Cached
 import io.github.kuucheen.bettergithub.core.ui.graphql.RepoHeaderQuery
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -115,6 +118,15 @@ fun rememberRepoHeader(repo: RepoId): RepoHeader? {
     return state.valueOrNull
 }
 
+/** The part of a repository's tab row that survives replacing one tab with another at the same stack position. */
+class RepoTabBarState {
+    internal var header: RepoHeader? = null
+    internal var offset = 0
+}
+
+/** Provided for the lifetime of a repository visit, separately for each app tab. */
+val LocalRepoTabBarState = staticCompositionLocalOf<RepoTabBarState?> { null }
+
 /**
  * The frame around the main screens of a repository: its name and the row of tabs known from github.com.
  * Detail screens, such as a single issue, use a plain [TopBar] instead.
@@ -130,7 +142,10 @@ fun RepoScaffold(
     content: @Composable () -> Unit,
 ) {
     val navigator = LocalNavigator.current
-    val header = rememberRepoHeader(repo)
+    val bar = LocalRepoTabBarState.current
+    val scroll = rememberScrollState(bar?.offset ?: 0)
+    // Keep the same tab widths while the new screen loads its own header and permissions.
+    val header = rememberRepoHeader(repo) ?: bar?.header
     // Renamed and transferred repositories continue under their new name, as on github.com.
     val current = header?.repo ?: repo
     val tabs = header?.tabs ?: (listOf(RepoTab.Code, RepoTab.Issues, RepoTab.Pulls, RepoTab.Actions) + tab).distinct().sorted()
@@ -143,18 +158,35 @@ fun RepoScaffold(
             divider = false,
             actions = {
                 actions()
+                val search = { navigator.navigate(Route.Search("repo:$current ", startEditing = true)) }
+                if (tab == RepoTab.Code) IconButton(Octicons.Search24, "Search this repository", search)
                 val webUrl = navigator.webUrl(tab.route(current))
-                val common = listOfNotNull(
-                    webUrl?.let { MenuItem("Share", Octicons.ShareAndroid16, startsGroup = menu.isNotEmpty()) { navigator.share(it) } },
-                    webUrl?.let { MenuItem("Open in browser", Octicons.LinkExternal16) { navigator.openInBrowser(it) } },
-                )
+                val common = buildList {
+                    if (tab != RepoTab.Code) {
+                        add(MenuItem("Search this repository", Octicons.Search16, startsGroup = menu.isNotEmpty(), onClick = search))
+                    }
+                    if (webUrl != null) {
+                        val separate = isEmpty() && menu.isNotEmpty()
+                        add(MenuItem("Share", Octicons.ShareAndroid16, startsGroup = separate) { navigator.share(webUrl) })
+                        add(MenuItem("Open in browser", Octicons.LinkExternal16) { navigator.openInBrowser(webUrl) })
+                    }
+                }
                 ActionMenu(menu + common) { open -> KebabButton(open) }
             },
         )
         UnderlineNav(
             tabs = tabs.map { NavTab(it.title, it.icon, header?.count(it)) },
             selectedIndex = tabs.indexOf(tab),
-            onSelect = { if (tabs[it] != tab) navigator.openTab(tabs[it], current) },
+            scroll = scroll,
+            animateScroll = false,
+            onSelect = { index ->
+                val next = tabs[index]
+                if (next != tab) {
+                    bar?.header = header
+                    bar?.offset = scroll.value
+                    navigator.openTab(next, current)
+                }
+            },
         )
         Box(Modifier.fillMaxWidth().weight(1f)) {
             content()

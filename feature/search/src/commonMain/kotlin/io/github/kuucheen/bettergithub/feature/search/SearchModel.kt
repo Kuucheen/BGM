@@ -81,11 +81,10 @@ class SearchModel(query: String, type: SearchType?, github: GitHubClient, privat
         _active.value?.let { search(it.query, type) }
     }
 
-    fun toggleSaved() {
+    fun save() {
         val search = _active.value?.saved?.serialize() ?: return
-        val wasSaved = isSaved.value
-        if (wasSaved) recents.remove(SavedSearch.SAVED, search) else recents.add(SavedSearch.SAVED, search, MAX_SAVED)
-        showMessage(if (wasSaved) "Removed from saved searches" else "Search saved")
+        recents.add(SavedSearch.SAVED, search, MAX_SAVED)
+        showMessage("Search saved")
     }
 
     /** Finds out the line numbers of [result], which GitHub doesn't tell. Called once it is on screen. */

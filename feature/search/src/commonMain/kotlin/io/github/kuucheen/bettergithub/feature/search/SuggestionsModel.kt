@@ -38,14 +38,29 @@ data class Suggestions(
     val loading: Boolean = false,
 )
 
+private val numberedSubject = Regex("""([\w.-]+)/([\w.-]+)#(\d{1,9})""")
+
+internal fun SearchQuery.numberedReference(): String? {
+    val words = text.trim()
+    val repo = value("repo")
+    val reference = if (repo == null) words else "$repo$words"
+    return reference.takeIf { (repo == null || words.startsWith('#')) && numberedSubject.matches(it) }
+}
+
+/** A scoped search only needs a lookup when jumping to a specific issue or pull request. */
+internal fun suggestionText(query: SearchQuery): String =
+    if (query.value("repo") == null) query.text.trim() else query.numberedReference().orEmpty()
+
 /** Finds repositories and people while the user types, starting with the repositories they know. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SuggestionsModel(private val github: GitHubClient, private val recents: RecentStore) : ScreenModel() {
     private val text = MutableStateFlow("")
 
-    val suggestions: StateFlow<Suggestions> = text.map { SearchQuery.parse(it).text.trim() }.distinctUntilChanged().flatMapLatest(::suggest)
+    val suggestions: StateFlow<Suggestions> = text.map { suggestionText(SearchQuery.parse(it)) }
+        .distinctUntilChanged().flatMapLatest(::suggest)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Suggestions())
 
+    val recentRepositories = recents.observe(RecentStore.REPOSITORIES)
     val recentSearches: StateFlow<List<SavedSearch>> = searches(RecentStore.SEARCHES)
     val savedSearches: StateFlow<List<SavedSearch>> = searches(SavedSearch.SAVED)
 
@@ -105,7 +120,7 @@ class SuggestionsModel(private val github: GitHubClient, private val recents: Re
 
     private fun knownRepositories(text: String): List<RepoSummary> {
         if (text.isEmpty()) return emptyList()
-        val names = recents.observe(RecentStore.FAVORITES).value + recents.observe(RecentStore.REPOSITORIES).value
+        val names = recents.observe(RecentStore.FAVORITES).value + recentRepositories.value
         return names.distinctBy { it.lowercase() }.filter { it.contains(text, ignoreCase = true) }.take(MAX_KNOWN)
             .mapNotNull(RepoId::parse).map { RepoSummary(it, description = null) }
     }
@@ -116,6 +131,5 @@ class SuggestionsModel(private val github: GitHubClient, private val recents: Re
         val TYPING_PAUSE = 250.milliseconds
         const val MIN_LENGTH = 2
         const val MAX_KNOWN = 4
-        val numberedSubject = Regex("""([\w.-]+)/([\w.-]+)#(\d{1,9})""")
     }
 }
