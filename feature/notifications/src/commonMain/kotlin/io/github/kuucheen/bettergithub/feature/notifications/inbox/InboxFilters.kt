@@ -43,11 +43,15 @@ internal fun InboxFilterBar(state: InboxState, customFilters: List<CustomFilter>
     var edited by remember { mutableStateOf<EditedFilter?>(null) }
     val query = state.filter.query
     val current = (defaultFilters + customFilters).firstOrNull { InboxQuery.parse(it.query) == query }
+    val label = current?.name ?: query.otherTerms()
     FilterBar(modifier) {
+        if (!query.isEmpty) {
+            IconButton(Octicons.FilterRemove16, "Clear filters", { model.setQuery(InboxQuery()) }, iconSize = 16.dp)
+        }
         if (state.filter.view == InboxView.Inbox) {
             FilterChip("Unread", state.filter.unreadOnly, { model.setUnreadOnly(!state.filter.unreadOnly) }, dropdown = false)
         }
-        FilterChip(current?.name ?: "Filters", current != null, { panel = Panel.Filters }, icon = Octicons.Filter16)
+        FilterChip(label ?: "Filters", label != null, { panel = Panel.Filters }, icon = Octicons.Filter16)
         val reasons = Reason.entries.filter { query.has("reason", it.queryName) }.map { it.title }
         FilterChip(chipText("Reason", reasons), reasons.isNotEmpty(), { panel = Panel.Reason })
         val repos = query.values("repo")
@@ -92,6 +96,23 @@ internal fun InboxFilterBar(state: InboxState, customFilters: List<CustomFilter>
         null -> Unit
     }
     edited?.let { FilterDialog(it, model, onDismiss = { edited = null }) }
+}
+
+/** Terms without their own filter chip or tab still need to be visible when search is closed. */
+internal fun InboxQuery.otherTerms(): String? {
+    val text = terms.filterNot { term ->
+        !term.excluded && when (term.qualifier) {
+            "repo" -> true
+            "reason" -> Reason.entries.any { it.queryName == term.value }
+            "is" -> term.value in InboxQuery.views || term.value in SubjectType.allQueryNames
+            else -> false
+        }
+    }.joinToString(" ")
+    return when {
+        text.isEmpty() -> null
+        text.length > 24 -> text.take(23) + "…"
+        else -> text
+    }
 }
 
 private fun chipText(name: String, chosen: List<String>) = when (chosen.size) {

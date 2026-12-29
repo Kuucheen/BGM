@@ -7,6 +7,7 @@ import io.github.kuucheen.bettergithub.feature.notifications.inbox.InboxQuery
 import io.github.kuucheen.bettergithub.feature.notifications.inbox.InboxView
 import io.github.kuucheen.bettergithub.feature.notifications.inbox.groupedBy
 import io.github.kuucheen.bettergithub.feature.notifications.inbox.mergeNewest
+import io.github.kuucheen.bettergithub.feature.notifications.inbox.otherTerms
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -37,6 +38,13 @@ class InboxLogicTest {
         assertFalse("\"crash startup\"".matches(issue))
         assertTrue("\"Crash on\" #12".matches(issue))
         assertTrue("reason:".matches(issue), "A qualifier without a value is still being typed")
+    }
+
+    @Test
+    fun filterLabelOnlyIncludesTermsWithoutAChip() {
+        assertNull(InboxQuery.parse("repo:cli/cli is:pr reason:mention is:saved").otherTerms())
+        assertEquals("fix -repo:cli/cli", InboxQuery.parse("fix -repo:cli/cli is:done").otherTerms())
+        assertEquals("is:read org:cli", InboxQuery.parse("is:read org:cli is:issue").otherTerms())
     }
 
     @Test
