@@ -35,8 +35,20 @@ enum class AppTab(val title: String, val icon: ImageVector, val selectedIcon: Im
     Me("Profile", Octicons.Person24, Octicons.PersonFill24, Route.Me),
 }
 
+/** What is kept of an [AppNavigator] while the system has closed the app. */
 @Serializable
-private data class SavedNavigation(val tab: AppTab, val stacks: Map<AppTab, List<Route>>)
+internal data class SavedNavigation(val tab: AppTab, val stacks: Map<AppTab, List<Route>>) {
+    fun encode(): String = json.encodeToString(this)
+
+    companion object {
+        /** Names the kind of a route. The default, `type`, is also a property of some routes, and saving those would throw. */
+        const val ROUTE_KEY = "route"
+        private val json = Json { classDiscriminator = ROUTE_KEY }
+
+        /** Returns null when [text] was written by a version of the app with other routes. */
+        fun decode(text: String): SavedNavigation? = runCatching { json.decodeFromString<SavedNavigation>(text) }.getOrNull()
+    }
+}
 
 /** How the current screen came up, which decides how it is animated. */
 enum class ScreenChange {
@@ -160,8 +172,8 @@ fun rememberAppNavigator(platform: PlatformActions, settings: AppSettings, sessi
     )
     val saver = remember {
         Saver<AppNavigator, String>(
-            save = { Json.encodeToString(SavedNavigation(it.tab, it.stacks.mapValues { (_, stack) -> stack.toList() })) },
-            restore = { text -> runCatching { Json.decodeFromString<SavedNavigation>(text) }.getOrNull()?.let { create(it.tab, it.stacks) } },
+            save = { SavedNavigation(it.tab, it.stacks.mapValues { (_, stack) -> stack.toList() }).encode() },
+            restore = { text -> SavedNavigation.decode(text)?.let { create(it.tab, it.stacks) } },
         )
     }
     return rememberSaveable(saver = saver) { create(AppTab.Home, emptyMap()) }
