@@ -85,6 +85,48 @@ summary > .markdown-heading {
   visibility: visible;
 }
 
+/* Without a left margin of their own, place heading anchor icons inline after the heading. */
+.markdown-body :is(table, blockquote, .markdown-alert, li, summary) .markdown-heading {
+  margin-top: var(--base-size-24);
+  margin-bottom: var(--base-size-16);
+}
+
+.markdown-body :is(blockquote, .markdown-alert) > .markdown-heading:first-child {
+  margin-top: 0;
+}
+
+.markdown-body :is(td, th, blockquote, .markdown-alert) > .markdown-heading:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body :is(table, blockquote, .markdown-alert, li) .markdown-heading:not(summary > *):has(> h1.heading-element) {
+  padding-bottom: .6em;
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+.markdown-body :is(table, blockquote, .markdown-alert, li) .markdown-heading:not(summary > *):has(> h2.heading-element) {
+  padding-bottom: .45em;
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+.markdown-body :is(table, blockquote, .markdown-alert, li, summary) .markdown-heading > .heading-element {
+  display: inline;
+  margin: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.markdown-body :is(table, blockquote, .markdown-alert, li, summary) .markdown-heading .heading-element + .anchor {
+  position: static;
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  margin: 0 0 0 4px;
+  padding: 0;
+  vertical-align: -2px;
+  transform: none;
+}
+
 .markdown-body hr {
   height: 1px;
   margin: 24px 0;
