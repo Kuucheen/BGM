@@ -1,5 +1,5 @@
-# Builds the .apk and the .ipa. Every published release gets both, named after its tag. Pull requests that touch the iOS
-# app, and runs started by hand, only keep them as artifacts of the run.
+# Builds the .apk and the .ipa. Every published release gets both, named after its tag, plus an AltStore/SideStore source.
+# Pull requests that touch the iOS app, and runs started by hand, only keep them as artifacts of the run.
 name: Build
 
 on:
@@ -24,6 +24,19 @@ env:
   GRADLE_OPTS: -Dorg.gradle.workers.max=3
 
 jobs:
+  # Turn a newly published release back into a draft until all assets are ready, so visitors keep seeing the previous release.
+  draft:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - run: gh release edit "$TAG" --draft --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+
   version:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -130,16 +143,28 @@ jobs:
 
   release:
     if: github.event_name == 'release'
-    needs: [version, android, ios]
+    needs: [version, draft, android, ios]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
+          path: release-assets
           merge-multiple: true
-      - run: gh release upload "$TAG" ./*.apk ./*.ipa --clobber --repo "$GITHUB_REPOSITORY"
+      - run: |
+          gh release upload "$TAG" "release-assets/BGM-$VERSION.apk" "release-assets/BGM-$VERSION.ipa" --clobber --repo "$GITHUB_REPOSITORY"
+          is_prerelease=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease)
+          if [[ "$is_prerelease" == "true" ]]; then
+            gh release edit "$TAG" --draft=false --prerelease --latest=false --repo "$GITHUB_REPOSITORY"
+          else
+            node tools/altstore-source.mjs "$TAG" > release-assets/altstore-source.json
+            gh release upload "$TAG" release-assets/altstore-source.json --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
+          VERSION: ${{ needs.version.outputs.version }}

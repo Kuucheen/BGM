@@ -97,6 +97,12 @@ Requires iOS 16 or later, and iOS 17 for widgets.
 2. Sideload it with [SideStore](https://sidestore.io), [AltStore](https://altstore.io), or [Sideloadly](https://sideloadly.io). If the
    tool asks whether to remove the app extension, keep it, because the widgets need it.
 
+To get updates inside SideStore or AltStore instead, open the **Sources** tab, tap **+**, and add this source URL:
+
+```text
+https://github.com/Kuucheen/BGM/releases/latest/download/altstore-source.json
+```
+
 With a free Apple Account, the app expires after 7 days unless the tool refreshes it. iOS also has [a few limits](docs/ios.md) on links,
 notifications, and widgets.
 

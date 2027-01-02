@@ -124,7 +124,8 @@ the minutes of others, so check with `compileIos` first.
 
 ## Releases
 
-Publish a release on GitHub with a tag such as `v1.2.3`. `.github/workflows/build.yml` then builds both apps with that version and
-adds the `.apk` and the `.ipa` to the release, which takes about 20 minutes. The `.apk` is signed with the key in the secrets
-`ANDROID_KEYSTORE` (the file in Base64, with the alias `release`) and `ANDROID_KEYSTORE_PASSWORD`. Android refuses updates that are
-signed with another key.
+Publish a release on GitHub with a tag such as `v1.2.3`. `.github/workflows/build.yml` immediately turns it back into a draft,
+builds both apps with that version (about an hour because of iOS), uploads the `.apk`, the `.ipa` and the AltStore/SideStore source
+(`tools/altstore-source.mjs`, for non-prereleases), and publishes the release again once complete. If a build fails, the release stays
+a draft until the failed jobs are re-run. The `.apk` is signed with the key in the secrets `ANDROID_KEYSTORE` (the file in Base64,
+with the alias `release`) and `ANDROID_KEYSTORE_PASSWORD`. Android refuses updates that are signed with another key.
